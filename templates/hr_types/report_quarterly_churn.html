@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block head_extra %}
+<style>
+/* Container - prevents overflow */
+.rep-container { width: 100%; max-width: 100%; overflow-x: hidden; box-sizing: border-box; }
+
+/* Header - fully responsive */
+.rep-header { background: linear-gradient(135deg, #8b5cf615, transparent); border: 1px solid #8b5cf640; border-radius: 14px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; box-sizing: border-box; }
+.rep-header > div:first-child { flex: 1; min-width: 250px; }
+.rep-header h1 { margin: 0 0 .3rem 0; font-size: 1.4rem; color: #8b5cf6; }
+.rep-header .subtitle { font-size: .85rem; opacity: .8; line-height: 1.4; }
+.rep-header .meta { font-size: .75rem; opacity: .65; margin-top: .5rem; }
+.rep-actions { display: flex; gap: .5rem; flex-shrink: 0; flex-wrap: wrap; }
+.rep-btn { background: #8b5cf6; color: white; border: none; padding: .55rem 1.1rem; border-radius: 8px; cursor: pointer; font-weight: 600; text-decoration: none; font-size: .82rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .35rem; }
+.rep-btn:hover { background: #7c3aed; }
+.rep-btn-secondary { background: var(--s2); color: var(--text); border: 1px solid var(--bd); }
+
+/* KPI Grid - auto-fit with proper min-width */
+.rep-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; margin-bottom: 1.2rem; }
+.rep-kpi { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: .9rem 1.1rem; min-width: 0; box-sizing: border-box; overflow: hidden; }
+.rep-kpi-label { font-size: .65rem; opacity: .6; letter-spacing: .8px; text-transform: uppercase; margin-bottom: .3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rep-kpi-value { font-size: 1.6rem; font-weight: 700; color: #8b5cf6; word-wrap: break-word; }
+.rep-kpi-sub { font-size: .7rem; opacity: .65; margin-top: .15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Section cards */
+.rep-section { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1.1rem 1.3rem; margin-bottom: 1rem; min-width: 0; overflow: hidden; box-sizing: border-box; }
+.rep-section h2 { margin: 0 0 .4rem 0; font-size: 1rem; color: #c4b5fd; }
+.rep-section .section-sub { font-size: .78rem; opacity: .7; margin: 0 0 .9rem 0; }
+
+/* Grid 2 columns - stacks on mobile */
+.rep-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+@media (max-width: 768px) { .rep-grid-2 { grid-template-columns: 1fr; } }
+
+/* Charts - fully responsive */
+.rep-chart, .rep-chart-lg { position: relative; width: 100%; }
+.rep-chart { height: 260px; }
+.rep-chart-lg { height: 320px; }
+
+/* Tables - scroll horizontally if needed */
+.rep-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rep-table { width: 100%; border-collapse: collapse; font-size: .82rem; min-width: 500px; }
+.rep-table th { text-align: left; padding: .55rem .7rem; border-bottom: 2px solid #8b5cf640; color: #c4b5fd; font-weight: 600; white-space: nowrap; }
+.rep-table td { padding: .5rem .7rem; border-bottom: 1px solid var(--bd); }
+.rep-table tr:hover { background: var(--s); }
+
+/* Badges */
+.rep-badge { padding: .15rem .55rem; border-radius: 99px; font-size: .68rem; font-weight: 600; white-space: nowrap; display: inline-block; }
+.rep-badge.critical { background: #ef444420; color: #ef4444; }
+.rep-badge.high { background: #fb923c20; color: #fb923c; }
+.rep-badge.medium { background: #fcd34d20; color: #fcd34d; }
+.rep-badge.low { background: #22c55e20; color: #22c55e; }
+
+/* Insights */
+.rep-insight { background: linear-gradient(135deg, #8b5cf610, transparent); border-left: 4px solid #8b5cf6; padding: .8rem 1.1rem; border-radius: 8px; margin-bottom: .7rem; font-size: .85rem; line-height: 1.5; }
+.rep-insight strong { color: #c4b5fd; }
+
+.rep-footer { text-align: center; padding: 1rem; opacity: .5; font-size: .75rem; margin-top: 1.5rem; }
+
+/* Print styles */
+@media print {
+  body { background: white !important; color: black !important; }
+  .sidebar, .topbar, .rep-actions, .chat-widget, .nav { display: none !important; }
+}
+</style>
+
+
+
+
+
+
+{% endblock %}
+{% block content %}
+
+<div class="rep-header">
+  <div>
+    <h1>📊 Quarterly Churn Report</h1>
+    <div class="subtitle">Complete employee churn analysis with risk distribution and trends</div>
+    <div class="meta">{{ institution_name }} • Generated: {{ generated_at.strftime('%B %d, %Y at %H:%M') }}</div>
+  </div>
+  <div class="rep-actions">
+    <a href="{{ url_for('an_report_quarterly_churn_print') }}" target="_blank" class="rep-btn">📄 Export as PDF</a>
+    <a href="{{ url_for('an_reports') }}" class="rep-btn rep-btn-secondary">← Back</a>
+  </div>
+</div>
+
+
+<div class="rep-kpi-grid">
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Total Predictions</div>
+    <div class="rep-kpi-value">{{ total_predictions }}</div>
+    <div class="rep-kpi-sub">Analyzed staff</div>
+  </div>
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">At-Risk (High+Critical)</div>
+    <div class="rep-kpi-value" style="color:#ef4444;">{{ total_at_risk }}</div>
+    <div class="rep-kpi-sub">{{ ((total_at_risk/total_predictions*100)|round(1)) if total_predictions else 0 }}% of total</div>
+  </div>
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Critical Risk</div>
+    <div class="rep-kpi-value" style="color:#ef4444;">{{ risk_dist.critical or 0 }}</div>
+    <div class="rep-kpi-sub">Need immediate action</div>
+  </div>
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Low Risk</div>
+    <div class="rep-kpi-value" style="color:#22c55e;">{{ risk_dist.low or 0 }}</div>
+    <div class="rep-kpi-sub">Stable staff</div>
+  </div>
+</div>
+
+<div class="rep-grid-2">
+  <div class="rep-section">
+    <h2>🎯 Risk Distribution</h2>
+    <p class="section-sub">Breakdown of staff by risk category</p>
+    <div class="rep-chart">
+      <canvas id="riskPieChart"></canvas>
+    </div>
+  </div>
+  <div class="rep-section">
+    <h2>🏛️ At-Risk by Department</h2>
+    <p class="section-sub">Total vs at-risk staff per department</p>
+    <div class="rep-chart">
+      <canvas id="deptBarChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="rep-section">
+  <h2>📈 6-Month Prediction Trend</h2>
+  <p class="section-sub">Total predictions and high-risk cases over time</p>
+  <div class="rep-chart-lg">
+    <canvas id="trendChart"></canvas>
+  </div>
+</div>
+
+<div class="rep-section">
+  <h2>⚠️ Top 10 At-Risk Employees</h2>
+  <p class="section-sub">Employee with highest churn probability — priority for intervention</p>
+  {% if top_risk %}
+  <div class="rep-table-wrap"><table class="rep-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Employee</th>
+        <th>Department</th>
+        <th>Risk Level</th>
+        <th>Probability</th>
+        <th>Predicted On</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in top_risk %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td><strong>{{ r.employee_name or '—' }}</strong></td>
+        <td>{{ r.department or '—' }}</td>
+        <td><span class="rep-badge {{ r.risk_level }}">{{ r.risk_level|upper if r.risk_level else 'N/A' }}</span></td>
+        <td><strong>{{ "%.1f"|format((r.probability or 0)*100) }}%</strong></td>
+        <td>{{ r.created_at.strftime('%Y-%m-%d') if r.created_at else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p style="text-align:center;opacity:.6;padding:1.5rem;">No predictions yet. Run predictions to populate this report.</p>
+  {% endif %}
+</div>
+
+<div class="rep-section">
+  <h2>💡 Executive Summary</h2>
+  <div class="rep-insight">
+    <strong>Overall Health:</strong> Out of {{ total_predictions }} analyzed staff, {{ total_at_risk }} ({{ ((total_at_risk/total_predictions*100)|round(1)) if total_predictions else 0 }}%) are at high or critical risk.
+  </div>
+  {% if (risk_dist.critical or 0) > 0 %}
+  <div class="rep-insight" style="border-left-color:#ef4444;">
+    <strong>Urgent Attention:</strong> {{ risk_dist.critical or 0 }} staff are in critical risk — recommend immediate 1-on-1 meetings.
+  </div>
+  {% endif %}
+  {% if dept_data and dept_data|length > 0 %}
+  <div class="rep-insight">
+    <strong>Top Department:</strong> "{{ dept_data[0].dept }}" has the most predictions ({{ dept_data[0].total }}) with {{ dept_data[0].at_risk }} at-risk.
+  </div>
+  {% endif %}
+</div>
+
+<div class="rep-footer">
+  ChurnSense Predictive Analytics Platform • Confidential
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const rd = {{ risk_dist|tojson }};
+new Chart(document.getElementById('riskPieChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Critical','High','Medium','Low'],
+    datasets: [{
+      data: [rd.critical || 0, rd.high || 0, rd.medium || 0, rd.low || 0],
+      backgroundColor: ['#ef4444','#fb923c','#fcd34d','#22c55e'],
+      borderWidth: 2, borderColor: '#0f172a'
+    }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position:'bottom', labels:{color:'#ddd'} } } }
+});
+
+const dd = {{ dept_data|tojson }};
+new Chart(document.getElementById('deptBarChart'), {
+  type: 'bar',
+  data: {
+    labels: dd.map(d => d.dept),
+    datasets: [
+      { label: 'Total', data: dd.map(d => d.total), backgroundColor: '#8b5cf6', borderRadius: 6 },
+      { label: 'At-Risk', data: dd.map(d => d.at_risk), backgroundColor: '#ef4444', borderRadius: 6 }
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false,
+    plugins: { legend: {labels:{color:'#ddd'}} },
+    scales: { y: { beginAtZero: true, ticks:{color:'#888'} }, x: { ticks:{color:'#888'} } }
+  }
+});
+
+const tt = {{ monthly|tojson }};
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: tt.map(t => t.month),
+    datasets: [
+      { label: 'Total Predictions', data: tt.map(t => t.total), borderColor: '#8b5cf6', backgroundColor: '#8b5cf620', tension: 0.3, fill: true },
+      { label: 'At-Risk', data: tt.map(t => t.at_risk), borderColor: '#ef4444', backgroundColor: '#ef444420', tension: 0.3, fill: true }
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false,
+    plugins: { legend: {labels:{color:'#ddd'}} },
+    scales: { y: { beginAtZero: true, ticks:{color:'#888'} }, x: { ticks:{color:'#888'} } }
+  }
+});
+</script>
+{% endblock %}

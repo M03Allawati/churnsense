@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">🎯 Risk Profile — {{ emp.full_name }}</h1>
+</div>
+
+<!-- Overall Risk Banner -->
+{% set risk_colors = {'low':'#22c55e', 'medium':'#f59e0b', 'high':'#ef4444', 'critical':'#dc2626'} %}
+{% set rcolor = risk_colors.get(risk.risk_level, '#94a3b8') %}
+
+<div style="background:linear-gradient(135deg, {{ rcolor }}15, transparent); border:1px solid {{ rcolor }}40; border-radius:14px; padding:1.5rem; margin-bottom:1.2rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <h3 style="margin:0 0 .3rem 0; color:{{ rcolor }};">Overall Churn Risk</h3>
+      <p style="margin:0; opacity:.85; font-size:.85rem;">
+        {{ emp.department or '—' }} • {{ emp.role.replace('_',' ').title() }} • {{ emp.years or 0 }}y tenure
+      </p>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:2.5rem; font-weight:800; color:{{ rcolor }};">{{ "%.0f"|format(risk.overall_risk_score) }}%</div>
+      <div style="font-size:.85rem; font-weight:600; color:{{ rcolor }}; text-transform:uppercase; letter-spacing:.05em;">{{ risk.risk_level }} RISK</div>
+    </div>
+  </div>
+  
+  {% if not risk.has_self_assessment or not risk.has_manager_360 %}
+  <div style="margin-top:.8rem; padding:.6rem; background:#f59e0b20; border-radius:6px; border-left:3px solid #f59e0b; font-size:.78rem;">
+    ⚠ <strong>Incomplete data:</strong>
+    {% if not risk.has_self_assessment %}Self-assessment missing.{% endif %}
+    {% if not risk.has_manager_360 %} Manager 360° input missing.{% endif %}
+    Score is based on partial data.
+  </div>
+  {% endif %}
+</div>
+
+<!-- 5-Dimension Breakdown -->
+<div class="card" style="margin-bottom:1rem;">
+  <h3 style="margin:0 0 1rem 0; font-size:.95rem;">📊 5-Dimension Risk Breakdown (Peakon-style)</h3>
+  
+  {% set dim_meta = [
+    ('engagement', '🟢 Engagement Risk', '#22c55e', 'From self-assessment dimensions'),
+    ('performance', '🟡 Performance Risk', '#f59e0b', 'From manager 360 performance metrics'),
+    ('compensation', '🟠 Compensation Risk', '#eab308', 'From salary vs market & raise history'),
+    ('career', '🔴 Career Risk', '#ef4444', 'From promotion gap, training, mobility'),
+    ('behavioral', '🟣 Behavioral Risk', '#a855f7', 'From attendance, sick leave, conflicts')
+  ] %}
+  
+  {% for key, label, color, desc in dim_meta %}
+    {% set val = risk.dimensions[key] %}
+  <div style="margin-bottom:1rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.3rem;">
+      <div>
+        <strong style="font-size:.88rem;">{{ label }}</strong>
+        <span style="font-size:.72rem; opacity:.55; margin-left:.5rem;">{{ desc }}</span>
+      </div>
+      <strong style="font-size:1.05rem; color:{% if val >= 70 %}#dc2626{% elif val >= 50 %}#ef4444{% elif val >= 30 %}#f59e0b{% else %}#22c55e{% endif %};">{{ "%.0f"|format(val) }}%</strong>
+    </div>
+    <div style="background:var(--s); height:10px; border-radius:99px; overflow:hidden;">
+      <div style="height:100%; width:{{ val }}%; background:linear-gradient(90deg, {{ color }}, {% if val >= 70 %}#dc2626{% elif val >= 50 %}#ef4444{% elif val >= 30 %}#f59e0b{% else %}#22c55e{% endif %}); transition:width .5s;"></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Top Drivers (SHAP-style) -->
+<div class="card" style="margin-bottom:1rem;">
+  <h3 style="margin:0 0 .8rem 0; font-size:.95rem;">🔍 Top Risk Drivers <span style="font-size:.7rem; opacity:.5; font-weight:normal;">(SHAP-style explanations)</span></h3>
+  
+  {% if risk.top_drivers %}
+    {% for d in risk.top_drivers %}
+    <div style="display:flex; align-items:center; gap:.7rem; padding:.55rem 0;{% if not loop.last %} border-bottom:1px solid var(--bd);{% endif %}">
+      <div style="width:24px; height:24px; border-radius:50%; background:{% if d.direction=='up' %}#ef444420; color:#ef4444{% else %}#22c55e20; color:#22c55e{% endif %}; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:.8rem; flex-shrink:0;">
+        {% if d.direction == 'up' %}↑{% else %}↓{% endif %}
+      </div>
+      <div style="flex:1;">
+        <strong style="font-size:.85rem;">{{ d.factor }}</strong>
+        <div style="font-size:.7rem; opacity:.6; text-transform:capitalize;">{{ d.dimension }} dimension</div>
+      </div>
+      <span style="font-weight:700; font-size:.9rem; color:{% if d.direction=='up' %}#ef4444{% else %}#22c55e{% endif %};">
+        {% if d.direction == 'up' %}+{% endif %}{{ "%.1f"|format(d.impact) }}%
+      </span>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p style="text-align:center; opacity:.6; padding:1rem; margin:0;">No significant drivers identified.</p>
+  {% endif %}
+</div>
+
+<!-- Action Recommendations -->
+<div class="card" style="margin-bottom:1rem; border-left:3px solid #3b82f6;">
+  <h3 style="margin:0 0 .8rem 0; color:#3b82f6; font-size:.95rem;">💡 Recommended Actions</h3>
+  <ul style="margin:0; padding-left:1.2rem; font-size:.85rem; line-height:1.7;">
+    {% if risk.dimensions.career > 50 %}<li>🚀 <strong>Career conversation</strong> — Discuss growth path and development opportunities</li>{% endif %}
+    {% if risk.dimensions.compensation > 50 %}<li>💰 <strong>Compensation review</strong> — Benchmark against market, consider raise/bonus</li>{% endif %}
+    {% if risk.dimensions.engagement > 50 %}<li>❤️ <strong>Engagement intervention</strong> — 1-on-1 with manager to address concerns</li>{% endif %}
+    {% if risk.dimensions.performance > 50 %}<li>📊 <strong>Performance support</strong> — Clarify expectations, provide coaching</li>{% endif %}
+    {% if risk.dimensions.behavioral > 50 %}<li>⚡ <strong>Behavioral check-in</strong> — Address attendance/wellbeing concerns</li>{% endif %}
+    {% if risk.overall_risk_score < 30 %}<li>✨ <strong>Recognition</strong> — Low risk, consider recognition for sustained performance</li>{% endif %}
+  </ul>
+</div>
+
+{% if history|length > 1 %}
+<!-- History trend -->
+<div class="card">
+  <h3 style="margin:0 0 .8rem 0; font-size:.95rem;">📈 Risk Trend</h3>
+  <table style="width:100%; border-collapse:collapse;">
+    <thead><tr style="border-bottom:1px solid var(--bd);">
+      <th style="text-align:left; padding:.4rem; font-size:.72rem; opacity:.65;">DATE</th>
+      <th style="text-align:center; padding:.4rem; font-size:.72rem; opacity:.65;">SCORE</th>
+      <th style="text-align:center; padding:.4rem; font-size:.72rem; opacity:.65;">LEVEL</th>
+    </tr></thead>
+    <tbody>
+    {% for h in history %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.4rem; font-size:.8rem;">{{ h.computed_at.strftime('%b %d, %Y %H:%M') }}</td>
+      <td style="padding:.4rem; text-align:center; font-weight:600;">{{ "%.0f"|format(h.overall_risk_score) }}%</td>
+      <td style="padding:.4rem; text-align:center;">
+        <span style="padding:.15rem .5rem; border-radius:99px; font-size:.7rem; font-weight:600;
+              background:{{ risk_colors.get(h.risk_level, '#94a3b8') }}20;
+              color:{{ risk_colors.get(h.risk_level, '#94a3b8') }};">
+          {{ h.risk_level|upper }}
+        </span>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div style="margin-top:1rem; text-align:center;">
+  <a href="{{ url_for('dashboard') }}" style="padding:.55rem 1.2rem; background:var(--s); border:1px solid var(--bd); color:var(--text); text-decoration:none; border-radius:8px; font-size:.85rem;">← Back to Dashboard</a>
+</div>
+{% endblock %}

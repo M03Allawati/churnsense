@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% block title %}Pending reviews — ChurnSense{% endblock %}
+{% block content %}
+
+<style>
+  .rh-wrap * { box-sizing: border-box; }
+  .rh-wrap {
+    --w-panel: #0f172a;
+    --w-panel-2: #111c33;
+    --w-border: rgba(148,163,184,.15);
+    --w-border-hi: rgba(148,163,184,.30);
+    --w-text: #e2e8f0;
+    --w-text-dim: #94a3b8;
+    --w-text-mute: #64748b;
+    --w-accent: #6366f1;
+    --w-success: #22c55e;
+    --w-warn: #eab308;
+    --w-danger: #ef4444;
+    color: var(--w-text);
+    max-width: 1100px; margin: 0 auto;
+    padding: 24px 28px 80px;
+    font-family: inherit;
+  }
+  .rh-hero {
+    background: linear-gradient(135deg, rgba(234,179,8,.10), rgba(99,102,241,.04));
+    border: 1px solid rgba(234,179,8,.25);
+    border-radius: 14px;
+    padding: 22px 26px;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .rh-hero-icon {
+    width: 50px; height: 50px; border-radius: 12px;
+    background: linear-gradient(135deg, #eab308, #ca8a04);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 6px 18px rgba(234,179,8,.25);
+  }
+  .rh-hero h1 { margin: 0 0 4px; font-size: 19px; font-weight: 500; }
+  .rh-hero-sub { font-size: 12px; color: var(--w-text-dim); }
+
+  .rh-stats {
+    display: grid; gap: 10px; margin-bottom: 18px;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  @media (max-width: 720px) { .rh-stats { grid-template-columns: repeat(2, 1fr); } }
+  .rh-stat {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .rh-stat-num { font-size: 22px; font-weight: 500; line-height: 1; color: #a5b4fc; }
+  .rh-stat-num.warn { color: #facc15; }
+  .rh-stat-num.bad { color: #fca5a5; }
+  .rh-stat-lbl {
+    font-size: 10px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-top: 4px;
+  }
+
+  .rh-list { display: flex; flex-direction: column; gap: 10px; }
+  .rh-card {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex; align-items: center; gap: 16px;
+    text-decoration: none; color: var(--w-text);
+    transition: all .15s;
+    position: relative; overflow: hidden;
+  }
+  .rh-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--w-warn);
+  }
+  .rh-card:hover {
+    border-color: rgba(99,102,241,.4);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(0,0,0,.18);
+  }
+  .rh-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #22c55e);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 500; color: white;
+    flex-shrink: 0;
+  }
+  .rh-body { flex: 1; min-width: 0; }
+  .rh-name { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+  .rh-meta { font-size: 11px; color: var(--w-text-dim); display: flex; gap: 10px; flex-wrap: wrap; }
+  .rh-meta-pill {
+    background: var(--w-panel-2); padding: 2px 8px; border-radius: 8px;
+    border: 1px solid var(--w-border); font-size: 10px;
+  }
+
+  .rh-stats-side { display: flex; gap: 14px; align-items: center; }
+  .rh-stat-num-s { font-size: 18px; font-weight: 500; line-height: 1; }
+  .rh-stat-num-s.good { color: #4ade80; }
+  .rh-stat-num-s.warn { color: #facc15; }
+  .rh-stat-num-s.bad  { color: #fca5a5; }
+  .rh-stat-lbl-s {
+    font-size: 9px; color: var(--w-text-mute);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-top: 2px; text-align: center;
+  }
+
+  .rh-pill {
+    font-size: 10px; padding: 3px 9px; border-radius: 10px;
+    text-transform: uppercase; letter-spacing: .04em;
+    border: 1px solid transparent;
+  }
+  .rh-pill.low      { background: rgba(34,197,94,.12);  color: #4ade80; border-color: rgba(34,197,94,.3); }
+  .rh-pill.medium   { background: rgba(234,179,8,.12);  color: #facc15; border-color: rgba(234,179,8,.3); }
+  .rh-pill.high     { background: rgba(239,68,68,.12);  color: #fca5a5; border-color: rgba(239,68,68,.3); }
+  .rh-pill.critical { background: rgba(220,38,38,.18);  color: #fca5a5; border-color: rgba(220,38,38,.4); }
+
+  .rh-btn {
+    padding: 8px 16px; font-size: 12px;
+    background: var(--w-accent); color: white;
+    border: none; border-radius: 7px;
+    font-weight: 500;
+    transition: background .15s;
+  }
+  .rh-btn:hover { background: #4f46e5; }
+
+  .rh-empty {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--w-text-dim);
+  }
+  .rh-empty-icon { font-size: 48px; margin-bottom: 12px; opacity: .4; }
+  .rh-empty-title { font-size: 15px; color: var(--w-text); margin-bottom: 6px; }
+</style>
+
+<div class="rh-wrap">
+
+  <div class="rh-hero">
+    <div class="rh-hero-icon">📥</div>
+    <div>
+      <h1>Pending department reviews</h1>
+      <div class="rh-hero-sub">Submissions from your team awaiting your review</div>
+    </div>
+  </div>
+
+  {% if stats %}
+  <div class="rh-stats">
+    <div class="rh-stat">
+      <div class="rh-stat-num warn">{{ stats.pending or pending|length or 0 }}</div>
+      <div class="rh-stat-lbl">Pending</div>
+    </div>
+    <div class="rh-stat">
+      <div class="rh-stat-num">{{ stats.reviewed_today or 0 }}</div>
+      <div class="rh-stat-lbl">Reviewed today</div>
+    </div>
+    <div class="rh-stat">
+      <div class="rh-stat-num bad">{{ stats.high_risk or 0 }}</div>
+      <div class="rh-stat-lbl">High risk</div>
+    </div>
+    <div class="rh-stat">
+      <div class="rh-stat-num">{{ stats.total or pending|length or 0 }}</div>
+      <div class="rh-stat-lbl">Total this month</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if pending and pending|length > 0 %}
+  <div class="rh-list">
+    {% for p in pending %}
+    {% set sc = (p.overall_score or 0)|float %}
+    {% set name = p.employee_name or p.full_name or 'Staff' %}
+    {% set initial = name[0]|upper if name and name|length > 0 else '?' %}
+    <a href="/dept-review/{{ p.id }}" class="rh-card">
+      <div class="rh-avatar">{{ initial }}</div>
+      <div class="rh-body">
+        <div class="rh-name">{{ name }}</div>
+        <div class="rh-meta">
+          {% if p.employee_code %}<span class="rh-meta-pill">{{ p.employee_code }}</span>{% endif %}
+          {% if p.email %}<span>{{ p.email }}</span>{% endif %}
+          {% if p.created_at %}<span>· Submitted {{ p.created_at.strftime('%b %d') if p.created_at.strftime else p.created_at }}</span>{% endif %}
+        </div>
+      </div>
+      {% if sc > 0 %}
+      <div class="rh-stats-side">
+        <div style="text-align:center;">
+          <div class="rh-stat-num-s {% if sc >= 4 %}good{% elif sc >= 3 %}warn{% else %}bad{% endif %}">{{ '%.1f'|format(sc) }}</div>
+          <div class="rh-stat-lbl-s">Score</div>
+        </div>
+        <span class="rh-pill {{ (p.risk_level or 'low')|lower }}">{{ (p.risk_level or 'low')|upper }}</span>
+      </div>
+      {% endif %}
+      <button type="button" class="rh-btn">Review →</button>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="rh-empty">
+    <div class="rh-empty-icon">✨</div>
+    <div class="rh-empty-title">All clear!</div>
+    No pending reviews at the moment.
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Decisions — ChurnSense{% endblock %}
+{% block page_title %}HR Head Decisions{% endblock %}
+
+{% block extra_styles %}
+:root{ --w-panel:#0f172a; --w-panel-2:#111c33; --w-border:rgba(148,163,184,.15); --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b; --w-accent:#6366f1; --w-accent-2:#a5b4fc; }
+.dec-wrap{ max-width:1340px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+.dec-hero{ background:linear-gradient(135deg, rgba(168,85,247,.14), rgba(99,102,241,.06)); border:1px solid rgba(168,85,247,.30); border-radius:16px; padding:22px 28px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; }
+.dec-hero h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 4px !important; }
+.section-title{ font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em; margin:18px 0 10px; font-weight:600; display:flex; align-items:center; gap:8px; }
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+.card{ background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px; padding:18px 22px; }
+.tbl{ width:100%; border-collapse:collapse; }
+.tbl thead th{ text-align:left; padding:11px 14px; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; font-weight:600; background:var(--w-panel-2); }
+.tbl tbody td{ padding:12px 14px; font-size:13px; border-bottom:1px solid rgba(148,163,184,.08); }
+.tbl tbody tr:hover td{ background:rgba(99,102,241,.04); }
+.staff-cell{ display:flex; align-items:center; gap:10px; }
+.staff-avatar{ width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,#6366f1,#4f46e5); color:white; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; }
+.decision-pill{ display:inline-block; font-size:10px; padding:3px 9px; border-radius:10px; font-weight:700; text-transform:uppercase; }
+.decision-retain_immediate{ background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.3); }
+.decision-retain_monitor{ background:rgba(234,179,8,.15); color:#facc15; border:1px solid rgba(234,179,8,.3); }
+.decision-prepare_transition{ background:rgba(99,102,241,.15); color:#a5b4fc; border:1px solid rgba(99,102,241,.3); }
+.decision-accept_risk{ background:rgba(148,163,184,.15); color:#94a3b8; border:1px solid rgba(148,163,184,.3); }
+.dim{ color:var(--w-text-dim); }
+.mute{ color:var(--w-text-mute); font-size:11px; }
+.view-btn{ padding:6px 11px; background:rgba(168,85,247,.12); color:#c4b5fd; border:1px solid rgba(168,85,247,.3); border-radius:6px; font-size:11px; font-weight:600; text-decoration:none; }
+.view-btn:hover{ background:rgba(168,85,247,.20); color:#c4b5fd; }
+.empty-state{ text-align:center; padding:50px 20px; color:var(--w-text-dim); }
+{% endblock %}
+
+{% block content %}
+<div class="dec-wrap">
+  <div class="dec-hero">
+    <div>
+      <h1>All Decisions History</h1>
+      <p style="font-size:13px; color:var(--w-text-dim); margin:0;">Complete audit trail of HR Head final decisions</p>
+    </div>
+    <a href="{{ url_for('hr_head_dashboard') }}" style="padding:8px 14px; background:rgba(255,255,255,.06); border:1px solid var(--w-border); border-radius:9px; color:var(--w-text); font-size:13px; font-weight:600; text-decoration:none;">Dashboard</a>
+  </div>
+
+  <div class="section-title">{{ decisions|length }} Decision(s)</div>
+  <div class="card">
+    {% if decisions and decisions|length > 0 %}
+      <table class="tbl">
+        <thead><tr><th>Employee</th><th>Dept</th><th>Decision</th><th>Budget (OMR)</th><th>Timeline</th><th>Decided By</th><th>Date</th><th></th></tr></thead>
+        <tbody>
+          {% for d in decisions %}
+          <tr>
+            <td><div class="staff-cell"><div class="staff-avatar">{{ (d.staff_name or '?')[:1]|upper }}</div><div><strong>{{ d.staff_name }}</strong><br><span class="mute">{{ d.employee_code }}</span></div></div></td>
+            <td><span class="dim">{{ d.department }}</span></td>
+            <td><span class="decision-pill decision-{{ d.decision }}">{{ d.decision|replace('_',' ')|title }}</span></td>
+            <td><strong>{{ "%.0f"|format(d.total_budget or 0) }}</strong></td>
+            <td><span class="dim">{{ d.timeline_days }}d</span></td>
+            <td><span class="dim">{{ d.hr_head_name or '-' }}</span></td>
+            <td><span class="mute">{{ d.decided_at.strftime('%d %b %Y') if d.decided_at else '' }}</span></td>
+            <td><a href="{{ url_for('hr_head_calibrate', assessment_id=d.assessment_id_real) }}" class="view-btn">View</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state"><div style="font-size:42px; opacity:.5; margin-bottom:12px;">[ ]</div><div style="font-size:14px; color:var(--w-text); font-weight:600;">No decisions yet</div><div style="font-size:13px; margin-top:6px;">Decisions you make will appear here.</div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

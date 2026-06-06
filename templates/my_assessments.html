@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">📊 My Assessment History</h1>
+  <a href="{{ url_for('self_assessment') }}" class="btn btn-sm btn-primary">+ New Assessment</a>
+</div>
+
+{% if not assessments %}
+<div class="card" style="text-align:center;padding:2rem;">
+  <h3 style="opacity:.7;">No assessments yet</h3>
+  <p style="opacity:.6;">Submit your first assessment to see your trends here.</p>
+  <a href="{{ url_for('self_assessment') }}" class="btn btn-primary">🌟 Start Assessment</a>
+</div>
+{% else %}
+<div class="card">
+  <table style="width:100%;border-collapse:collapse;">
+    <thead>
+      <tr style="border-bottom:1px solid var(--bd);">
+        <th style="padding:.7rem;text-align:left;">Date</th>
+        <th style="padding:.7rem;text-align:center;">Overall</th>
+        <th style="padding:.7rem;text-align:center;">Job Sat.</th>
+        <th style="padding:.7rem;text-align:center;">Work-Life</th>
+        <th style="padding:.7rem;text-align:center;">Manager</th>
+        <th style="padding:.7rem;text-align:center;">Growth</th>
+        <th style="padding:.7rem;text-align:center;">Comp.</th>
+        <th style="padding:.7rem;text-align:center;">Engage.</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in assessments %}
+      <tr style="border-bottom:1px solid var(--bd);">
+        <td style="padding:.7rem;">{{ a.created_at.strftime('%Y-%m-%d') if a.created_at else '—' }}</td>
+        <td style="padding:.7rem;text-align:center;">
+          <strong style="color:{% if a.overall_score >= 4 %}#22c55e{% elif a.overall_score >= 3 %}#eab308{% else %}#ef4444{% endif %};">
+            {{ "%.1f"|format(a.overall_score) }}
+          </strong>
+        </td>
+        <td style="padding:.7rem;text-align:center;">{{ "%.1f"|format(a.js_score) }}</td>
+        <td style="padding:.7rem;text-align:center;">{{ "%.1f"|format(a.wlb_score) }}</td>
+        <td style="padding:.7rem;text-align:center;">{{ "%.1f"|format(a.mgr_score) }}</td>
+        <td style="padding:.7rem;text-align:center;">{{ "%.1f"|format(a.cg_score) }}</td>
+        <td style="padding:.7rem;text-align:center;">{{ "%.1f"|format(a.cf_score) }}</td>
+        <td style="padding:.7rem;text-align:center;">{{ "%.1f"|format(a.em_score) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,685 @@
+{% extends 'base.html' %}
+{% block title %}HoD Performance Review — ChurnSense{% endblock %}
+{% block content %}
+
+{% set staff_name = assessment.staff_name or 'Staff member' %}
+{% set staff_code = assessment.employee_code %}
+
+{% set STEPS = [
+  {'num':1, 'label':'Tasks & Productivity', 'icon':'📋'},
+  {'num':2, 'label':'Skills Rating', 'icon':'🎯'},
+  {'num':3, 'label':'Development', 'icon':'🎓'},
+  {'num':4, 'label':'Notes & Docs', 'icon':'✍'},
+] %}
+
+<style>
+  .hpf-wrap * { box-sizing: border-box; }
+  .hpf-wrap {
+    --w-panel: #0f172a;
+    --w-panel-2: #111c33;
+    --w-border: rgba(148,163,184,.15);
+    --w-border-hi: rgba(148,163,184,.30);
+    --w-text: #e2e8f0;
+    --w-text-dim: #94a3b8;
+    --w-text-mute: #64748b;
+    --w-accent: #6366f1;
+    --w-success: #22c55e;
+    --w-warn: #eab308;
+    --w-danger: #ef4444;
+    color: var(--w-text);
+    max-width: 1400px; margin: 0 auto;
+    padding: 24px 28px 80px;
+    font-family: inherit;
+  }
+  .hpf-layout { display: grid; gap: 18px; grid-template-columns: 1fr 300px; }
+  @media (max-width: 1100px) { .hpf-layout { grid-template-columns: 1fr; } }
+
+  .hpf-context-bar {
+    background: linear-gradient(135deg, rgba(99,102,241,.10), rgba(34,197,94,.04));
+    border: 1px solid rgba(99,102,241,.25);
+    border-radius: 12px;
+    padding: 14px 20px; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .hpf-ctx-lbl { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; }
+  .hpf-ctx-name { font-size: 15px; font-weight: 500; color: #a5b4fc; }
+  .hpf-ctx-pill {
+    background: var(--w-panel); border: 1px solid var(--w-border);
+    padding: 3px 9px; border-radius: 8px; font-size: 11px;
+  }
+
+  .hpf-title { font-size: 22px; font-weight: 500; margin: 0 0 4px; }
+  .hpf-meta { font-size: 12px; color: var(--w-text-dim); margin-bottom: 16px; }
+
+  .hpf-steps {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 760px) { .hpf-steps { grid-template-columns: repeat(2, 1fr); } }
+  .hpf-step {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .hpf-step:hover { border-color: var(--w-border-hi); }
+  .hpf-step.active {
+    background: linear-gradient(135deg, rgba(99,102,241,.18), rgba(99,102,241,.08));
+    border-color: rgba(99,102,241,.5);
+    box-shadow: 0 4px 14px rgba(99,102,241,.25);
+  }
+  .hpf-step.done {
+    border-color: rgba(34,197,94,.4);
+    background: rgba(34,197,94,.04);
+  }
+  .hpf-step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #111c33; border: 1px solid var(--w-border);
+    color: var(--w-text-dim); font-size: 12px; font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .hpf-step.active .hpf-step-num { background: var(--w-accent); border-color: var(--w-accent); color: white; }
+  .hpf-step.done .hpf-step-num { background: var(--w-success); border-color: var(--w-success); color: white; }
+  .hpf-step-lbl { font-size: 10px; color: var(--w-text-mute); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+  .hpf-step-name { font-size: 13px; font-weight: 500; }
+
+  .hpf-info {
+    background: rgba(99,102,241,.06);
+    border: 1px solid rgba(99,102,241,.2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    display: flex; gap: 12px; align-items: flex-start;
+    font-size: 13px; color: #94a3b8; line-height: 1.55;
+  }
+  .hpf-info strong { color: #a5b4fc; }
+
+  .hpf-pane { display: none; }
+  .hpf-pane.active { display: block; }
+
+  .hpf-card {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 22px 26px;
+    margin-bottom: 14px;
+    position: relative;
+  }
+  .hpf-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--w-accent); border-radius: 12px 0 0 12px;
+  }
+  .hpf-card h2 {
+    font-size: 16px; font-weight: 500; color: #a5b4fc;
+    margin: 0 0 16px; padding-bottom: 12px;
+    border-bottom: 1px solid var(--w-border);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* Side-by-side comparison */
+  .hpf-compare {
+    display: grid; grid-template-columns: 1fr 40px 1fr; gap: 14px;
+    align-items: stretch;
+  }
+  @media (max-width: 720px) {
+    .hpf-compare { grid-template-columns: 1fr; }
+    .hpf-compare-arrow { display: none; }
+  }
+  .hpf-side {
+    background: var(--w-panel-2);
+    border: 1px solid var(--w-border);
+    border-radius: 9px;
+    padding: 16px 18px;
+  }
+  .hpf-side.staff { border-left: 3px solid var(--w-accent); }
+  .hpf-side.hod { border-left: 3px solid var(--w-success); }
+  .hpf-side-lbl {
+    font-size: 10px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-bottom: 8px; font-weight: 500;
+  }
+  .hpf-side-big-val { font-size: 28px; font-weight: 500; color: #a5b4fc; line-height: 1; }
+  .hpf-side-sub { font-size: 11px; color: var(--w-text-dim); margin-top: 6px; }
+  .hpf-compare-arrow {
+    align-self: center; text-align: center;
+    color: var(--w-text-mute); font-size: 18px;
+  }
+
+  /* Form fields */
+  .hpf-fg { margin-bottom: 14px; }
+  .hpf-fg label {
+    display: block; font-size: 11px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-bottom: 6px; font-weight: 500;
+  }
+  .hpf-fg input, .hpf-fg textarea, .hpf-fg select {
+    width: 100%; padding: 10px 12px;
+    background: var(--w-panel); border: 1px solid var(--w-border);
+    border-radius: 7px; color: var(--w-text);
+    font-size: 13px; font-family: inherit;
+    box-sizing: border-box;
+  }
+  .hpf-fg textarea { resize: vertical; min-height: 90px; }
+  .hpf-fg input:focus, .hpf-fg textarea:focus, .hpf-fg select:focus {
+    outline: none; border-color: rgba(99,102,241,.5);
+  }
+  .hpf-fg-hint { font-size: 10px; color: var(--w-text-mute); margin-top: 5px; }
+
+  .hpf-fg-grid {
+    display: grid; gap: 12px;
+    grid-template-columns: 1fr 1fr;
+  }
+  @media (max-width: 600px) { .hpf-fg-grid { grid-template-columns: 1fr; } }
+
+  /* Reflection quote */
+  .hpf-quote {
+    background: rgba(34,197,94,.05);
+    border-left: 3px solid var(--w-success);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    font-size: 13px; color: #cbd5e1;
+    line-height: 1.6;
+    font-style: italic;
+  }
+  .hpf-quote-lbl {
+    font-size: 10px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-bottom: 6px; font-weight: 500;
+    font-style: normal;
+  }
+
+  /* Docs */
+  .hpf-doc {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px;
+    background: var(--w-panel-2);
+    border: 1px solid var(--w-border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+  .hpf-doc-icon { font-size: 22px; flex-shrink: 0; }
+  .hpf-doc-body { flex: 1; min-width: 0; }
+  .hpf-doc-name { font-size: 13px; font-weight: 500; }
+  .hpf-doc-meta { font-size: 11px; color: var(--w-text-dim); margin-top: 2px; }
+  .hpf-verified-pill {
+    font-size: 10px; padding: 3px 9px; border-radius: 9px;
+    background: rgba(34,197,94,.15); color: #4ade80;
+    border: 1px solid rgba(34,197,94,.3);
+  }
+  .hpf-verify-btn {
+    padding: 6px 12px;
+    background: rgba(34,197,94,.1);
+    border: 1px solid rgba(34,197,94,.3);
+    color: #4ade80; border-radius: 6px;
+    font-size: 11px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+  }
+  .hpf-verify-btn:hover { background: rgba(34,197,94,.2); }
+
+  .hpf-upload-row {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    padding-top: 12px; margin-top: 12px;
+    border-top: 1px solid var(--w-border);
+  }
+  .hpf-upload-row select, .hpf-upload-row input[type="text"] {
+    padding: 8px 12px;
+    background: var(--w-panel-2);
+    border: 1px solid var(--w-border);
+    border-radius: 7px;
+    color: var(--w-text); font-size: 12px;
+    font-family: inherit;
+  }
+  .hpf-upload-row input[type="text"] { flex: 1; min-width: 150px; }
+  .hpf-upload-btn {
+    padding: 8px 16px;
+    background: var(--w-accent);
+    color: white; border: none; border-radius: 7px;
+    font-size: 12px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+  }
+
+  .hpf-empty {
+    text-align: center; padding: 24px 16px;
+    color: var(--w-text-dim);
+    font-size: 13px;
+    border: 1px dashed var(--w-border);
+    border-radius: 8px;
+  }
+
+  /* Nav */
+  .hpf-nav {
+    display: flex; justify-content: space-between; gap: 10px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--w-border);
+  }
+  .hpf-btn {
+    padding: 11px 22px;
+    background: var(--w-panel-2);
+    border: 1px solid var(--w-border);
+    color: var(--w-text); border-radius: 8px;
+    font-size: 13px; cursor: pointer; font-family: inherit;
+    transition: all .15s;
+  }
+  .hpf-btn:hover { border-color: var(--w-border-hi); }
+  .hpf-btn-primary {
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: white; border: none; border-radius: 9px;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+    box-shadow: 0 4px 14px rgba(99,102,241,.35);
+    transition: all .15s;
+  }
+  .hpf-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(99,102,241,.5); }
+  .hpf-btn-submit {
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: white; border: none; border-radius: 9px;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+    box-shadow: 0 4px 14px rgba(34,197,94,.35);
+  }
+  .hpf-btn-submit:hover { transform: translateY(-1px); }
+
+  /* Sidebar */
+  .hpf-side-panel { position: sticky; top: 24px; align-self: start; }
+  .hpf-progress {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .hpf-progress h3 {
+    margin: 0 0 14px; font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hpf-progress-num {
+    font-size: 36px; font-weight: 500; color: #4ade80;
+    text-align: center; line-height: 1;
+    margin: 12px 0 4px;
+  }
+  .hpf-progress-lbl {
+    text-align: center; font-size: 10px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-bottom: 14px;
+  }
+  .hpf-progress-bar { height: 6px; background: rgba(148,163,184,.1); border-radius: 3px; overflow: hidden; }
+  .hpf-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1, #22c55e);
+    border-radius: 3px; transition: width .3s;
+  }
+
+  .hpf-step-list {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .hpf-step-list h3 {
+    margin: 0 0 12px; font-size: 13px; font-weight: 500;
+  }
+  .hpf-step-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(148,163,184,.08);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .hpf-step-row:last-child { border-bottom: none; }
+  .hpf-step-row-name { display: flex; align-items: center; gap: 7px; color: var(--w-text); }
+  .hpf-step-row.done .hpf-step-status { color: #4ade80; }
+  .hpf-step-status { font-size: 11px; color: var(--w-text-dim); }
+
+  .hpf-autosave {
+    text-align: center; font-size: 11px;
+    color: var(--w-text-mute);
+    margin-top: 12px; font-style: italic;
+  }
+</style>
+
+<div class="hpf-wrap">
+
+  <div class="hpf-context-bar">
+    <div>
+      <div class="hpf-ctx-lbl">HoD Review Workflow · Step 2 of 3</div>
+      <div class="hpf-ctx-name">Reviewing {{ staff_name }}</div>
+    </div>
+    {% if staff_code %}<span class="hpf-ctx-pill">{{ staff_code }}</span>{% endif %}
+    {% if assessment.staff_dept %}<span class="hpf-ctx-pill">📍 {{ assessment.staff_dept }}</span>{% endif %}
+  </div>
+
+  <h1 class="hpf-title">📊 Performance Review</h1>
+  <div class="hpf-meta">Verify staff-reported metrics, skills, and uploaded documents</div>
+
+  <div class="hpf-steps">
+    {% for s in STEPS %}
+    <div class="hpf-step {% if loop.first %}active{% endif %}" data-step="{{ s.num }}" onclick="hpfGoToStep({{ s.num }})">
+      <div class="hpf-step-num">{{ s.num }}</div>
+      <div class="hpf-step-lbl">Step {{ s.num }} of 4</div>
+      <div class="hpf-step-name">{{ s.icon }} {{ s.label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="hpf-info">
+    <div>💡</div>
+    <div><strong>How to:</strong> Each step compares staff-reported numbers (left) with your observations (right). Adjust your numbers if you disagree.</div>
+  </div>
+
+  <form method="POST" id="hpf-form">
+    <div class="hpf-layout">
+      <div>
+
+        <!-- ═══ STEP 1: TASKS ═══ -->
+        <div class="hpf-pane active" data-pane="1">
+          <div class="hpf-card">
+            <h2>📋 Tasks & Productivity</h2>
+
+            {% set s_completed = staff_performance.tasks_completed_self or 0 %}
+            {% set s_total = staff_performance.tasks_assigned_self or 0 %}
+            {% set s_rate = (s_completed * 100 / s_total)|round(0)|int if s_total > 0 else 0 %}
+
+            <div class="hpf-compare">
+              <div class="hpf-side staff">
+                <div class="hpf-side-lbl">👤 Employee reported</div>
+                <div class="hpf-side-big-val">{{ s_completed }} / {{ s_total }}</div>
+                <div class="hpf-side-sub">
+                  {% if s_total > 0 %}{{ s_rate }}% completion rate{% else %}No data{% endif %}
+                </div>
+              </div>
+
+              <div class="hpf-compare-arrow">→</div>
+
+              <div class="hpf-side hod">
+                <div class="hpf-side-lbl">👔 Your observation</div>
+                <div class="hpf-fg-grid">
+                  <div class="hpf-fg">
+                    <label>Tasks completed</label>
+                    <input type="number" name="tasks_completed" min="0"
+                           value="{{ hod_review.tasks_completed_observed or staff_performance.tasks_completed_self or 0 }}"
+                           data-track>
+                  </div>
+                  <div class="hpf-fg">
+                    <label>Tasks assigned</label>
+                    <input type="number" name="tasks_assigned" min="0"
+                           value="{{ hod_review.tasks_assigned_observed or staff_performance.tasks_assigned_self or 0 }}"
+                           data-track>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hpf-nav">
+            <a href="/hod-parallel-assessment/{{ assessment.id }}" class="hpf-btn" style="text-decoration:none;">← Back to 20Q</a>
+            <button type="button" class="hpf-btn-primary" onclick="hpfGoToStep(2)">Next: Skills →</button>
+          </div>
+        </div>
+
+        <!-- ═══ STEP 2: SKILLS ═══ -->
+        <div class="hpf-pane" data-pane="2">
+          <div class="hpf-card">
+            <h2>🎯 Skills Rating</h2>
+
+            <div class="hpf-compare">
+              <div class="hpf-side staff">
+                <div class="hpf-side-lbl">👤 Self-rated</div>
+                <div class="hpf-side-big-val">{{ staff_performance.skills_score_self or '—' }} / 5</div>
+                <div class="hpf-side-sub">Employee's view of own skills</div>
+              </div>
+
+              <div class="hpf-compare-arrow">→</div>
+
+              <div class="hpf-side hod">
+                <div class="hpf-side-lbl">👔 Your observation (1–5)</div>
+                <div class="hpf-fg">
+                  <input type="number" name="skills_score" min="1" max="5" step="0.5"
+                         value="{{ hod_review.skills_score_observed or 3 }}" data-track>
+                  <div class="hpf-fg-hint">Rate the staff's actual demonstrated skills (1=Beginner → 5=Expert)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hpf-nav">
+            <button type="button" class="hpf-btn" onclick="hpfGoToStep(1)">← Previous</button>
+            <button type="button" class="hpf-btn-primary" onclick="hpfGoToStep(3)">Next: Development →</button>
+          </div>
+        </div>
+
+        <!-- ═══ STEP 3: DEVELOPMENT ═══ -->
+        <div class="hpf-pane" data-pane="3">
+          <div class="hpf-card">
+            <h2>🎓 Development (Verify Claims)</h2>
+
+            <div class="hpf-compare">
+              <div class="hpf-side staff">
+                <div class="hpf-side-lbl">👤 Employee claims</div>
+                <div style="margin-top: 6px;">
+                  <div style="font-size: 13px; color: var(--w-text); margin-bottom: 4px;">🏆 {{ staff_performance.certifications_count or 0 }} certs</div>
+                  <div style="font-size: 13px; color: var(--w-text); margin-bottom: 4px;">📚 {{ staff_performance.courses_count or 0 }} courses</div>
+                  <div style="font-size: 13px; color: var(--w-text);">⏱ {{ staff_performance.training_hours or 0 }}h training</div>
+                </div>
+              </div>
+
+              <div class="hpf-compare-arrow">→</div>
+
+              <div class="hpf-side hod">
+                <div class="hpf-side-lbl">👔 You verified</div>
+                <div class="hpf-fg">
+                  <label>Certifications verified</label>
+                  <input type="number" name="certifications_verified" min="0"
+                         value="{{ hod_review.certifications_verified or 0 }}" data-track>
+                </div>
+                <div class="hpf-fg">
+                  <label>Courses verified</label>
+                  <input type="number" name="courses_verified" min="0"
+                         value="{{ hod_review.courses_verified or 0 }}" data-track>
+                </div>
+                <div class="hpf-fg">
+                  <label>Training hours verified</label>
+                  <input type="number" name="training_hours_verified" min="0"
+                         value="{{ hod_review.training_hours_verified or 0 }}" data-track>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {% if staff_performance.achievements_text or staff_performance.challenges_text or staff_performance.growth_goals_text %}
+          <div class="hpf-card">
+            <h2>💭 Employee Reflection (their words)</h2>
+            {% if staff_performance.achievements_text %}
+            <div class="hpf-quote">
+              <div class="hpf-quote-lbl">🏆 Achievements</div>
+              {{ staff_performance.achievements_text }}
+            </div>
+            {% endif %}
+            {% if staff_performance.challenges_text %}
+            <div class="hpf-quote">
+              <div class="hpf-quote-lbl">⚠ Challenges</div>
+              {{ staff_performance.challenges_text }}
+            </div>
+            {% endif %}
+            {% if staff_performance.growth_goals_text %}
+            <div class="hpf-quote">
+              <div class="hpf-quote-lbl">🎯 Growth goals</div>
+              {{ staff_performance.growth_goals_text }}
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          <div class="hpf-nav">
+            <button type="button" class="hpf-btn" onclick="hpfGoToStep(2)">← Previous</button>
+            <button type="button" class="hpf-btn-primary" onclick="hpfGoToStep(4)">Next: Notes & Docs →</button>
+          </div>
+        </div>
+
+        <!-- ═══ STEP 4: NOTES & DOCS ═══ -->
+        <div class="hpf-pane" data-pane="4">
+          <div class="hpf-card">
+            <h2>✍ Your Assessment</h2>
+
+            <div class="hpf-fg">
+              <label>Your perspective on this staff member</label>
+              <textarea name="hod_narrative" placeholder="Your overall view of the staff's performance, strengths, areas to develop…" data-track>{{ hod_review.hod_narrative or '' }}</textarea>
+            </div>
+
+            <div class="hpf-fg">
+              <label>Discrepancy notes (where staff and you differ)</label>
+              <textarea name="discrepancy_notes" placeholder="If you disagree with anything the staff claimed, note it here. This helps the ML engine." data-track>{{ hod_review.discrepancy_notes or '' }}</textarea>
+            </div>
+
+            <div class="hpf-fg">
+              <label>How accurate was the staff's self-report?</label>
+              <select name="accuracy_rating" data-track>
+                <option value="">— Select —</option>
+                <option value="very_accurate" {% if hod_review.accuracy_rating == 'very_accurate' %}selected{% endif %}>Very accurate</option>
+                <option value="accurate" {% if hod_review.accuracy_rating == 'accurate' or not hod_review.accuracy_rating %}selected{% endif %}>Accurate</option>
+                <option value="somewhat_inflated" {% if hod_review.accuracy_rating == 'somewhat_inflated' %}selected{% endif %}>Somewhat inflated</option>
+                <option value="significantly_inflated" {% if hod_review.accuracy_rating == 'significantly_inflated' %}selected{% endif %}>Significantly inflated</option>
+                <option value="understated" {% if hod_review.accuracy_rating == 'understated' %}selected{% endif %}>Understated</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="hpf-card">
+            <h2>📎 Documents ({{ documents|length if documents else 0 }})</h2>
+
+            {% if documents %}
+              {% for d in documents %}
+              <div class="hpf-doc">
+                <div class="hpf-doc-icon">
+                  {% if d.doc_type == 'certificate' %}🏆
+                  {% elif d.doc_type == 'training' %}📚
+                  {% elif d.doc_type == 'award' %}🏅
+                  {% elif d.doc_type == 'performance_review' %}📊
+                  {% else %}📄{% endif %}
+                </div>
+                <div class="hpf-doc-body">
+                  <div class="hpf-doc-name">{{ d.title or d.original_filename or 'Document' }}</div>
+                  <div class="hpf-doc-meta">{{ d.doc_type|replace('_',' ')|title }} · {{ d.uploaded_at.strftime('%b %d') if d.uploaded_at.strftime else d.uploaded_at }}</div>
+                </div>
+                {% if d.is_verified %}
+                <span class="hpf-verified-pill">✓ Verified</span>
+                {% else %}
+                <form method="POST" action="{{ url_for('verify_assessment_doc', assessment_id=assessment.id, doc_id=d.id) }}" style="display:inline;">
+                  <button type="submit" class="hpf-verify-btn">✓ Verify</button>
+                </form>
+                {% endif %}
+              </div>
+              {% endfor %}
+            {% else %}
+            <div class="hpf-empty">No documents uploaded by staff.</div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('upload_assessment_doc', assessment_id=assessment.id) }}"
+                  enctype="multipart/form-data" class="hpf-upload-row">
+              <select name="doc_type">
+                <option value="certificate">🏆 Certificate</option>
+                <option value="training">📚 Training</option>
+                <option value="award">🏅 Award</option>
+                <option value="performance_review">📊 Performance review</option>
+                <option value="other">📄 Other</option>
+              </select>
+              <input type="text" name="doc_title" placeholder="Document title">
+              <label class="hpf-upload-btn" style="cursor:pointer;">
+                📤 Upload
+                <input type="file" name="file" style="display:none;"
+                       accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" onchange="this.form.submit()">
+              </label>
+            </form>
+          </div>
+
+          <div class="hpf-nav">
+            <button type="button" class="hpf-btn" onclick="hpfGoToStep(3)">← Previous</button>
+            <button type="submit" form="hpf-form" class="hpf-btn-submit">💾 Save & Continue to ML Prediction →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIDEBAR -->
+      <aside class="hpf-side-panel">
+        <div class="hpf-progress">
+          <h3>📊 Progress</h3>
+          <div class="hpf-progress-num" id="hpf-pct">0%</div>
+          <div class="hpf-progress-lbl">Steps complete</div>
+          <div class="hpf-progress-bar">
+            <div class="hpf-progress-fill" id="hpf-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="hpf-step-list">
+          <h3>📋 Sections</h3>
+          {% for s in STEPS %}
+          <div class="hpf-step-row" data-side-step="{{ s.num }}" onclick="hpfGoToStep({{ s.num }})">
+            <span class="hpf-step-row-name">{{ s.icon }} {{ s.label }}</span>
+            <span class="hpf-step-status" data-side-status>○</span>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="hpf-autosave">Click "Save & Continue" on Step 4 to save all</div>
+      </aside>
+    </div>
+  </form>
+</div>
+
+<script>
+function hpfGoToStep(n) {
+  document.querySelectorAll('.hpf-step').forEach(el => {
+    el.classList.toggle('active', parseInt(el.dataset.step) === n);
+  });
+  document.querySelectorAll('.hpf-pane').forEach(el => {
+    el.classList.toggle('active', parseInt(el.dataset.pane) === n);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function hpfUpdateProgress() {
+  let stepsDone = 0;
+  document.querySelectorAll('.hpf-pane').forEach(pane => {
+    const n = parseInt(pane.dataset.pane);
+    const inputs = pane.querySelectorAll('[data-track]');
+    let touched = 0;
+    inputs.forEach(el => {
+      if (el.tagName === 'SELECT') {
+        if (el.value && el.value !== '') touched++;
+      } else if (el.type === 'number') {
+        if (el.value && parseFloat(el.value) >= 0) touched++;
+      } else {
+        if (el.value && el.value.trim().length > 0) touched++;
+      }
+    });
+    const isDone = inputs.length > 0 && touched === inputs.length;
+    const sideRow = document.querySelector(`[data-side-step="${n}"]`);
+    if (sideRow) {
+      sideRow.classList.toggle('done', isDone);
+      sideRow.querySelector('[data-side-status]').textContent = isDone ? '✓' : '○';
+    }
+    const stepEl = document.querySelector(`.hpf-step[data-step="${n}"]`);
+    if (stepEl) stepEl.classList.toggle('done', isDone);
+    if (isDone) stepsDone++;
+  });
+  const pct = Math.round((stepsDone / 4) * 100);
+  document.getElementById('hpf-pct').textContent = pct + '%';
+  document.getElementById('hpf-fill').style.width = pct + '%';
+}
+
+document.addEventListener('input', e => {
+  if (e.target.matches('[data-track]')) hpfUpdateProgress();
+});
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-track]')) hpfUpdateProgress();
+});
+document.addEventListener('DOMContentLoaded', hpfUpdateProgress);
+</script>
+
+{% endblock %}

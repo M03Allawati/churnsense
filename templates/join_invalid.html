@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Invalid Link — ChurnSense</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#080c14;--s1:#0f1623;--bd:rgba(255,255,255,.07);--ac:#3b82f6;--text:#e2e8f0;--muted:#64748b;--fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;}
+.box{width:100%;max-width:420px;text-align:center;}
+.logo{font-family:var(--fh);font-size:1.2rem;font-weight:800;margin-bottom:2rem;}
+.logo span{color:var(--ac);}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:2rem;}
+.icon{font-size:3rem;margin-bottom:1rem;}
+h2{font-family:var(--fh);font-size:1rem;font-weight:700;margin-bottom:.5rem;}
+p{font-size:.82rem;color:var(--muted);margin-bottom:1.5rem;line-height:1.6;}
+.btn{display:block;width:100%;padding:.65rem;border-radius:9px;font-family:var(--fh);font-size:.82rem;font-weight:700;cursor:pointer;text-decoration:none;text-align:center;border:1px solid rgba(255,255,255,.12);color:var(--muted);transition:all .15s;margin-bottom:.6rem;}
+.btn:hover{color:var(--text);}
+.btn-primary{background:var(--ac);color:#fff;border:none;margin-bottom:.6rem;}
+.btn-primary:hover{background:#2563eb;}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">Churn<span>Sense</span></div>
+  <div class="card">
+    <div class="icon">🔗</div>
+    <h2>Invalid Join Link</h2>
+    <p>{{ reason or 'This join link is no longer valid.' }}</p>
+    <a href="{{ url_for('institutions_page') }}" class="btn btn-primary">🏛️ Browse Institutions</a>
+    <a href="{{ url_for('login') }}" class="btn">← Sign In</a>
+  </div>
+</div>
+</body>
+</html>

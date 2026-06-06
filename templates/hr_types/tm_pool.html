@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('⭐', 'Talent Pool', 'High-performance employees', '#f59e0b') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  {{ kpi_card('Top Talent', stats.total_top_talent, 'Pool size', '#f59e0b', '⭐') }}
+  {{ kpi_card('With Assessment', stats.with_assessment, 'Scored employees', '#3b82f6', '📊') }}
+  {{ kpi_card('Avg Tenure', stats.avg_tenure ~ ' yrs', 'Years experience', '#22c55e', '⏳') }}
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  <h3 style="margin:0 0 .8rem 0; color:#f59e0b;">⭐ High-Performance Talent Pool</h3>
+  {% if high_performers %}
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:.7rem;">
+  {% for p in high_performers %}
+  <div style="background:var(--s); border:1px solid var(--bd); border-radius:10px; padding:1rem; border-left:4px solid #f59e0b;">
+    <div style="display:flex; justify-content:space-between; align-items:start;">
+      <div>
+        <strong style="color:#fbbf24; font-size:.95rem;">{{ p.full_name }}</strong>
+        <div style="font-size:.75rem; opacity:.7; margin-top:.15rem;">{{ p.role.replace('_',' ').title() if p.role else '' }} • {{ p.department or 'Unassigned' }}</div>
+      </div>
+      {% if p.assessment_score %}
+      <div style="text-align:right;">
+        <div style="font-size:1.2rem; font-weight:700; color:{% if p.assessment_score >= 85 %}#22c55e{% else %}#3b82f6{% endif %};">{{ p.assessment_score }}</div>
+        <div style="font-size:.7rem; opacity:.6;">Score</div>
+      </div>
+      {% endif %}
+    </div>
+    <div style="display:flex; gap:.5rem; margin-top:.6rem; font-size:.75rem;">
+      <span style="color:#94a3b8;">⏳ {{ p.years or 0 }} yrs</span>
+      {% if p.employee_code %}<span style="color:#94a3b8;">🔖 {{ p.employee_code }}</span>{% endif %}
+    </div>
+    <div style="display:flex; gap:.4rem; margin-top:.7rem;">
+      <button class="ultra-btn ultra-btn-sm" style="background:#f59e0b; color:#1f2937; flex:1;"
+        onclick="recognizeTalent({{ p.id }}, '{{ p.full_name|e }}')">🏆 Recognize</button>
+    </div>
+  </div>
+  {% endfor %}
+  </div>
+  {% else %}{{ empty_state('⭐', 'No high performers yet', 'Top talent based on assessment scores and roles.') }}{% endif %}
+</div>
+
+{% include 'hr_types/_ultra_helpers.html' %}
+<!-- Quick Recognize Modal -->
+<div id="recognizeModal" class="ultra-modal">
+  <div class="ultra-modal-content">
+    <div class="ultra-modal-header"><h2 style="color:#f59e0b;">🏆 Recognize Talent</h2><button class="ultra-modal-close" onclick="closeModal('recognizeModal')">×</button></div>
+    <form onsubmit="event.preventDefault(); ajaxForm(this);" action="/api/recognition/give">
+      <input type="hidden" name="employee_id" id="rec_emp_id">
+      <div class="ultra-form-group"><label>Employee</label><input type="text" id="rec_emp_name" class="ultra-form-control" disabled></div>
+      <div class="ultra-form-group"><label>Award Type</label>
+        <select name="award_type" class="ultra-form-control">
+          <option value="outstanding">⭐ Outstanding Performance</option>
+          <option value="innovation">💡 Innovation</option>
+          <option value="teamwork">🤝 Teamwork</option>
+          <option value="leadership">👔 Leadership</option>
+          <option value="milestone">🎯 Milestone</option>
+        </select>
+      </div>
+      <div class="ultra-form-group"><label>Title *</label><input type="text" name="title" class="ultra-form-control" placeholder="e.g. Employee of the Month" required></div>
+      <div class="ultra-form-group"><label>Message</label><textarea name="message" class="ultra-form-control" rows="2" placeholder="Why are they being recognized?"></textarea></div>
+      <div class="ultra-form-group"><label>Points</label><input type="number" name="points" class="ultra-form-control" value="10" step="5" min="5"></div>
+      <div class="ultra-form-actions">
+        <button type="button" class="ultra-btn ultra-btn-secondary" onclick="closeModal('recognizeModal')">Cancel</button>
+        <button type="submit" class="ultra-btn" style="background:#f59e0b; color:#1f2937;">🏆 Give Award</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+function recognizeTalent(id, name) {
+  document.getElementById('rec_emp_id').value = id;
+  document.getElementById('rec_emp_name').value = name;
+  openModal('recognizeModal');
+}
+</script>
+{% endblock %}

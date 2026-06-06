@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Sign In — ChurnSense</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#080c14;--s1:#0f1623;--s2:#151e2e;--bd:rgba(255,255,255,.07);--ac:#3b82f6;--ag:rgba(59,130,246,.18);--text:#e2e8f0;--muted:#64748b;--label:#94a3b8;--fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem 1rem;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 50% at 15% 20%,rgba(59,130,246,.08) 0%,transparent 60%),radial-gradient(ellipse 50% 40% at 85% 80%,rgba(139,92,246,.06) 0%,transparent 60%);pointer-events:none;}
+.wrap{position:relative;z-index:1;width:100%;max-width:420px;}
+.logo{display:flex;align-items:center;justify-content:center;gap:.7rem;margin-bottom:1.8rem;}
+.logo-icon{width:42px;height:42px;border-radius:12px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:1rem;font-weight:800;color:#fff;}
+.logo-text{font-family:var(--fh);font-size:1.5rem;font-weight:800;}
+.logo-text span{color:var(--ac);}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:2rem;box-shadow:0 20px 60px rgba(0,0,0,.4);}
+.card h2{font-family:var(--fh);font-size:1.1rem;font-weight:700;margin-bottom:1.5rem;color:var(--text);}
+.fg{display:flex;flex-direction:column;gap:.3rem;margin-bottom:1rem;}
+label{font-size:.7rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--label);}
+.fi{position:relative;}
+.fi-icon{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.85rem;}
+input{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:10px;color:var(--text);font-family:var(--fb);font-size:.88rem;padding:.68rem .85rem .68rem 2.5rem;outline:none;transition:border-color .2s,box-shadow .2s;}
+input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--ag);}
+input::placeholder{color:var(--muted);}
+.btn{width:100%;padding:.75rem;background:var(--ac);color:#fff;border:none;border-radius:10px;font-family:var(--fh);font-size:.9rem;font-weight:700;cursor:pointer;transition:background .2s;margin-top:.3rem;}
+.btn:hover{background:#2563eb;}
+.err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:9px;padding:.75rem 1rem;font-size:.83rem;color:#f87171;margin-bottom:1rem;}
+.link-row{text-align:center;margin-top:1rem;font-size:.8rem;color:var(--muted);}
+.link-row a{color:var(--ac);}
+.link-row a:hover{text-decoration:underline;}
+.forgot-row{text-align:right;margin-bottom:.5rem;}
+.forgot-row a{font-size:.75rem;color:var(--muted);}
+.forgot-row a:hover{color:var(--ac);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.wrap{animation:fadeUp .45s ease both;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">
+    <div class="logo-icon">CS</div>
+    <div class="logo-text">Churn<span>Sense</span></div>
+  </div>
+  <div class="card">
+    <h2>Sign in to your account</h2>
+    {% if error %}
+    <div class="err">⚠️ {{ error }}</div>
+    {% endif %}
+    <form method="POST">
+      <div class="fg">
+        <label>Email Address</label>
+        <div class="fi">
+          <span class="fi-icon">✉</span>
+          <input type="email" name="email" placeholder="you@institution.edu.om" required autofocus/>
+        </div>
+      </div>
+      <div class="fg">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <label style="margin:0;">Password</label>
+          <a href="{{ url_for('forgot_password') }}" style="font-size:.72rem;color:var(--muted);text-decoration:none;" onmouseover="this.style.color='var(--ac)'" onmouseout="this.style.color='var(--muted)'">Forgot password?</a>
+        </div>
+        <div class="fi">
+          <span class="fi-icon">🔒</span>
+          <input type="password" name="password" placeholder="Your password" required/>
+        </div>
+      </div>
+      <button type="submit" class="btn">Sign In →</button>
+    </form>
+    <div class="link-row">
+      Access is by invitation only. <a href="{{ url_for('forgot_password') }}">Forgot password?</a>
+    </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+

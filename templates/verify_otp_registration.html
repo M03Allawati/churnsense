@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Verify Email — ChurnSense</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#080c14;--s1:#0f1623;--s2:#151e2e;--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.13);--ac:#3b82f6;--text:#e2e8f0;--muted:#64748b;--label:#94a3b8;--fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;}
+.box{width:100%;max-width:420px;}
+.logo{display:flex;align-items:center;gap:.7rem;margin-bottom:2rem;justify-content:center;}
+.logo-icon{width:38px;height:38px;border-radius:10px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:.9rem;font-weight:800;color:#fff;}
+.logo-text{font-family:var(--fh);font-size:1.2rem;font-weight:700;}
+.logo-text span{color:var(--ac);}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:2rem;}
+.shield{width:64px;height:64px;border-radius:16px;background:rgba(59,130,246,.15);border:2px solid rgba(59,130,246,.3);display:flex;align-items:center;justify-content:center;font-size:1.8rem;margin:0 auto 1.2rem;}
+.title{font-family:var(--fh);font-size:1.1rem;font-weight:700;text-align:center;margin-bottom:.4rem;}
+.subtitle{font-size:.82rem;color:var(--muted);text-align:center;margin-bottom:.3rem;line-height:1.6;}
+.email-hint{font-size:.8rem;color:#93c5fd;text-align:center;margin-bottom:1.6rem;font-weight:500;}
+.otp-wrap{display:flex;gap:.5rem;justify-content:center;margin-bottom:1.4rem;}
+.otp-input{width:48px;height:56px;background:var(--s2);border:1.5px solid var(--bd);border-radius:10px;color:var(--text);font-family:var(--fh);font-size:1.4rem;font-weight:800;text-align:center;outline:none;transition:border-color .2s;}
+.otp-input:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(59,130,246,.15);}
+.otp-input.filled{border-color:rgba(59,130,246,.5);}
+.btn{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;padding:.68rem;border-radius:9px;font-family:var(--fh);font-size:.85rem;font-weight:700;cursor:pointer;transition:all .15s;border:none;}
+.btn-primary{background:var(--ac);color:#fff;}.btn-primary:hover{background:#2563eb;}
+.btn-outline{background:transparent;color:var(--label);border:1px solid var(--bd2);margin-top:.6rem;}.btn-outline:hover{color:var(--text);}
+.error-msg{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:9px;padding:.7rem 1rem;font-size:.8rem;color:#f87171;margin-bottom:1rem;text-align:center;}
+.success-msg{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);border-radius:9px;padding:.7rem 1rem;font-size:.8rem;color:#4ade80;margin-bottom:1rem;text-align:center;}
+.timer{text-align:center;font-size:.78rem;color:var(--muted);margin-bottom:1rem;}
+.timer span{color:#ef4444;font-weight:700;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.box{animation:fadeUp .4s ease both;}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">
+    <div class="logo-icon">CS</div>
+    <div class="logo-text">Churn<span>Sense</span></div>
+  </div>
+  <div class="card">
+    <div class="shield">📧</div>
+    <div class="title">Verify Your Work Email</div>
+    <div class="subtitle">Hi <strong>{{ full_name }}</strong>! We sent a 6-digit code to:</div>
+    <div class="email-hint">{{ masked_email }}</div>
+
+    {% if error %}<div class="error-msg">⚠️ {{ error }}</div>{% endif %}
+    {% if success %}<div class="success-msg">✅ {{ success }}</div>{% endif %}
+
+    <form method="POST" id="otpForm">
+      <input type="hidden" name="action" value="verify"/>
+      <input type="hidden" name="otp_code" id="otpHidden"/>
+      <div class="otp-wrap">
+        {% for i in range(1, 7) %}
+        <input class="otp-input" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" id="d{{ i }}" autocomplete="off"/>
+        {% endfor %}
+      </div>
+      <div class="timer">Code expires in: <span id="countdown">05:00</span></div>
+      <button type="submit" class="btn btn-primary" id="submitBtn">✅ Verify Email</button>
+    </form>
+
+    <form method="POST" style="margin-top:.6rem;">
+      <input type="hidden" name="action" value="resend"/>
+      <button type="submit" class="btn btn-outline">🔄 Resend Code</button>
+    </form>
+  </div>
+</div>
+
+<script>
+const digits = ['d1','d2','d3','d4','d5','d6'];
+digits.forEach((id, i) => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    el.value = el.value.replace(/[^0-9]/g, '');
+    if (el.value && i < 5) document.getElementById(digits[i+1]).focus();
+    el.classList.toggle('filled', !!el.value);
+    updateHidden();
+  });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && !el.value && i > 0)
+      document.getElementById(digits[i-1]).focus();
+  });
+  el.addEventListener('paste', e => {
+    e.preventDefault();
+    const paste = (e.clipboardData||window.clipboardData).getData('text').replace(/[^0-9]/g,'');
+    if (paste.length === 6) {
+      digits.forEach((did, di) => {
+        const d = document.getElementById(did);
+        d.value = paste[di] || '';
+        d.classList.toggle('filled', !!d.value);
+      });
+      updateHidden();
+      document.getElementById('submitBtn').focus();
+    }
+  });
+});
+function updateHidden() {
+  document.getElementById('otpHidden').value = digits.map(id => document.getElementById(id).value).join('');
+}
+let seconds = 300;
+const cd = document.getElementById('countdown');
+const timer = setInterval(() => {
+  seconds--;
+  if (seconds <= 0) {
+    clearInterval(timer);
+    cd.textContent = 'Expired';
+    cd.style.color = '#ef4444';
+    document.getElementById('submitBtn').disabled = true;
+    document.getElementById('submitBtn').style.opacity = '.5';
+    return;
+  }
+  const m = Math.floor(seconds/60).toString().padStart(2,'0');
+  const s = (seconds%60).toString().padStart(2,'0');
+  cd.textContent = `${m}:${s}`;
+  if (seconds <= 60) cd.style.color = '#ef4444';
+}, 1000);
+document.getElementById('d1').focus();
+document.getElementById('otpForm').addEventListener('submit', e => {
+  const code = digits.map(id => document.getElementById(id).value).join('');
+  if (code.length !== 6) { e.preventDefault(); return; }
+  document.getElementById('otpHidden').value = code;
+});
+</script>
+</body>
+</html>

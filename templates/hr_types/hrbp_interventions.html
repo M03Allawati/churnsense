@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block head_extra %}
+<style>
+.hrbp-hero{background:linear-gradient(135deg,#22c55e15,transparent);border:1px solid #22c55e40;border-radius:16px;padding:1.4rem 1.6rem;margin-bottom:1.3rem;}
+.hrbp-hero h2{margin:0 0 .3rem 0;font-size:1.45rem;color:#fff;display:flex;align-items:center;gap:.5rem;}
+.hrbp-hero p{margin:0;opacity:.75;font-size:.88rem;}
+.hrbp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.3rem;}
+.hrbp-kpi{background:var(--s2);border:1px solid var(--bd);border-radius:14px;padding:1.2rem 1.3rem;position:relative;overflow:hidden;transition:transform .15s;}
+.hrbp-kpi:hover{transform:translateY(-3px);}
+.hrbp-kpi::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--kc);}
+.hrbp-kpi-icon{font-size:1.5rem;margin-bottom:.5rem;}
+.hrbp-kpi-label{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-bottom:.3rem;}
+.hrbp-kpi-value{font-size:2rem;font-weight:800;color:var(--kc);line-height:1;}
+.hrbp-kpi-sub{font-size:.74rem;opacity:.6;margin-top:.4rem;}
+.hrbp-panel{background:var(--s2);border:1px solid var(--bd);border-radius:14px;padding:1.4rem;}
+.hrbp-panel-title{margin:0 0 1rem 0;font-size:1.05rem;color:#fff;display:flex;align-items:center;gap:.5rem;}
+.hrbp-table{width:100%;border-collapse:collapse;font-size:.85rem;}
+.hrbp-table thead th{padding:.7rem .8rem;color:#94a3b8;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;border-bottom:2px solid var(--bd);}
+.hrbp-table tbody tr{border-bottom:1px solid var(--bd);transition:background .12s;}
+.hrbp-table tbody tr:hover{background:rgba(34,197,94,.05);}
+.hrbp-table td{padding:.7rem .8rem;}
+.empty-wrap{text-align:center;padding:3rem 1rem;}
+.empty-wrap .ico{font-size:3rem;opacity:.4;margin-bottom:.8rem;}
+.empty-wrap h4{margin:0 0 .4rem 0;color:#cbd5e1;}
+.empty-wrap p{margin:0;opacity:.6;font-size:.85rem;}
+.empty-wrap a{color:#3b82f6;text-decoration:none;font-weight:600;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="hrbp-hero">
+  <h2>🎯 Active Interventions</h2>
+  <p>Track active retention programs and their effectiveness.</p>
+</div>
+
+<div class="hrbp-kpis">
+  <div class="hrbp-kpi" style="--kc:#22c55e;">
+    <div class="hrbp-kpi-icon">🎯</div>
+    <div class="hrbp-kpi-label">Total Programs</div>
+    <div class="hrbp-kpi-value">{{ stats.total if stats else interventions|length }}</div>
+    <div class="hrbp-kpi-sub">All interventions</div>
+  </div>
+  <div class="hrbp-kpi" style="--kc:#3b82f6;">
+    <div class="hrbp-kpi-icon">📈</div>
+    <div class="hrbp-kpi-label">Positive Impact</div>
+    <div class="hrbp-kpi-value">{{ stats.positive if stats else 0 }}</div>
+    <div class="hrbp-kpi-sub">Risk reduced</div>
+  </div>
+  <div class="hrbp-kpi" style="--kc:#f59e0b;">
+    <div class="hrbp-kpi-icon">💰</div>
+    <div class="hrbp-kpi-label">Total Investment</div>
+    <div class="hrbp-kpi-value" style="font-size:1.5rem;">{{ "%.0f"|format(stats.total_cost if stats else 0) }}<span style="font-size:.9rem;opacity:.6;"> OMR</span></div>
+    <div class="hrbp-kpi-sub">Retention spend</div>
+  </div>
+</div>
+
+<div class="hrbp-panel">
+  <h3 class="hrbp-panel-title">📋 Intervention History</h3>
+  {% if interventions %}
+  <div style="overflow-x:auto;">
+  <table class="hrbp-table" style="min-width:720px;">
+    <thead><tr>
+      <th style="text-align:left;">Employee</th><th style="text-align:left;">Type</th>
+      <th style="text-align:center;">Impact</th><th style="text-align:right;">Cost</th><th style="text-align:left;">Applied</th>
+    </tr></thead>
+    <tbody>
+    {% for i in interventions %}
+    <tr>
+      <td><strong>{{ i.employee_name or 'Employee #' ~ i.employee_profile_id }}</strong></td>
+      <td>{{ i.intervention_type.replace('_',' ').title() if i.intervention_type else '—' }}</td>
+      <td style="text-align:center;">
+        <span style="color:{{ '#22c55e' if (i.impact_delta or 0) > 0 else '#ef4444' if (i.impact_delta or 0) < 0 else '#94a3b8' }}; font-weight:700;">
+          {% if i.impact_delta is not none %}{{ '+' if i.impact_delta > 0 else '' }}{{ i.impact_delta }}{% else %}—{% endif %}
+        </span>
+      </td>
+      <td style="text-align:right;">{{ "%.0f"|format(i.cost_estimate or 0) }} OMR</td>
+      <td style="opacity:.75;">{{ i.applied_at.strftime('%Y-%m-%d') if i.applied_at else '—' }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-wrap">
+    <div class="ico">🎯</div>
+    <h4>No interventions yet</h4>
+    <p>Start retention programs from the <a href="{{ url_for('hrbp_at_risk') }}">At-Risk Employees</a> page.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

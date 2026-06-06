@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Settings — ChurnSense{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block extra_styles %}
+
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444;
+}
+.ops-wrap{ max-width:1380px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+.ops-hero{
+  background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,197,94,.06));
+  border:1px solid rgba(99,102,241,.25); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+  display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;
+}
+.ops-hero h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 6px !important; color:var(--w-text); display:flex; align-items:center; gap:10px; }
+.ops-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:20px 0 12px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+.kpi-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:18px; }
+@media (max-width:900px){ .kpi-grid{ grid-template-columns:repeat(2, 1fr); } }
+.kpi-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:18px 20px; position:relative; overflow:hidden;
+}
+.kpi-card::before{ content:""; position:absolute; left:0; top:0; width:3px; height:100%; background:var(--w-accent); }
+.kpi-card.success::before{ background:var(--w-success); }
+.kpi-card.warn::before{ background:var(--w-warn); }
+.kpi-card.danger::before{ background:var(--w-danger); }
+.kpi-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:8px; }
+.kpi-value{ font-size:28px; font-weight:700; color:var(--w-accent-2); line-height:1; }
+.kpi-card.success .kpi-value{ color:#4ade80; }
+.kpi-card.warn .kpi-value{ color:#facc15; }
+.kpi-card.danger .kpi-value{ color:#fca5a5; }
+.kpi-sub{ font-size:11px; color:var(--w-text-mute); margin-top:6px; }
+.card{ background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px; padding:18px 22px; margin-bottom:14px; }
+.tbl{ width:100%; border-collapse:collapse; }
+.tbl thead th{ text-align:left; padding:11px 14px; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; font-weight:600; background:var(--w-panel-2); border-bottom:1px solid var(--w-border); }
+.tbl tbody td{ padding:12px 14px; font-size:13px; color:var(--w-text); border-bottom:1px solid rgba(148,163,184,.08); vertical-align:middle; }
+.tbl tbody tr:hover td{ background:rgba(99,102,241,.04); }
+.tbl tbody tr:last-child td{ border-bottom:none; }
+.staff-cell{ display:flex; align-items:center; gap:10px; }
+.staff-avatar{ width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#6366f1,#4f46e5); color:white; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; flex-shrink:0; }
+.staff-name{ font-weight:600; color:var(--w-text); }
+.staff-email{ font-size:11px; color:var(--w-text-mute); }
+.dim{ color:var(--w-text-dim); }
+.mute{ color:var(--w-text-mute); font-size:11px; }
+.empty-state{ text-align:center; padding:50px 20px; color:var(--w-text-dim); }
+.empty-icon{ font-size:42px; margin-bottom:12px; opacity:.5; }
+.btn-primary{ padding:10px 18px; background:linear-gradient(135deg, var(--w-accent), #4f46e5); color:white; border:none; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; text-transform:uppercase; letter-spacing:.04em; transition:all .15s; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+.btn-primary:hover{ transform:translateY(-1px); box-shadow:0 4px 12px rgba(99,102,241,.4); color:white; }
+.btn-secondary{ padding:10px 16px; background:var(--w-panel-2); color:var(--w-text); border:1px solid var(--w-border); border-radius:8px; font-size:12px; font-weight:600; text-decoration:none; cursor:pointer; }
+.btn-secondary:hover{ border-color:var(--w-border-hi); }
+
+.settings-layout{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+@media (max-width:900px){ .settings-layout{ grid-template-columns:1fr; } }
+.card h2{ font-size:14px; font-weight:600; color:var(--w-text); margin:0 0 14px; padding-bottom:10px; border-bottom:1px solid var(--w-border); display:flex; align-items:center; gap:8px; }
+.form-group{ margin-bottom:14px; }
+.form-group label{ display:block; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:6px; }
+.form-group label .req{ color:#fca5a5; }
+.form-group input{
+  width:100%; padding:11px 13px; background:var(--w-panel-2); border:1px solid var(--w-border);
+  border-radius:8px; color:var(--w-text); font-size:13px; font-family:inherit; box-sizing:border-box;
+}
+.form-group input:focus{ outline:none; border-color:var(--w-accent); box-shadow:0 0 0 3px rgba(99,102,241,.15); }
+.form-group input[readonly]{ opacity:.6; cursor:not-allowed; }
+.form-hint{ font-size:11px; color:var(--w-text-mute); margin-top:4px; }
+.btn-save{ width:100%; padding:12px 20px; background:linear-gradient(135deg, var(--w-accent), #4f46e5); color:white; border:none; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; transition:all .15s; text-transform:uppercase; letter-spacing:.04em; margin-top:8px; }
+.btn-save:hover{ transform:translateY(-1px); box-shadow:0 4px 14px rgba(99,102,241,.4); }
+.summary-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+@media (max-width:900px){ .summary-grid{ grid-template-columns:repeat(2, 1fr); } }
+.summary-item{ background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:10px; padding:14px; }
+.summary-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:6px; }
+.summary-value{ font-size:14px; font-weight:600; color:var(--w-text); }
+.alert-message{ padding:12px 16px; border-radius:10px; margin-bottom:14px; font-size:13px; }
+.alert-success{ background:rgba(34,197,94,.10); border:1px solid rgba(34,197,94,.3); color:#4ade80; }
+.alert-error{ background:rgba(239,68,68,.10); border:1px solid rgba(239,68,68,.3); color:#fca5a5; }
+.alert-info{ background:rgba(99,102,241,.10); border:1px solid rgba(99,102,241,.3); color:var(--w-accent-2); }
+{% endblock %}
+
+{% block content %}
+<div class="ops-wrap">
+  <div class="ops-hero">
+    <div>
+      <h1>⚙️ Settings</h1>
+      <p>Manage your account, security, and preferences</p>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="alert-message alert-{{ 'success' if category in ['success','message'] else ('error' if category == 'error' else 'info') }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="settings-layout">
+    <!-- Account Information -->
+    <div class="card">
+      <h2>👤 Account Information</h2>
+      <form method="POST" action="{{ url_for('settings') }}">
+        <input type="hidden" name="action" value="update_account">
+        <div class="form-group">
+          <label>Full Name <span class="req">*</span></label>
+          <input type="text" name="full_name" value="{{ user.full_name or '' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Email (read-only)</label>
+          <input type="email" value="{{ user.email or '' }}" readonly>
+          <div class="form-hint">Contact your HR to change your email address</div>
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" name="phone" value="{{ user.phone or '' }}" placeholder="+968 …">
+        </div>
+        <div class="form-group">
+          <label>Recovery Email</label>
+          <input type="email" name="recovery_email" value="{{ user.recovery_email or '' }}" placeholder="alternate@email.com">
+          <div class="form-hint">Used if you forget your password</div>
+        </div>
+        <button type="submit" class="btn-save">💾 Save Changes</button>
+      </form>
+    </div>
+
+    <!-- Change Password -->
+    <div class="card">
+      <h2>🔒 Change Password</h2>
+      <form method="POST" action="{{ url_for('settings') }}">
+        <input type="hidden" name="action" value="change_password">
+        <div class="form-group">
+          <label>Current Password <span class="req">*</span></label>
+          <input type="password" name="current_password" required>
+        </div>
+        <div class="form-group">
+          <label>New Password <span class="req">*</span></label>
+          <input type="password" name="new_password" required minlength="8">
+          <div class="form-hint">At least 8 characters</div>
+        </div>
+        <div class="form-group">
+          <label>Confirm New Password <span class="req">*</span></label>
+          <input type="password" name="confirm_password" required minlength="8">
+        </div>
+        <button type="submit" class="btn-save">🔑 Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Account Summary -->
+  <div class="section-title">Account Summary</div>
+  <div class="card">
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="summary-label">👤 Role</div>
+        <div class="summary-value">{{ (user.role or '')|replace('_',' ')|title }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">🏛 Department</div>
+        <div class="summary-value">{{ user.department or '—' }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">🪪 Employee Code</div>
+        <div class="summary-value" style="font-family:monospace; font-size:12px;">{{ user.employee_code or '—' }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">�� Email</div>
+        <div class="summary-value" style="font-size:11px;">{{ user.email }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

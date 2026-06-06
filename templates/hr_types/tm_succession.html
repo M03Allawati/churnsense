@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('🎯', 'Succession Planning', 'Key positions and successors', '#f59e0b') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="background:linear-gradient(135deg, #f59e0b15, transparent); border-left:4px solid #f59e0b; border-radius:8px; padding:1rem 1.5rem; margin-bottom:1rem;">
+  <strong style="color:#fbbf24;">📋 Succession Planning:</strong>
+  <p style="margin:.4rem 0 0 0; font-size:.85rem; opacity:.85;">Identify critical positions and develop internal candidates to replace them. Reduces hiring time and preserves institutional knowledge.</p>
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  <h3 style="margin:0 0 .8rem 0; color:#f59e0b;">🎯 Key Roles & Successors</h3>
+  {% if key_positions %}
+  <div style="overflow-x:auto;">
+  <table style="width:100%; border-collapse:collapse; font-size:.85rem;">
+    <thead><tr style="border-bottom:2px solid var(--bd);">
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">CURRENT HOLDER</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">ROLE</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">DEPARTMENT</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">TENURE</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">STATUS</th>
+    </tr></thead>
+    <tbody>
+    {% for k in key_positions %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.55rem .6rem;"><strong>{{ k.full_name }}</strong></td>
+      <td style="padding:.55rem .6rem;">{{ k.role.replace('_',' ').title() if k.role else '—' }}</td>
+      <td style="padding:.55rem .6rem;">{{ k.department or '—' }}</td>
+      <td style="padding:.55rem .6rem; text-align:center;">{{ k.years or 0 }} yrs</td>
+      <td style="padding:.55rem .6rem; text-align:center;">
+        {% if k.years and k.years >= 5 %}{{ badge('READY', 'success') }}
+        {% elif k.years and k.years >= 3 %}{{ badge('DEVELOPING', 'medium') }}
+        {% else %}{{ badge('EARLY', 'info') }}{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}{{ empty_state('🎯', 'No key positions identified', 'Add managers and senior staff to track succession.') }}{% endif %}
+</div>
+{% endblock %}

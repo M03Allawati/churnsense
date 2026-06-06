@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('🎁', 'Benefits Management', 'Employee benefits programs', '#eab308') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  {{ kpi_card('Total Enrolled', stats.total_enrolled, 'Active benefits', '#eab308', '✓') }}
+  {{ kpi_card('Monthly Cost', "%.0f"|format(stats.total_cost) ~ ' OMR', 'Employer contribution', '#3b82f6', '💰') }}
+  {{ kpi_card('Benefit Types', stats.by_type|length, 'Different programs', '#8b5cf6', '📦') }}
+</div>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+  <h3 style="margin:0; color:#eab308;">🎁 Benefits Programs</h3>
+  <button class="ultra-btn" style="background:#eab308; color:#1f2937;" onclick="openModal('enrollBenefitModal')">+ Enroll Employee</button>
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  {% if enrollments %}
+  <div style="overflow-x:auto;">
+  <table style="width:100%; border-collapse:collapse; font-size:.85rem;">
+    <thead><tr style="border-bottom:2px solid var(--bd);">
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">EMPLOYEE</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">BENEFIT</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">PLAN</th>
+      <th style="text-align:right; padding:.6rem; color:#94a3b8; font-size:.7rem;">EMPLOYER COST</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">SINCE</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">ACTIONS</th>
+    </tr></thead>
+    <tbody>
+    {% for e in enrollments %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.55rem .6rem;"><strong>{{ e.employee_name }}</strong></td>
+      <td style="padding:.55rem .6rem;">{{ e.benefit_type.replace('_',' ').title() }}</td>
+      <td style="padding:.55rem .6rem;">{{ e.plan_name or '—' }}</td>
+      <td style="padding:.55rem .6rem; text-align:right; color:#fbbf24;">{{ "%.0f"|format(e.employer_contribution or 0) }} OMR</td>
+      <td style="padding:.55rem .6rem; text-align:center; font-size:.78rem; opacity:.7;">{{ e.enrolled_at.strftime('%b %Y') if e.enrolled_at else '—' }}</td>
+      <td style="padding:.55rem .6rem; text-align:center; white-space:nowrap;">
+        <button class="ultra-btn ultra-btn-sm ultra-btn-secondary" title="View details"
+          onclick="viewBenefit({{ e.id }}, '{{ e.employee_name|e }}', '{{ e.benefit_type.replace('_',' ').title() }}', '{{ (e.plan_name or '—')|e }}', '{{ "%.0f"|format(e.monthly_cost or 0) }}', '{{ "%.0f"|format(e.employer_contribution or 0) }}', '{{ e.enrolled_at.strftime('%Y-%m-%d') if e.enrolled_at else '—' }}')">👁️</button>
+        <button class="ultra-btn ultra-btn-sm" style="background:#3b82f6; color:#fff;" title="Edit"
+          onclick="editBenefit({{ e.id }}, '{{ e.benefit_type }}', '{{ (e.plan_name or '')|e }}', '{{ e.monthly_cost or 0 }}', '{{ e.employer_contribution or 0 }}')">✏️</button>
+        <button class="ultra-btn ultra-btn-sm ultra-btn-danger" title="Remove enrollment"
+          onclick="removeBenefit({{ e.id }}, '{{ e.employee_name|e }}')">🗑️</button>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}{{ empty_state('🎁', 'No enrollments yet', 'Click "+ Enroll Employee" to start.') }}{% endif %}
+</div>
+
+<div id="enrollBenefitModal" class="ultra-modal">
+  <div class="ultra-modal-content">
+    <div class="ultra-modal-header"><h2 style="color:#eab308;">🎁 Enroll in Benefit</h2><button class="ultra-modal-close" onclick="closeModal('enrollBenefitModal')">×</button></div>
+    <form onsubmit="event.preventDefault(); ajaxForm(this);" action="/api/benefit/enroll">
+      <div class="ultra-form-group"><label>Employee *</label>
+        <select name="employee_id" class="ultra-form-control" required>
+          <option value="">-- Select --</option>
+          {% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="ultra-form-group"><label>Benefit Type *</label>
+        <select name="benefit_type" class="ultra-form-control" required>
+          <option value="health_insurance">🏥 Health Insurance</option>
+          <option value="dental">🦷 Dental</option>
+          <option value="vision">👓 Vision</option>
+          <option value="life_insurance">🛡️ Life Insurance</option>
+          <option value="retirement">💼 Retirement Plan</option>
+          <option value="transport">🚗 Transport Allowance</option>
+          <option value="meal">🍱 Meal Allowance</option>
+          <option value="phone">📱 Phone Allowance</option>
+          <option value="wellness">💆 Wellness Program</option>
+          <option value="other">📦 Other</option>
+        </select>
+      </div>
+      <div class="ultra-form-group"><label>Plan Name</label><input type="text" name="plan_name" class="ultra-form-control" placeholder="e.g. Gold Plan"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.7rem;">
+        <div class="ultra-form-group"><label>Monthly Cost (OMR)</label><input type="number" name="monthly_cost" class="ultra-form-control" step="10"></div>
+        <div class="ultra-form-group"><label>Employer Share (OMR)</label><input type="number" name="employer_contribution" class="ultra-form-control" step="10"></div>
+      </div>
+      <div class="ultra-form-actions">
+        <button type="button" class="ultra-btn ultra-btn-secondary" onclick="closeModal('enrollBenefitModal')">Cancel</button>
+        <button type="submit" class="ultra-btn" style="background:#eab308; color:#1f2937;">+ Enroll</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- View Benefit Modal -->
+<div id="viewBenefitModal" class="ultra-modal">
+  <div class="ultra-modal-content">
+    <div class="ultra-modal-header"><h2 style="color:#eab308;">🎁 Benefit Details</h2><button class="ultra-modal-close" onclick="closeModal('viewBenefitModal')">×</button></div>
+    <div style="display:flex; flex-direction:column; gap:.7rem; font-size:.88rem;">
+      <div style="display:flex; justify-content:space-between; padding:.5rem 0; border-bottom:1px solid var(--bd);"><span style="opacity:.6;">Employee</span><strong id="vb_emp"></strong></div>
+      <div style="display:flex; justify-content:space-between; padding:.5rem 0; border-bottom:1px solid var(--bd);"><span style="opacity:.6;">Benefit Type</span><strong id="vb_type"></strong></div>
+      <div style="display:flex; justify-content:space-between; padding:.5rem 0; border-bottom:1px solid var(--bd);"><span style="opacity:.6;">Plan</span><strong id="vb_plan"></strong></div>
+      <div style="display:flex; justify-content:space-between; padding:.5rem 0; border-bottom:1px solid var(--bd);"><span style="opacity:.6;">Monthly Cost</span><strong id="vb_cost" style="color:#fbbf24;"></strong></div>
+      <div style="display:flex; justify-content:space-between; padding:.5rem 0; border-bottom:1px solid var(--bd);"><span style="opacity:.6;">Employer Share</span><strong id="vb_emp_cost" style="color:#fbbf24;"></strong></div>
+      <div style="display:flex; justify-content:space-between; padding:.5rem 0;"><span style="opacity:.6;">Enrolled Since</span><strong id="vb_since"></strong></div>
+    </div>
+    <div class="ultra-form-actions"><button type="button" class="ultra-btn ultra-btn-secondary" onclick="closeModal('viewBenefitModal')">Close</button></div>
+  </div>
+</div>
+<!-- Edit Benefit Modal -->
+<div id="editBenefitModal" class="ultra-modal">
+  <div class="ultra-modal-content">
+    <div class="ultra-modal-header"><h2 style="color:#3b82f6;">✏️ Edit Benefit</h2><button class="ultra-modal-close" onclick="closeModal('editBenefitModal')">×</button></div>
+    <form onsubmit="event.preventDefault(); ajaxForm(this);" id="editBenefitForm" action="">
+      <div class="ultra-form-group"><label>Benefit Type *</label>
+        <select name="benefit_type" id="eb_type" class="ultra-form-control" required>
+          <option value="health_insurance">🏥 Health Insurance</option>
+          <option value="dental">🦷 Dental</option>
+          <option value="vision">👓 Vision</option>
+          <option value="life_insurance">🛡️ Life Insurance</option>
+          <option value="retirement">💼 Retirement Plan</option>
+          <option value="transport">🚗 Transport Allowance</option>
+          <option value="meal">🍱 Meal Allowance</option>
+          <option value="phone">📱 Phone Allowance</option>
+          <option value="wellness">💆 Wellness Program</option>
+          <option value="other">📦 Other</option>
+        </select>
+      </div>
+      <div class="ultra-form-group"><label>Plan Name</label><input type="text" name="plan_name" id="eb_plan" class="ultra-form-control"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.7rem;">
+        <div class="ultra-form-group"><label>Monthly Cost (OMR)</label><input type="number" name="monthly_cost" id="eb_cost" class="ultra-form-control" step="10"></div>
+        <div class="ultra-form-group"><label>Employer Share (OMR)</label><input type="number" name="employer_contribution" id="eb_emp_cost" class="ultra-form-control" step="10"></div>
+      </div>
+      <div class="ultra-form-actions">
+        <button type="button" class="ultra-btn ultra-btn-secondary" onclick="closeModal('editBenefitModal')">Cancel</button>
+        <button type="submit" class="ultra-btn" style="background:#3b82f6; color:#fff;">💾 Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+function editBenefit(id, type, plan, cost, empCost) {
+  document.getElementById('eb_type').value = type;
+  document.getElementById('eb_plan').value = plan;
+  document.getElementById('eb_cost').value = cost;
+  document.getElementById('eb_emp_cost').value = empCost;
+  document.getElementById('editBenefitForm').action = '/api/benefit/' + id + '/update';
+  openModal('editBenefitModal');
+}
+</script>
+<script>
+function viewBenefit(id, emp, type, plan, cost, empCost, since) {
+  document.getElementById('vb_emp').textContent = emp;
+  document.getElementById('vb_type').textContent = type;
+  document.getElementById('vb_plan').textContent = plan;
+  document.getElementById('vb_cost').textContent = cost + ' OMR';
+  document.getElementById('vb_emp_cost').textContent = empCost + ' OMR';
+  document.getElementById('vb_since').textContent = since;
+  openModal('viewBenefitModal');
+}
+async function removeBenefit(id, emp) {
+  if (!confirm('Remove ' + emp + "'s benefit enrollment? This can be re-added later.")) return;
+  try {
+    const res = await fetch('/api/benefit/' + id + '/remove', {method:'POST', headers:{'Content-Type':'application/json'}});
+    const data = await res.json();
+    if (data.success) { if(typeof toast==='function') toast('Benefit removed', 'success'); setTimeout(()=>location.reload(), 600); }
+    else { if(typeof toast==='function') toast(data.error || 'Failed', 'error'); }
+  } catch(e) { if(typeof toast==='function') toast('Network error', 'error'); }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Bulk Upload — ChurnSense{% endblock %}
+{% block nav_upload %}active{% endblock %}
+{% block page_title %}Bulk CSV Upload{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('download_template') }}" class="btn btn-outline btn-sm">⬇ Download Template</a>
+{% endblock %}
+
+{% block extra_styles %}
+.upload-zone{border:2px dashed rgba(59,130,246,.3);border-radius:var(--r);padding:3rem 2rem;text-align:center;cursor:pointer;transition:all .2s;background:rgba(59,130,246,.03);}
+.upload-zone:hover{border-color:var(--ac);background:rgba(59,130,246,.07);}
+.upload-zone.dragover{border-color:var(--ac);background:rgba(59,130,246,.1);}
+.upload-icon{font-size:2.5rem;margin-bottom:.8rem;opacity:.5;}
+.upload-title{font-family:var(--fh);font-size:.95rem;font-weight:700;margin-bottom:.3rem;}
+.upload-sub{font-size:.8rem;color:var(--muted);}
+.template-box{background:var(--s2);border-radius:9px;padding:1rem;font-family:monospace;font-size:.75rem;color:var(--label);overflow-x:auto;margin-top:.5rem;}
+{% endblock %}
+
+{% block content %}
+{% if success %}<div class="success-msg">✅ {{ success }}</div>{% endif %}
+
+{% if error_rows %}
+<div class="card" style="border-left:3px solid #ef4444;background:rgba(239,68,68,0.05);margin-top:1rem;">
+  <div class="card-title" style="color:#fca5a5;">⚠️ Failed Rows ({{ error_rows|length }})</div>
+  <div style="max-height:400px;overflow-y:auto;margin-top:0.7rem;">
+    <table style="width:100%;font-size:0.78rem;">
+      <thead>
+        <tr style="background:var(--s2);position:sticky;top:0;">
+          <th style="padding:0.5rem;text-align:left;">Row</th>
+          <th style="padding:0.5rem;text-align:left;">Employee</th>
+          <th style="padding:0.5rem;text-align:left;">Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for er in error_rows %}
+        <tr style="border-bottom:1px solid var(--bd);">
+          <td style="padding:0.5rem;color:var(--mut);">{{ er.row }}</td>
+          <td style="padding:0.5rem;font-weight:500;">{{ er.name }}</td>
+          <td style="padding:0.5rem;color:#fca5a5;">{{ er.reason }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if error %}<div class="error-msg">⚠️ {{ error }}</div>{% endif %}
+
+<div class="card">
+  <div class="card-title">Upload Employee CSV</div>
+  <form method="POST" enctype="multipart/form-data" id="upload-form">
+  {% if is_super_admin %}
+  <div class="fg full" style="background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.3);border-radius:10px;padding:0.9rem 1.1rem;margin-bottom:1rem;">
+    <label style="color:#c4b5fd;font-weight:600;">🏛️ Target Institution * <span style="font-size:0.7rem;color:var(--mut);">(Super Admin only)</span></label>
+    <select name="target_institution_id" required>
+      <option value="" disabled selected>— Select institution —</option>
+      {% for inst in all_institutions %}
+      <option value="{{ inst.id }}">{{ inst.name }}</option>
+      {% endfor %}
+    </select>
+    <small style="color:var(--mut);">Pick which institution this CSV belongs to.</small>
+  </div>
+  {% endif %}
+
+    <div class="upload-zone" id="drop-zone" onclick="document.getElementById('csv-file').click()">
+      <div class="upload-icon">📂</div>
+      <div class="upload-title" id="upload-label">Drop CSV file here or click to browse</div>
+      <div class="upload-sub">Supports .csv files only — max 5MB</div>
+      <input type="file" id="csv-file" name="csv_file" accept=".csv" style="display:none;" onchange="fileSelected(this)"/>
+    </div>
+    <div style="margin-top:1rem;display:flex;gap:.7rem;">
+      <button type="submit" class="btn btn-primary">🚀 Run Predictions</button>
+      <a href="{{ url_for('download_template') }}" class="btn btn-outline">⬇ Download Template</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-title">Required CSV Format</div>
+  <p style="font-size:.82rem;color:var(--muted);margin-bottom:.7rem;">Your CSV must have these exact column names:</p>
+  <div class="template-box">employee_name,age,salary,years,department,overtime,work_life_balance,job_satisfaction,monthly_overtime,distance_from_home,last_promotion_years,performance_rating</div>
+  <p style="font-size:.78rem;color:var(--muted);margin-top:.7rem;">department: Finance / HR / IT / Sales &nbsp;|&nbsp; overtime: Yes / No &nbsp;|&nbsp; ratings: 1–4</p>
+</div>
+
+{% if results %}
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.9rem;">
+    <div class="card-title" style="margin:0;">Results — {{ results|length }} staff processed</div>
+    <div style="display:flex;gap:.5rem;font-size:.78rem;color:var(--muted);">
+      <span style="color:#ef4444;">🔴 Churn: {{ results|selectattr('churn_result','eq','Yes')|list|length }}</span>
+      <span style="color:#22c55e;">🟢 Stay: {{ results|selectattr('churn_result','eq','No')|list|length }}</span>
+    </div>
+  </div>
+  <div class="tw">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Employee</th><th>Dept</th><th>Result</th><th>Risk</th><th>Probability</th><th>Advice</th></tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td style="color:var(--muted);font-size:.75rem;">{{ loop.index }}</td>
+          <td style="color:var(--text);font-weight:500;">{{ r.employee_name or '—' }}</td>
+          <td>{{ r.department }}</td>
+          <td style="color:{{ '#ef4444' if r.churn_result=='Yes' else '#22c55e' }};font-weight:600;">{{ r.churn_result }}</td>
+          <td><span class="rp rp-{{ r.risk_level }}">{{ r.risk_level }}</span></td>
+          <td>{{ r.probability }}%</td>
+          <td style="font-size:.75rem;color:var(--muted);">{{ r.advice[:50] }}…</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+const zone = document.getElementById('drop-zone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+zone.addEventListener('drop', e => {
+  e.preventDefault(); zone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) { document.getElementById('csv-file').files = e.dataTransfer.files; fileSelected({files:[file]}); }
+});
+function fileSelected(input) {
+  const file = input.files[0];
+  if (file) document.getElementById('upload-label').textContent = '📄 ' + file.name;
+}
+{% endblock %}

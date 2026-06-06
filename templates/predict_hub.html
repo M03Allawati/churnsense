@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Run Prediction — ChurnSense{% endblock %}
+{% block content %}
+<style>
+:root{
+  --w-bg:#0b1220; --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444;
+}
+.predict-wrap{ max-width:1240px; margin:0 auto; padding:24px 28px 80px; color:var(--w-text); font-family:inherit; }
+.predict-hero{
+  background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,197,94,.06));
+  border:1px solid rgba(99,102,241,.25); border-radius:16px;
+  padding:26px 30px; margin-bottom:22px;
+  display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap;
+}
+.predict-hero-left h1{ font-size:24px; font-weight:600; margin:0 0 6px; color:var(--w-text); letter-spacing:-.01em; }
+.predict-hero-left p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.predict-hero-badge{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:8px 14px; background:rgba(99,102,241,.15); border:1px solid rgba(99,102,241,.35);
+  border-radius:20px; font-size:11px; color:var(--w-accent-2); font-weight:600;
+  text-transform:uppercase; letter-spacing:.05em;
+}
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:24px 0 12px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+.paths-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+@media (max-width:768px){ .paths-grid{ grid-template-columns:1fr; } }
+.path-card{
+  background:var(--w-panel); border:1px solid var(--w-border);
+  border-radius:14px; padding:24px; transition:all .2s;
+  display:flex; flex-direction:column; gap:14px; min-height:200px;
+}
+.path-card:hover{ border-color:var(--w-border-hi); transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.3); }
+.path-card-icon{ width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:24px; }
+.path-card.existing .path-card-icon{ background:linear-gradient(135deg, rgba(99,102,241,.2), rgba(99,102,241,.05)); border:1px solid rgba(99,102,241,.3); }
+.path-card.quick .path-card-icon{ background:linear-gradient(135deg, rgba(234,179,8,.2), rgba(234,179,8,.05)); border:1px solid rgba(234,179,8,.3); }
+.path-card h3{ font-size:16px; font-weight:600; margin:0; color:var(--w-text); }
+.path-card-desc{ font-size:13px; color:var(--w-text-dim); line-height:1.6; flex-grow:1; }
+.path-card-meta{ font-size:11px; color:var(--w-text-mute); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+.path-card-btn{
+  margin-top:auto; padding:11px 18px; background:linear-gradient(135deg, #6366f1, #4f46e5);
+  color:white; border:none; border-radius:8px; font-size:13px; font-weight:600;
+  text-decoration:none; text-align:center; cursor:pointer; transition:all .15s;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+}
+.path-card-btn:hover{ transform:translateY(-1px); box-shadow:0 6px 18px rgba(99,102,241,.45); }
+.path-card.quick .path-card-btn{ background:linear-gradient(135deg, #eab308, #ca8a04); }
+.path-card.quick .path-card-btn:hover{ box-shadow:0 6px 18px rgba(234,179,8,.45); }
+.v35-panel{
+  background:linear-gradient(135deg, rgba(34,197,94,.08), rgba(99,102,241,.05));
+  border:1px solid rgba(34,197,94,.3); border-radius:14px; padding:24px; margin-top:20px;
+}
+.v35-header{ display:flex; align-items:center; gap:14px; margin-bottom:16px; flex-wrap:wrap; }
+.v35-icon{
+  width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+  font-size:24px; background:linear-gradient(135deg, rgba(34,197,94,.25), rgba(34,197,94,.1));
+  border:1px solid rgba(34,197,94,.4);
+}
+.v35-title{ flex-grow:1; min-width:200px; }
+.v35-title h3{ font-size:16px; font-weight:600; margin:0 0 4px; color:var(--w-text); display:flex; align-items:center; gap:8px; }
+.v35-title p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.v35-badge-new{
+  display:inline-block; padding:3px 9px; background:rgba(34,197,94,.2); color:#4ade80;
+  border:1px solid rgba(34,197,94,.4); border-radius:10px; font-size:10px;
+  text-transform:uppercase; letter-spacing:.05em; font-weight:700;
+}
+.v35-pending-pill{
+  display:inline-flex; align-items:center; gap:6px; padding:6px 12px;
+  background:rgba(234,179,8,.15); color:#facc15; border:1px solid rgba(234,179,8,.35);
+  border-radius:14px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em;
+}
+.v35-pending-pill::before{ content:""; width:8px; height:8px; background:#facc15; border-radius:50%; animation:pulse 2s infinite; }
+@keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.4;} }
+.staff-list{ display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; margin-top:14px; }
+.staff-pill{
+  display:flex; align-items:center; gap:10px; padding:12px 14px;
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:10px;
+  text-decoration:none; color:var(--w-text); transition:all .15s; cursor:pointer;
+}
+.staff-pill:hover{ border-color:rgba(34,197,94,.4); background:rgba(34,197,94,.05); transform:translateX(2px); }
+.staff-avatar{
+  width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, #6366f1, #4f46e5); color:white; font-size:13px; font-weight:600;
+}
+.staff-info{ flex-grow:1; min-width:0; }
+.staff-name{ font-size:13px; font-weight:600; color:var(--w-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.staff-code{ font-size:11px; color:var(--w-text-dim); font-family:'SF Mono', monospace; }
+.staff-arrow{ color:var(--w-text-mute); font-size:14px; }
+.v35-empty-tip{
+  padding:12px 14px; background:rgba(99,102,241,.05); border:1px dashed rgba(99,102,241,.3);
+  border-radius:8px; font-size:12px; color:var(--w-text-dim); margin-top:14px;
+}
+.ml-footer{
+  margin-top:24px; padding:16px 20px; background:var(--w-panel); border:1px solid var(--w-border);
+  border-radius:10px; display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;
+  font-size:12px; color:var(--w-text-dim);
+}
+.ml-stat{ display:inline-flex; align-items:center; gap:6px; font-weight:600; color:var(--w-accent-2); }
+
+/* Balanced spacing polish */
+.predict-wrap{ padding:24px 28px 70px !important; }
+.predict-hero{ padding:22px 28px !important; margin-bottom:18px !important; }
+.predict-hero-left h1{ font-size:22px !important; }
+.section-title{ margin:18px 0 10px !important; }
+.path-card{ padding:22px !important; min-height:auto; }
+.v35-panel{ padding:22px !important; margin-top:18px !important; }
+
+</style>
+<div class="predict-wrap">
+  <div class="predict-hero">
+    <div class="predict-hero-left">
+      <h1>🧠 Run a Churn Prediction</h1>
+      <p>Choose your starting point — all paths use the same AI engine.</p>
+    </div>
+    <div class="predict-hero-badge">⚡ Ensemble RF + NN</div>
+  </div>
+  <div class="section-title">Standard prediction paths</div>
+  <div class="paths-grid">
+    <div class="path-card existing">
+      <div class="path-card-icon">🔍</div>
+      <h3>Existing Employee</h3>
+      <div class="path-card-desc">Pick from your team. Profile auto-fills. Prediction saves to their history for tracking.</div>
+      <div class="path-card-meta">📊 Routine HR check</div>
+      <a href="/predict?mode=existing" class="path-card-btn">Start with employee →</a>
+    </div>
+    <div class="path-card quick">
+      <div class="path-card-icon">⚡</div>
+      <h3>Quick New</h3>
+      <div class="path-card-desc">One-off prediction without creating a profile. Ideal for candidate screening or hypothetical scenarios.</div>
+      <div class="path-card-meta">📝 No profile saved</div>
+      <a href="/predict?mode=quick" class="path-card-btn">Quick prediction →</a>
+    </div>
+  </div>
+  <div class="v35-panel">
+    <div class="v35-header">
+      <div class="v35-icon">🧠</div>
+      <div class="v35-title">
+        <h3>V3.5 Enhanced Review <span class="v35-badge-new">NEW</span></h3>
+        <p>Triangulated workflow: staff self-view + your observations + ML smart fusion</p>
+      </div>
+      {% if pending_assessments_count and pending_assessments_count > 0 %}
+        <div class="v35-pending-pill">{{ pending_assessments_count }} pending</div>
+      {% endif %}
+    </div>
+    {% if pending_assessments_list and pending_assessments_list|length > 0 %}
+      <div class="staff-list">
+        {% for s in pending_assessments_list %}
+          <a href="/dh-review-detail?assessment_id={{ s.assessment_id }}" class="staff-pill">
+            <div class="staff-avatar">{{ s.full_name[:1]|upper if s.full_name else 'S' }}</div>
+            <div class="staff-info">
+              <div class="staff-name">{{ s.full_name or 'Employee Member' }}</div>
+              <div class="staff-code">{{ s.employee_code or '' }}</div>
+            </div>
+            <div class="staff-arrow">→</div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="v35-empty-tip">💡 No pending V3.5 reviews. Employee need to submit self-assessments first.</div>
+    {% endif %}
+  </div>
+  <div class="ml-footer">
+    <span>All paths use the same AI ensemble:</span>
+    <span class="ml-stat">🌲 Random Forest 97%</span>
+    <span class="ml-stat">🧬 Neural Network 93%</span>
+  </div>
+</div>
+{% endblock %}

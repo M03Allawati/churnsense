@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block head_extra %}
+<style>
+/* Container - prevents overflow */
+.rep-container { width: 100%; max-width: 100%; overflow-x: hidden; box-sizing: border-box; }
+
+/* Header - fully responsive */
+.rep-header { background: linear-gradient(135deg, #8b5cf615, transparent); border: 1px solid #8b5cf640; border-radius: 14px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; box-sizing: border-box; }
+.rep-header > div:first-child { flex: 1; min-width: 250px; }
+.rep-header h1 { margin: 0 0 .3rem 0; font-size: 1.4rem; color: #8b5cf6; }
+.rep-header .subtitle { font-size: .85rem; opacity: .8; line-height: 1.4; }
+.rep-header .meta { font-size: .75rem; opacity: .65; margin-top: .5rem; }
+.rep-actions { display: flex; gap: .5rem; flex-shrink: 0; flex-wrap: wrap; }
+.rep-btn { background: #8b5cf6; color: white; border: none; padding: .55rem 1.1rem; border-radius: 8px; cursor: pointer; font-weight: 600; text-decoration: none; font-size: .82rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .35rem; }
+.rep-btn:hover { background: #7c3aed; }
+.rep-btn-secondary { background: var(--s2); color: var(--text); border: 1px solid var(--bd); }
+
+/* KPI Grid - auto-fit with proper min-width */
+.rep-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; margin-bottom: 1.2rem; }
+.rep-kpi { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: .9rem 1.1rem; min-width: 0; box-sizing: border-box; overflow: hidden; }
+.rep-kpi-label { font-size: .65rem; opacity: .6; letter-spacing: .8px; text-transform: uppercase; margin-bottom: .3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rep-kpi-value { font-size: 1.6rem; font-weight: 700; color: #8b5cf6; word-wrap: break-word; }
+.rep-kpi-sub { font-size: .7rem; opacity: .65; margin-top: .15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Section cards */
+.rep-section { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1.1rem 1.3rem; margin-bottom: 1rem; min-width: 0; overflow: hidden; box-sizing: border-box; }
+.rep-section h2 { margin: 0 0 .4rem 0; font-size: 1rem; color: #c4b5fd; }
+.rep-section .section-sub { font-size: .78rem; opacity: .7; margin: 0 0 .9rem 0; }
+
+/* Grid 2 columns - stacks on mobile */
+.rep-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+@media (max-width: 768px) { .rep-grid-2 { grid-template-columns: 1fr; } }
+
+/* Charts - fully responsive */
+.rep-chart, .rep-chart-lg { position: relative; width: 100%; }
+.rep-chart { height: 260px; }
+.rep-chart-lg { height: 320px; }
+
+/* Tables - scroll horizontally if needed */
+.rep-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rep-table { width: 100%; border-collapse: collapse; font-size: .82rem; min-width: 500px; }
+.rep-table th { text-align: left; padding: .55rem .7rem; border-bottom: 2px solid #8b5cf640; color: #c4b5fd; font-weight: 600; white-space: nowrap; }
+.rep-table td { padding: .5rem .7rem; border-bottom: 1px solid var(--bd); }
+.rep-table tr:hover { background: var(--s); }
+
+/* Badges */
+.rep-badge { padding: .15rem .55rem; border-radius: 99px; font-size: .68rem; font-weight: 600; white-space: nowrap; display: inline-block; }
+.rep-badge.critical { background: #ef444420; color: #ef4444; }
+.rep-badge.high { background: #fb923c20; color: #fb923c; }
+.rep-badge.medium { background: #fcd34d20; color: #fcd34d; }
+.rep-badge.low { background: #22c55e20; color: #22c55e; }
+
+/* Insights */
+.rep-insight { background: linear-gradient(135deg, #8b5cf610, transparent); border-left: 4px solid #8b5cf6; padding: .8rem 1.1rem; border-radius: 8px; margin-bottom: .7rem; font-size: .85rem; line-height: 1.5; }
+.rep-insight strong { color: #c4b5fd; }
+
+.rep-footer { text-align: center; padding: 1rem; opacity: .5; font-size: .75rem; margin-top: 1.5rem; }
+
+/* Print styles */
+@media print {
+  body { background: white !important; color: black !important; }
+  .sidebar, .topbar, .rep-actions, .chat-widget, .nav { display: none !important; }
+}
+</style>
+
+
+
+
+
+
+{% endblock %}
+{% block content %}
+
+<div class="rep-header">
+  <div>
+    <h1>📈 Executive Dashboard</h1>
+    <div class="subtitle">Strategic overview for leadership decision-making</div>
+    <div class="meta">{{ institution_name }} • Generated: {{ generated_at.strftime('%B %d, %Y at %H:%M') }}</div>
+  </div>
+  <div class="rep-actions">
+    <a href="{{ url_for('an_report_executive_print') }}" target="_blank" class="rep-btn">📄 Export as PDF</a>
+    <a href="{{ url_for('an_reports') }}" class="rep-btn rep-btn-secondary">← Back</a>
+  </div>
+</div>
+
+
+<div class="rep-section" style="background:linear-gradient(135deg, #8b5cf615, transparent);">
+  <h2 style="font-size:1.2rem;">🎯 Strategic Overview</h2>
+  <p style="font-size:.9rem; line-height:1.6;">
+    Your organization currently has <strong style="color:#c4b5fd;">{{ kpis.total_employees }} employees</strong> across <strong style="color:#c4b5fd;">{{ kpis.departments }} departments</strong>.
+    {% if kpis.total_predictions > 0 %}
+    Out of <strong>{{ kpis.total_predictions }}</strong> predictions made, <strong style="color:#ef4444;">{{ kpis.at_risk }} ({{ churn_rate }}%)</strong> staff are at high risk of leaving.
+    {% endif %}
+    {% if kpis.interventions > 0 %}
+    Your team has implemented <strong style="color:#22c55e;">{{ kpis.interventions }} retention interventions</strong>.
+    {% endif %}
+  </p>
+</div>
+
+<div class="rep-kpi-grid">
+  <div class="rep-kpi"><div class="rep-kpi-label">Employees</div><div class="rep-kpi-value">{{ kpis.total_employees }}</div></div>
+  <div class="rep-kpi"><div class="rep-kpi-label">Departments</div><div class="rep-kpi-value">{{ kpis.departments }}</div></div>
+  <div class="rep-kpi"><div class="rep-kpi-label">Predictions</div><div class="rep-kpi-value">{{ kpis.total_predictions }}</div></div>
+  <div class="rep-kpi"><div class="rep-kpi-label">At Risk</div><div class="rep-kpi-value" style="color:#ef4444;">{{ kpis.at_risk }}</div></div>
+  <div class="rep-kpi"><div class="rep-kpi-label">Assessments</div><div class="rep-kpi-value">{{ kpis.assessments }}</div></div>
+  <div class="rep-kpi"><div class="rep-kpi-label">Interventions</div><div class="rep-kpi-value">{{ kpis.interventions }}</div></div>
+  <div class="rep-kpi"><div class="rep-kpi-label">Churn Rate</div><div class="rep-kpi-value" style="color:{{ '#ef4444' if churn_rate > 20 else '#fcd34d' if churn_rate > 10 else '#22c55e' }};">{{ churn_rate }}%</div></div>
+</div>
+
+<div class="rep-grid-2">
+  <div class="rep-section">
+    <h2>🎯 Risk Profile</h2>
+    <div class="rep-chart">
+      <canvas id="riskChart"></canvas>
+    </div>
+  </div>
+  <div class="rep-section">
+    <h2>🏛️ Department Health</h2>
+    <div class="rep-chart">
+      <canvas id="deptChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="rep-section">
+  <h2>📈 Prediction Volume Trend</h2>
+  <p class="section-sub">Last 6 months of predictive analysis</p>
+  <div class="rep-chart-lg">
+    <canvas id="trendChart"></canvas>
+  </div>
+</div>
+
+<div class="rep-section">
+  <h2>💡 Strategic Recommendations</h2>
+  {% if churn_rate > 20 %}
+  <div class="rep-insight" style="border-left-color:#ef4444;">
+    <strong>🚨 Critical:</strong> Your churn rate of {{ churn_rate }}% is significantly above the industry average (10-15%). Immediate action required: invest in retention programs, conduct exit interviews, and review compensation structure.
+  </div>
+  {% elif churn_rate > 10 %}
+  <div class="rep-insight" style="border-left-color:#fcd34d;">
+    <strong>⚠️ Watch:</strong> Your churn rate of {{ churn_rate }}% is at industry average but trending upward. Focus on employee engagement programs and career development paths.
+  </div>
+  {% else %}
+  <div class="rep-insight" style="border-left-color:#22c55e;">
+    <strong>✅ Healthy:</strong> Your churn rate of {{ churn_rate }}% is below industry average. Continue current retention strategies and benchmark practices.
+  </div>
+  {% endif %}
+  
+  {% if kpis.assessments < kpis.total_employees * 0.5 %}
+  <div class="rep-insight">
+    <strong>📊 Data Gap:</strong> Only {{ kpis.assessments }} self-assessments completed out of {{ kpis.total_employees }} employees. Encourage participation for better predictions.
+  </div>
+  {% endif %}
+  
+  {% if kpis.interventions == 0 and kpis.at_risk > 0 %}
+  <div class="rep-insight" style="border-left-color:#ef4444;">
+    <strong>🎯 Action Needed:</strong> You have {{ kpis.at_risk }} at-risk staff but no interventions logged. Time to start retention programs.
+  </div>
+  {% endif %}
+</div>
+
+<div class="rep-footer">
+  ChurnSense Executive Intelligence • Confidential — For Internal Use Only
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const rd = {{ risk_dist|tojson }};
+new Chart(document.getElementById('riskChart'), {
+  type: 'doughnut',
+  data: { labels: ['Critical','High','Medium','Low'], datasets: [{ data: [rd.critical || 0, rd.high || 0, rd.medium || 0, rd.low || 0], backgroundColor: ['#ef4444','#fb923c','#fcd34d','#22c55e'], borderWidth: 2, borderColor: '#0f172a' }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position:'bottom', labels:{color:'#ddd'} } } }
+});
+
+const dh = {{ dept_health|tojson }};
+new Chart(document.getElementById('deptChart'), {
+  type: 'bar',
+  data: { labels: dh.map(d => d.dept),
+    datasets: [
+      { label: 'Total', data: dh.map(d => d.total), backgroundColor: '#8b5cf6', borderRadius: 6 },
+      { label: 'At Risk', data: dh.map(d => d.at_risk), backgroundColor: '#ef4444', borderRadius: 6 }
+    ] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: {labels:{color:'#ddd'}} }, scales: { y: { beginAtZero: true, ticks:{color:'#888'} }, x: { ticks:{color:'#888'} } } }
+});
+
+const mt = {{ monthly_trend|tojson }};
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: { labels: mt.map(t => t.month),
+    datasets: [{ label: 'Predictions per Month', data: mt.map(t => t.c), borderColor: '#8b5cf6', backgroundColor: '#8b5cf620', tension: 0.3, fill: true }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: {labels:{color:'#ddd'}} }, scales: { y: { beginAtZero: true, ticks:{color:'#888'} }, x: { ticks:{color:'#888'} } } }
+});
+</script>
+{% endblock %}

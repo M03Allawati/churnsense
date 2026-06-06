@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="margin-bottom:1.5rem;">
+  <h1 style="margin:0; font-size:1.5rem;">📚 My Training</h1>
+  <p style="opacity:.7; margin:.3rem 0 0 0;">Courses assigned to you for growth & development.</p>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1rem; margin-bottom:1.5rem;">
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1rem;">
+    <div style="font-size:1.6rem; font-weight:700; color:#06b6d4;">{{ stats.total }}</div>
+    <div style="font-size:.8rem; opacity:.7;">📚 Total Courses</div>
+  </div>
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1rem;">
+    <div style="font-size:1.6rem; font-weight:700; color:#3b82f6;">{{ stats.in_progress }}</div>
+    <div style="font-size:.8rem; opacity:.7;">⏳ In Progress</div>
+  </div>
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1rem;">
+    <div style="font-size:1.6rem; font-weight:700; color:#22c55e;">{{ stats.completed }}</div>
+    <div style="font-size:.8rem; opacity:.7;">✅ Completed</div>
+  </div>
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1rem;">
+    <div style="font-size:1.6rem; font-weight:700; color:#f59e0b;">{{ stats.pending }}</div>
+    <div style="font-size:.8rem; opacity:.7;">📋 To Start</div>
+  </div>
+</div>
+
+{% if courses %}
+<div style="display:grid; gap:1rem;">
+  {% for c in courses %}
+  {% set sc = {'completed':'#22c55e','overdue':'#ef4444','in_progress':'#3b82f6','assigned':'#06b6d4'} %}
+  <div style="background:var(--s2); border:1px solid var(--bd); border-left:4px solid {{ sc.get(c.status,'#94a3b8') }}; border-radius:12px; padding:1.2rem;">
+    <div style="display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:.5rem;">
+      <div style="flex:1; min-width:200px;">
+        <h3 style="margin:0; font-size:1.05rem;">{{ c.course_name }}</h3>
+        <div style="font-size:.8rem; opacity:.7; margin-top:.25rem;">
+          {{ c.course_category.replace('_',' ').title() }}
+          {% if c.assigned_by_name %} • assigned by {{ c.assigned_by_name }}{% endif %}
+          {% if c.deadline %} • due {{ c.deadline.strftime('%Y-%m-%d') }}{% endif %}
+        </div>
+      </div>
+      <span style="padding:.25rem .7rem; border-radius:20px; font-size:.72rem; font-weight:700; text-transform:uppercase; background:{{ sc.get(c.status,'#94a3b8') }}20; color:{{ sc.get(c.status,'#94a3b8') }}; white-space:nowrap;">{{ c.status.replace('_',' ') }}</span>
+    </div>
+
+    <!-- Progress bar -->
+    <div style="margin-top:.9rem;">
+      <div style="display:flex; justify-content:space-between; font-size:.75rem; opacity:.7; margin-bottom:.3rem;">
+        <span>Progress</span><span id="pct-{{ c.id }}">{{ c.progress_pct or 0 }}%</span>
+      </div>
+      <div style="background:var(--bd); border-radius:99px; height:8px; overflow:hidden;">
+        <div id="bar-{{ c.id }}" style="background:{{ sc.get(c.status,'#06b6d4') }}; height:100%; width:{{ c.progress_pct or 0 }}%; transition:width .3s;"></div>
+      </div>
+    </div>
+
+    {% if c.status != 'completed' %}
+    <div style="margin-top:1rem; display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;">
+      <input type="range" min="0" max="100" value="{{ c.progress_pct or 0 }}" step="10"
+             id="range-{{ c.id }}" oninput="document.getElementById('pct-{{ c.id }}').textContent=this.value+'%'; document.getElementById('bar-{{ c.id }}').style.width=this.value+'%';"
+             style="flex:1; min-width:140px;">
+      <button onclick="saveProgress({{ c.id }})"
+              style="background:#3b82f6; color:#fff; border:none; padding:.5rem 1rem; border-radius:8px; cursor:pointer; font-size:.85rem;">💾 Save</button>
+      <button onclick="completeCourse({{ c.id }})"
+              style="background:#22c55e; color:#fff; border:none; padding:.5rem 1rem; border-radius:8px; cursor:pointer; font-size:.85rem;">✅ Mark Complete</button>
+    </div>
+    {% else %}
+    <div style="margin-top:.8rem; font-size:.82rem; color:#22c55e;">
+      ✅ Completed{% if c.completed_at %} on {{ c.completed_at.strftime('%Y-%m-%d') }}{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div style="text-align:center; padding:3rem 1rem; opacity:.6;">
+  <div style="font-size:3rem;">📚</div>
+  <h3 style="margin:.5rem 0;">No training assigned yet</h3>
+  <p style="font-size:.9rem;">When HR assigns you a course, it will appear here.</p>
+</div>
+{% endif %}
+
+<script>
+async function saveProgress(id) {
+  const val = document.getElementById('range-'+id).value;
+  const fd = new FormData(); fd.append('progress', val);
+  try {
+    const r = await fetch('/api/my-training/'+id+'/progress', {method:'POST', body:fd});
+    const d = await r.json();
+    if (d.success) { location.reload(); }
+    else alert(d.message || 'Error');
+  } catch(e) { alert('Network error'); }
+}
+async function completeCourse(id) {
+  if (!confirm('Mark this course as completed?')) return;
+  const fd = new FormData(); fd.append('progress', '100');
+  try {
+    const r = await fetch('/api/my-training/'+id+'/progress', {method:'POST', body:fd});
+    const d = await r.json();
+    if (d.success) { location.reload(); }
+    else alert(d.message || 'Error');
+  } catch(e) { alert('Network error'); }
+}
+</script>
+{% endblock %}

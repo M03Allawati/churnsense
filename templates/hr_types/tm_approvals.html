@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('✅', 'Approve Interventions', 'Review and approve retention interventions for at-risk employees.', '#f59e0b') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+    <h3 style="margin:0; color:#f59e0b;">⏳ Pending Reviews</h3>
+    <span style="background:#f59e0b20; color:#f59e0b; padding:.3rem .8rem; border-radius:99px; font-size:.75rem; font-weight:600;">{{ pending|length }} items</span>
+  </div>
+  
+  {% if pending %}
+  <div style="overflow-x:auto;">
+  <table style="width:100%; border-collapse:collapse; font-size:.85rem;">
+    <thead><tr style="border-bottom:2px solid var(--bd);">
+      <th style="text-align:left; padding:.7rem; color:#94a3b8; font-size:.75rem;">EMPLOYEE</th>
+      <th style="text-align:left; padding:.7rem; color:#94a3b8; font-size:.75rem;">TYPE</th>
+      <th style="text-align:left; padding:.7rem; color:#94a3b8; font-size:.75rem;">DESCRIPTION</th>
+      <th style="text-align:right; padding:.7rem; color:#94a3b8; font-size:.75rem;">COST</th>
+      <th style="text-align:center; padding:.7rem; color:#94a3b8; font-size:.75rem;">ACTIONS</th>
+    </tr></thead>
+    <tbody>
+    {% for p in pending %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.55rem .7rem;"><strong>{{ p.employee_name or 'Employee #' ~ p.employee_profile_id }}</strong></td>
+      <td style="padding:.55rem .7rem;">{{ p.intervention_type.replace('_',' ').title() if p.intervention_type else '—' }}</td>
+      <td style="padding:.55rem .7rem; max-width:300px;">{{ (p.description[:60] + '...') if p.description and p.description|length > 60 else (p.description or '—') }}</td>
+      <td style="padding:.55rem .7rem; text-align:right;">{{ "%.0f"|format(p.cost_estimate or 0) }} OMR</td>
+      <td style="padding:.55rem .7rem; text-align:center; white-space:nowrap;">
+        <button class="ultra-btn ultra-btn-success ultra-btn-sm" onclick="quickAction('/api/intervention/{{ p.id }}/approve', 'Approve this intervention?')">✓ Approve</button>
+        <button class="ultra-btn ultra-btn-danger ultra-btn-sm" onclick="quickAction('/api/intervention/{{ p.id }}/reject', 'Reject this intervention?')">✗ Reject</button>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}{{ empty_state('✅', 'No pending approvals', 'All interventions have been reviewed!') }}{% endif %}
+</div>
+{% endblock %}

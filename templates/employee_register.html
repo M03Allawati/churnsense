@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Register — {{ inst.name }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#080c14;--s1:#0f1623;--s2:#151e2e;
+  --bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.13);
+  --ac:#3b82f6;--text:#e2e8f0;--muted:#64748b;--label:#94a3b8;
+  --inst:{{ inst.logo_color or '#3b82f6' }};
+  --fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem 1rem;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 0%,color-mix(in srgb,var(--inst) 8%,transparent) 0%,transparent 60%);pointer-events:none;}
+.wrap{position:relative;z-index:1;width:100%;max-width:520px;}
+.logo-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;}
+.logo{display:flex;align-items:center;gap:.6rem;font-family:var(--fh);font-size:1rem;font-weight:700;}
+.logo-icon{width:32px;height:32px;border-radius:8px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;color:#fff;}
+.logo span{color:var(--ac);}
+.back-link{font-size:.75rem;color:var(--muted);display:flex;align-items:center;gap:.3rem;transition:color .15s;}
+.back-link:hover{color:var(--text);}
+.inst-header{display:flex;align-items:center;gap:.9rem;background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:1rem 1.2rem;margin-bottom:1.2rem;}
+.inst-av{width:44px;height:44px;border-radius:11px;background:color-mix(in srgb,var(--inst) 20%,transparent);color:var(--inst);display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:.72rem;font-weight:800;flex-shrink:0;}
+.inst-info-name{font-family:var(--fh);font-size:.9rem;font-weight:700;}
+.inst-info-sub{font-size:.72rem;color:var(--muted);margin-top:.1rem;}
+.inst-domain{margin-left:auto;font-family:monospace;font-size:.72rem;color:var(--inst);background:color-mix(in srgb,var(--inst) 10%,transparent);padding:.2rem .55rem;border-radius:6px;}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:1.8rem;}
+.card-title{font-family:var(--fh);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:1.4rem;padding-bottom:.6rem;border-bottom:1px solid var(--bd);}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;}
+.fg{display:flex;flex-direction:column;gap:.25rem;}
+.fg.full{grid-column:1/-1;}
+label{font-size:.65rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--label);}
+.input-wrap{position:relative;}
+input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:9px;color:var(--text);font-family:var(--fb);font-size:.83rem;padding:.55rem .8rem;outline:none;transition:border-color .2s,box-shadow .2s;appearance:none;}
+input:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(59,130,246,.12);}
+input::placeholder{color:var(--muted);}
+select option{background:var(--s2);}
+.input-status{position:absolute;right:.7rem;top:50%;transform:translateY(-50%);font-size:.8rem;}
+.hint{font-size:.62rem;color:var(--muted);margin-top:.2rem;}
+.hint.ok{color:#4ade80;}
+.hint.err{color:#f87171;}
+.sec-divider{display:flex;align-items:center;gap:.6rem;margin:.8rem 0;}
+.sec-divider-line{flex:1;height:1px;background:var(--bd);}
+.sec-divider-text{font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+.error-msg{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:9px;padding:.75rem 1rem;font-size:.82rem;color:#f87171;margin-bottom:1rem;}
+.btn-submit{width:100%;padding:.72rem;background:var(--inst);color:#fff;border:none;border-radius:10px;font-family:var(--fh);font-size:.88rem;font-weight:700;cursor:pointer;transition:all .2s;margin-top:1rem;display:flex;align-items:center;justify-content:center;gap:.5rem;}
+.btn-submit:hover{opacity:.9;transform:translateY(-1px);}
+.btn-submit:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.auto-id-row{display:flex;align-items:center;gap:.5rem;}
+.auto-id-row input{flex:1;}
+.btn-regen{padding:.45rem .65rem;background:var(--s2);border:1px solid var(--bd);border-radius:7px;color:var(--muted);font-size:.75rem;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn-regen:hover{color:var(--text);border-color:var(--bd2);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.wrap{animation:fadeUp .4s ease both;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="logo-row">
+    <div class="logo"><div class="logo-icon">CS</div>Churn<span>Sense</span></div>
+    <a href="{{ url_for('university_portal', short_code=(inst.short_code or inst.short_name)) }}" class="back-link">← Back to Portal</a>
+  </div>
+
+  <div class="inst-header">
+    <div class="inst-av">{{ (inst.short_code or inst.short_name or inst.name[:3]).upper()[:4] }}</div>
+    <div>
+      <div class="inst-info-name">{{ inst.name }}</div>
+      <div class="inst-info-sub">📍 {{ inst.city or 'Oman' }} · Employee Registration</div>
+    </div>
+    {% if inst.staff_domain %}
+    <div class="inst-domain">@{{ inst.staff_domain }}</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">📝 Employee Registration Form</div>
+
+    {% if error %}<div class="error-msg">⚠️ {{ error }}</div>{% endif %}
+
+    <form method="POST" id="regForm">
+      <div class="form-grid">
+
+        <!-- Full Name -->
+        <div class="fg full">
+          <label>Full Name</label>
+          <input type="text" name="full_name" placeholder="Your full name" required/>
+        </div>
+
+        <!-- Work Email -->
+        <div class="fg full">
+          <label>Work Email</label>
+          <div class="input-wrap">
+            <input type="email" name="email" id="emailInput"
+                   placeholder="yourname@{{ inst.staff_domain or inst.name }}"
+                   required autocomplete="off"/>
+            <span class="input-status" id="emailStatus"></span>
+          </div>
+          <span class="hint" id="emailHint">Must be your official @{{ inst.staff_domain or 'institution' }} email</span>
+        </div>
+
+        <!-- Employee ID -->
+        <div class="fg full">
+          <label>Employee ID</label>
+          <div class="auto-id-row">
+            <input type="text" name="employee_id" id="empIdInput"
+                   value="{{ auto_emp_id }}"
+                   placeholder="e.g. {{ auto_emp_id }}" required/>
+            <button type="button" class="btn-regen" onclick="regenId()">🔄 Auto</button>
+          </div>
+          <span class="hint">Auto-generated or enter your HR-assigned ID</span>
+        </div>
+
+        <!-- Department -->
+        <div class="fg full">
+          <label>Department</label>
+          <select name="department">
+            <option value="">Select department (optional)</option>
+            <option value="Finance">Finance</option>
+            <option value="HR">Human Resources</option>
+            <option value="IT">Information Technology</option>
+            <option value="Sales">Sales</option>
+            <option value="Administration">Administration</option>
+            <option value="Academic">Academic Affairs</option>
+            <option value="Student Affairs">Student Affairs</option>
+            <option value="Research">Research</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="sec-divider full">
+          <div class="sec-divider-line"></div>
+          <div class="sec-divider-text">Security</div>
+          <div class="sec-divider-line"></div>
+        </div>
+
+        <!-- Password -->
+        <div class="fg">
+          <label>Password</label>
+          <input type="password" name="password" id="pwInput"
+                 placeholder="Min 8 characters" required/>
+        </div>
+
+        <!-- Confirm Password -->
+        <div class="fg">
+          <label>Confirm Password</label>
+          <input type="password" name="password2" id="pw2Input"
+                 placeholder="Repeat password" required/>
+          <span class="hint" id="pwHint"></span>
+        </div>
+
+        <!-- Secure Access Info -->
+        <div class="fg full">
+          <div style="background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.18);border-radius:9px;padding:.8rem 1rem;display:flex;align-items:center;gap:.6rem;">
+            <span style="font-size:1.1rem;">🔐</span>
+            <div>
+              <div style="font-size:.75rem;font-weight:600;color:#4ade80;margin-bottom:.15rem;">Secure Access — Automatic</div>
+              <div style="font-size:.7rem;color:var(--muted);line-height:1.5;">A verification code will be sent to your email to confirm your registration.</div>
+            </div>
+          </div>
+        </div>
+        <input type="hidden" name="secret_code" value=""/>
+        <input type="hidden" name="phone_number" value=""/>
+
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">
+        📧 Send Verification Code to Email
+      </button>
+    </form>
+  </div>
+
+</div>
+
+<script>
+const staffDomain = '{{ inst.staff_domain or "" }}';
+const instCode    = '{{ inst.short_code or inst.short_name }}';
+
+// ── Email Domain Validator ──
+const emailInput  = document.getElementById('emailInput');
+const emailStatus = document.getElementById('emailStatus');
+const emailHint   = document.getElementById('emailHint');
+
+emailInput.addEventListener('input', () => {
+  const val = emailInput.value.toLowerCase();
+  if (!val.includes('@')) {
+    emailStatus.textContent = '';
+    emailHint.className = 'hint';
+    emailHint.textContent = 'Must be your official @' + staffDomain + ' email';
+    return;
+  }
+  const domain = val.split('@')[1];
+  if (staffDomain && domain === staffDomain) {
+    emailStatus.textContent = '✅';
+    emailHint.className = 'hint ok';
+    emailHint.textContent = '✅ Valid institution email';
+  } else if (domain) {
+    emailStatus.textContent = '❌';
+    emailHint.className = 'hint err';
+    emailHint.textContent = `❌ Wrong domain — use @${staffDomain}`;
+  }
+});
+
+// ── Password Match ──
+const pw2Input = document.getElementById('pw2Input');
+const pwHint   = document.getElementById('pwHint');
+pw2Input.addEventListener('input', () => {
+  const pw1 = document.getElementById('pwInput').value;
+  const pw2 = pw2Input.value;
+  if (!pw2) { pwHint.textContent = ''; return; }
+  if (pw1 === pw2) {
+    pwHint.className = 'hint ok';
+    pwHint.textContent = '✅ Passwords match';
+  } else {
+    pwHint.className = 'hint err';
+    pwHint.textContent = '❌ Passwords do not match';
+  }
+});
+
+// ── Auto Employee ID ──
+function regenId() {
+  fetch(`/api/gen-employee-id/${instCode}`)
+    .then(r => r.json())
+    .then(d => { document.getElementById('empIdInput').value = d.employee_id || ''; })
+    .catch(() => {});
+}
+
+// ── Submit Loading ──
+document.getElementById('regForm').addEventListener('submit', () => {
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '⏳ Sending verification code...';
+});
+</script>
+</body>
+</html>

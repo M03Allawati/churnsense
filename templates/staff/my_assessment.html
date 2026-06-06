@@ -1,0 +1,996 @@
+{% extends "base.html" %}
+{% block content %}
+
+{# === Performance link banner — locked until assessment submitted === #}
+{% if assessment_submitted %}
+<div style="background: linear-gradient(135deg, rgba(34,197,94,0.12), rgba(59,130,246,0.08)); border: 1px solid rgba(34,197,94,0.35); border-radius: 12px; padding: 1rem 1.4rem; margin: 0 0 1.5rem; display: flex; align-items: center; gap: 1rem;">
+  <div style="font-size: 1.8rem;">✅</div>
+  <div style="flex: 1; min-width: 200px;">
+    <div style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.3rem; color: #4ade80;">Step 2: Complete your performance self-evaluation</div>
+    <div style="font-size: 0.8rem; opacity: 0.8;">Self-assessment submitted. Now share details about your tasks, skills, and upload supporting documents.</div>
+  </div>
+  <a href="/my-performance/{{ latest_submitted_id }}" style="background: linear-gradient(135deg, #22c55e, #3b82f6); color: white; padding: 0.6rem 1.2rem; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.85rem; white-space: nowrap;">Open performance →</a>
+</div>
+{% else %}
+<div style="background: rgba(100, 116, 139, 0.06); border: 1px dashed rgba(100, 116, 139, 0.3); border-radius: 12px; padding: 1rem 1.4rem; margin: 0 0 1.5rem; display: flex; align-items: center; gap: 1rem; opacity: 0.75;">
+  <div style="font-size: 1.8rem;">🔒</div>
+  <div style="flex: 1; min-width: 200px;">
+    <div style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.3rem; color: #94a3b8;">Step 2: Performance self-evaluation (locked)</div>
+    <div style="font-size: 0.8rem; color: #64748b;">Complete and submit this self-assessment below first. Performance evidence will unlock after submission.</div>
+  </div>
+  <button type="button" disabled style="background: rgba(100, 116, 139, 0.15); color: #64748b; padding: 0.6rem 1.2rem; border-radius: 8px; border: 1px solid rgba(100, 116, 139, 0.25); font-weight: 600; font-size: 0.85rem; white-space: nowrap; cursor: not-allowed; font-family: inherit;">🔒 Locked</button>
+</div>
+{% endif %}
+
+
+{# === V40 Banner kept for flow continuity === #}
+
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- Self-Assessment Wizard — 7 dimensions, 20 questions          -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<style>
+  .sa-wizard * { box-sizing: border-box; }
+  .sa-wizard {
+    --w-bg:        #0b1220;
+    --w-panel:     #0f172a;
+    --w-panel-2:   #111c33;
+    --w-border:    rgba(148,163,184,.15);
+    --w-border-hi: rgba(148,163,184,.30);
+    --w-text:      #e2e8f0;
+    --w-text-dim:  #94a3b8;
+    --w-text-mute: #64748b;
+    --w-accent:    #6366f1;
+    --w-success:   #22c55e;
+    --w-warn:      #eab308;
+    --w-danger:    #ef4444;
+    --w-radius:    10px;
+    color: var(--w-text);
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 28px 80px;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 1100px) {
+    .sa-wizard { grid-template-columns: 1fr; }
+    .sa-side { position: static !important; }
+  }
+
+  /* Header */
+  .sa-head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 18px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--w-border);
+  }
+  .sa-head h1 {
+    margin: 0; font-size: 22px; font-weight: 500; color: var(--w-text);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .sa-head-meta { font-size: 12px; color: var(--w-text-dim); }
+
+  /* Step bar */
+  .sa-steps {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 8px; margin-bottom: 20px;
+  }
+  .sa-step {
+    cursor: pointer; padding: 12px 10px;
+    background: var(--w-panel); border: 1px solid var(--w-border);
+    border-radius: var(--w-radius);
+    display: flex; flex-direction: column; gap: 4px;
+    transition: all .2s;
+    text-align: left; font-family: inherit;
+    color: var(--w-text);
+  }
+  .sa-step:hover { border-color: var(--w-border-hi); }
+  .sa-step.active {
+    background: rgba(99,102,241,.08);
+    border-color: rgba(99,102,241,.5);
+  }
+  .sa-step.done {
+    border-color: rgba(34,197,94,.35);
+    background: rgba(34,197,94,.05);
+  }
+  .sa-step.locked { opacity: 0.45; cursor: not-allowed; }
+  .sa-step-num {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 500; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .sa-step.active .sa-step-num { color: #a5b4fc; }
+  .sa-step.done .sa-step-num { color: #4ade80; }
+  .sa-step-title { font-size: 13px; font-weight: 500; color: var(--w-text); }
+  .sa-step-pill {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: rgba(148,163,184,.15); color: var(--w-text-dim);
+    font-size: 10px; display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 600;
+  }
+  .sa-step.active .sa-step-pill { background: rgba(99,102,241,.3); color: #a5b4fc; }
+  .sa-step.done .sa-step-pill { background: rgba(34,197,94,.25); color: #4ade80; }
+
+  /* Info banner */
+  .sa-info {
+    background: rgba(59,130,246,.06);
+    border: 1px solid rgba(59,130,246,.2);
+    border-radius: var(--w-radius);
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    display: flex; gap: 14px; align-items: flex-start;
+  }
+  .sa-info-icon { font-size: 20px; flex-shrink: 0; line-height: 1; }
+  .sa-info-title { font-size: 13px; font-weight: 500; color: #60a5fa; margin-bottom: 4px; }
+  .sa-info-body { font-size: 12px; color: var(--w-text-dim); line-height: 1.55; }
+
+  /* Step panels */
+  .sa-panel { display: none; }
+  .sa-panel.show { display: block; animation: sa-fadein .25s ease; }
+  @keyframes sa-fadein { from {opacity:0; transform:translateY(4px);} to {opacity:1; transform:none;} }
+
+  /* Dimension section */
+  .sa-dim {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-left: 3px solid var(--dim-color, var(--w-accent));
+    border-radius: var(--w-radius);
+    padding: 20px 22px;
+    margin-bottom: 14px;
+  }
+  .sa-dim-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .sa-dim-title {
+    margin: 0; font-size: 15px; font-weight: 500; color: var(--w-text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sa-dim-hint {
+    font-size: 11px; color: var(--w-text-mute);
+    background: var(--w-panel-2); padding: 3px 9px; border-radius: 10px;
+    border: 1px solid var(--w-border);
+  }
+  .sa-dim-desc {
+    font-size: 12px; color: var(--w-text-dim);
+    margin: 0 0 16px;
+    line-height: 1.55;
+  }
+
+  /* Question */
+  .sa-q {
+    padding: 14px 0;
+    border-top: 1px dashed var(--w-border);
+  }
+  .sa-q:first-of-type { border-top: none; padding-top: 0; }
+  .sa-q-label {
+    font-size: 13px; color: var(--w-text);
+    margin-bottom: 10px; font-weight: 400; line-height: 1.5;
+  }
+  .sa-q-required { color: var(--w-danger); }
+
+  /* Rating buttons (5-button scale) */
+  .sa-rate {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .sa-rate-btn {
+    position: relative;
+    padding: 12px 0;
+    background: var(--w-panel-2);
+    border: 1px solid var(--w-border);
+    border-radius: 8px;
+    color: var(--w-text-dim);
+    cursor: pointer;
+    transition: all .15s ease;
+    font-family: inherit;
+    font-size: 15px; font-weight: 500;
+    text-align: center;
+    min-height: 44px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sa-rate-btn:hover {
+    transform: translateY(-1px);
+    border-color: var(--w-border-hi);
+    color: var(--w-text);
+  }
+  .sa-rate-btn.selected {
+    color: white;
+    border-color: transparent;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,.25);
+  }
+  .sa-rate-btn[data-val="1"].selected { background: #dc2626; }  /* Strong Disagree - red */
+  .sa-rate-btn[data-val="2"].selected { background: #ea580c; }  /* Disagree - orange */
+  .sa-rate-btn[data-val="3"].selected { background: #ca8a04; }  /* Neutral - amber */
+  .sa-rate-btn[data-val="4"].selected { background: #65a30d; }  /* Agree - lime */
+  .sa-rate-btn[data-val="5"].selected { background: #16a34a; }  /* Strong Agree - green */
+
+  .sa-rate-legend {
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: var(--w-text-mute);
+    padding: 0 6px;
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+
+  /* Form fields */
+  .sa-label {
+    display: block; font-size: 11px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .sa-textarea {
+    width: 100%; padding: 10px 12px;
+    background: var(--w-panel-2);
+    border: 1px solid var(--w-border);
+    border-radius: 8px; color: var(--w-text);
+    font-size: 13px; font-family: inherit;
+    min-height: 80px; resize: vertical;
+    transition: border-color .15s;
+  }
+  .sa-textarea:focus {
+    outline: none; border-color: rgba(99,102,241,.5);
+  }
+
+  /* Footer */
+  .sa-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 20px; padding-top: 16px;
+    border-top: 1px solid var(--w-border);
+  }
+  .sa-btn {
+    padding: 10px 20px;
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 8px;
+    color: var(--w-text); font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all .15s;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: inherit;
+  }
+  .sa-btn:hover { border-color: var(--w-border-hi); }
+  .sa-btn.primary {
+    background: var(--w-accent); border-color: var(--w-accent); color: white;
+  }
+  .sa-btn.primary:hover { background: #4f46e5; }
+  .sa-btn.success {
+    background: var(--w-success); border-color: var(--w-success); color: white;
+  }
+  .sa-btn.success:hover { background: #16a34a; }
+  .sa-btn.ghost { background: transparent; }
+  .sa-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Validation msg */
+  .sa-validation {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: rgba(239,68,68,.08);
+    border: 1px solid rgba(239,68,68,.25);
+    border-radius: 6px;
+    color: #fca5a5;
+    font-size: 12px;
+    display: none;
+  }
+  .sa-validation.show { display: block; }
+
+  /* Sticky sidebar */
+  .sa-side {
+    position: sticky; top: 24px;
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: var(--w-radius);
+    padding: 18px;
+  }
+  .sa-side h3 {
+    margin: 0 0 12px;
+    font-size: 13px; font-weight: 500; color: var(--w-text);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .sa-side-stats {
+    background: var(--w-panel-2); border-radius: 8px;
+    padding: 14px; margin-bottom: 12px; text-align: center;
+  }
+  .sa-side-pct {
+    font-size: 32px; font-weight: 500; line-height: 1;
+    margin-bottom: 4px; color: #4ade80;
+  }
+  .sa-side-pct-label {
+    font-size: 11px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .sa-side-bar {
+    height: 6px; background: var(--w-panel); border-radius: 3px;
+    margin: 10px 0 4px; overflow: hidden;
+  }
+  .sa-side-bar > div {
+    height: 100%; background: linear-gradient(90deg, #6366f1, #22c55e);
+    border-radius: 3px; transition: width .4s ease;
+  }
+  .sa-side-time {
+    font-size: 11px; color: var(--w-text-mute); text-align: center;
+  }
+  .sa-side-dim-list {
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid var(--w-border);
+    font-size: 12px; color: var(--w-text-dim);
+  }
+  .sa-side-dim-list > div {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0;
+  }
+  .sa-side-dim-list strong { font-weight: 500; color: var(--w-text); }
+  .sa-side-dim-list .sa-dim-score-pill {
+    font-size: 10px; padding: 2px 8px; border-radius: 8px;
+    background: var(--w-panel-2); color: var(--w-text-mute);
+  }
+  .sa-side-dim-list .sa-dim-score-pill.done {
+    background: rgba(34,197,94,.15); color: #4ade80;
+  }
+  .sa-side-autosave {
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid var(--w-border);
+    font-size: 10px; color: var(--w-text-mute); text-align: center;
+    font-style: italic;
+  }
+</style>
+
+<div class="sa-wizard">
+
+  <!-- MAIN COLUMN -->
+  <div>
+    <div class="sa-head">
+      <h1>🌟 My self-assessment</h1>
+      <div class="sa-head-meta">
+        Workplace wellbeing · ~5 min · 20 questions
+      </div>
+    </div>
+
+    {% if error %}
+    <div style="background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.3); color: #fca5a5; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 13px;">
+      ⚠️ {{ error }}
+    </div>
+    {% endif %}
+
+    <!-- Step progress -->
+    <div class="sa-steps" id="sa-steps">
+      <button type="button" class="sa-step active" data-step="1">
+        <div class="sa-step-num"><span class="sa-step-pill">1</span> Step 1 of 4</div>
+        <div class="sa-step-title">Purpose &amp; clarity</div>
+      </button>
+      <button type="button" class="sa-step locked" data-step="2">
+        <div class="sa-step-num"><span class="sa-step-pill">2</span> Step 2 of 4</div>
+        <div class="sa-step-title">Growth &amp; empowerment</div>
+      </button>
+      <button type="button" class="sa-step locked" data-step="3">
+        <div class="sa-step-num"><span class="sa-step-pill">3</span> Step 3 of 4</div>
+        <div class="sa-step-title">Connection</div>
+      </button>
+      <button type="button" class="sa-step locked" data-step="4">
+        <div class="sa-step-num"><span class="sa-step-pill">4</span> Step 4 of 4</div>
+        <div class="sa-step-title">Wellbeing &amp; feedback</div>
+      </button>
+    </div>
+
+    <div class="sa-info">
+      <span class="sa-info-icon">🔒</span>
+      <div>
+        <div class="sa-info-title">Your answers are confidential</div>
+        <div class="sa-info-body">Only aggregated, anonymous trends are shared with HR. Take your time and answer honestly — there are no right answers. Scale: <strong>1 = Strongly disagree</strong> → <strong>5 = Strongly agree</strong>.</div>
+      </div>
+    </div>
+
+    <form id="sa-form" method="POST" action="/api/assessment/submit-v2" onsubmit="return false;">
+
+      <!-- ═══════════ STEP 1 — Purpose & Clarity (4 Q) ═══════════ -->
+      <div class="sa-panel show" data-panel="1">
+
+        <div class="sa-dim" style="--dim-color: #a855f7;">
+          <div class="sa-dim-head">
+            <h3 class="sa-dim-title">🎯 Purpose</h3>
+            <span class="sa-dim-hint">2 questions</span>
+          </div>
+          <p class="sa-dim-desc">How meaningful do you find your work?</p>
+
+          <div class="sa-q">
+            <div class="sa-q-label">My work makes a real difference. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="purpose_q1">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="purpose_q1" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I can see how my work supports the organization's goals. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="purpose_q2">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="purpose_q2" value="">
+          </div>
+        </div>
+
+        <div class="sa-dim" style="--dim-color: #3b82f6;">
+          <div class="sa-dim-head">
+            <h3 class="sa-dim-title">🧭 Clarity</h3>
+            <span class="sa-dim-hint">2 questions</span>
+          </div>
+          <p class="sa-dim-desc">How clear are your role and goals?</p>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I understand what success looks like in my role. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="clarity_q1">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="clarity_q1" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">My priorities and goals are clear. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="clarity_q2">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="clarity_q2" value="">
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════ STEP 2 — Growth & Empowerment (6 Q) ═══════════ -->
+      <div class="sa-panel" data-panel="2">
+
+        <div class="sa-dim" style="--dim-color: #f59e0b;">
+          <div class="sa-dim-head">
+            <h3 class="sa-dim-title">📈 Growth</h3>
+            <span class="sa-dim-hint">3 questions</span>
+          </div>
+          <p class="sa-dim-desc">Your career path and learning opportunities.</p>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I can see a clear path to grow my career here. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="growth_q1">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="growth_q1" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I receive opportunities to learn and develop new skills. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="growth_q2">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="growth_q2" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">Someone has talked to me about my progress recently. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="growth_q3">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="growth_q3" value="">
+          </div>
+        </div>
+
+        <div class="sa-dim" style="--dim-color: #06b6d4;">
+          <div class="sa-dim-head">
+            <h3 class="sa-dim-title">🚀 Empowerment</h3>
+            <span class="sa-dim-hint">3 questions</span>
+          </div>
+          <p class="sa-dim-desc">Your autonomy and ability to do good work.</p>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I have the tools and resources to do my work well. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="empowerment_q1">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="empowerment_q1" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I have the authority I need to make decisions in my role. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="empowerment_q2">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="empowerment_q2" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">My opinions are valued and considered. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="empowerment_q3">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="empowerment_q3" value="">
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════ STEP 3 — Connection (4 Q) ═══════════ -->
+      <div class="sa-panel" data-panel="3">
+
+        <div class="sa-dim" style="--dim-color: #ec4899;">
+          <div class="sa-dim-head">
+            <h3 class="sa-dim-title">🤝 Connection</h3>
+            <span class="sa-dim-hint">4 questions</span>
+          </div>
+          <p class="sa-dim-desc">Your relationships with team and managers.</p>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I feel a sense of belonging at work. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="connection_q1">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="connection_q1" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">My teammates support each other. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="connection_q2">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="connection_q2" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">My manager cares about me as a person. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="connection_q3">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="connection_q3" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I have a friend or trusted colleague at work. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="connection_q4">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="connection_q4" value="">
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════ STEP 4 — Wellbeing, Respect, Feedback (6 Q) ═══════════ -->
+      <div class="sa-panel" data-panel="4">
+
+        <div class="sa-dim" style="--dim-color: #22c55e;">
+          <div class="sa-dim-head">
+            <h3 class="sa-dim-title">💚 Wellbeing</h3>
+            <span class="sa-dim-hint">4 questions</span>
+          </div>
+          <p class="sa-dim-desc">Your work-life balance and energy levels.</p>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I have a healthy work-life balance. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="wellbeing_q1">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="wellbeing_q1" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">My workload feels manageable. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="wellbeing_q2">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="wellbeing_q2" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I rarely feel exhausted or burned out from work. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="wellbeing_q3">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="wellbeing_q3" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I have time and energy for personal life outside work. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="wellbeing_q4">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="wellbeing_q4" value="">
+          </div>
+        </div>
+
+        <div class="sa-dim" style="--dim-color: #facc15;">
+          <div class="sa-dim-head">
+            <h3 class="sa-dim-title">⭐ Respect &amp; feedback</h3>
+            <span class="sa-dim-hint">2 questions</span>
+          </div>
+          <p class="sa-dim-desc">Recognition and constructive feedback you receive.</p>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I am treated with respect at work. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="respect_q1">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="respect_q1" value="">
+          </div>
+
+          <div class="sa-q">
+            <div class="sa-q-label">I receive useful feedback that helps me improve. <span class="sa-q-required">*</span></div>
+            <div class="sa-rate" data-q="feedback_q1">
+              <button type="button" class="sa-rate-btn" data-val="1">1</button>
+              <button type="button" class="sa-rate-btn" data-val="2">2</button>
+              <button type="button" class="sa-rate-btn" data-val="3">3</button>
+              <button type="button" class="sa-rate-btn" data-val="4">4</button>
+              <button type="button" class="sa-rate-btn" data-val="5">5</button>
+            </div>
+            <div class="sa-rate-legend"><span>Strongly disagree</span><span>Strongly agree</span></div>
+            <input type="hidden" name="feedback_q1" value="">
+          </div>
+        </div>
+
+        <div class="sa-dim" style="--dim-color: #94a3b8;">
+          <div class="sa-dim-head">
+            <h3 class="sa-dim-title">💬 Open feedback</h3>
+            <span class="sa-dim-hint">Optional</span>
+          </div>
+          <p class="sa-dim-desc">Anything specific you'd like to share? This is confidential.</p>
+
+          <div class="sa-q" style="padding:0;">
+            <label class="sa-label" for="open_feedback">What would make your work experience better?</label>
+            <textarea class="sa-textarea" id="open_feedback" name="open_feedback" placeholder="Optional — your thoughts, suggestions, or concerns…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Validation -->
+      <div id="sa-validation-msg" class="sa-validation"></div>
+
+      <!-- Footer -->
+      <div class="sa-footer">
+        <div>
+          <button type="button" class="sa-btn ghost" id="sa-back">← Back</button>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button type="button" class="sa-btn primary" id="sa-next">Next →</button>
+          <button type="submit" class="sa-btn success" id="sa-submit" style="display:none;">✓ Submit assessment</button>
+        </div>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- STICKY RIGHT SIDEBAR -->
+  <aside class="sa-side" id="sa-side">
+    <h3>📊 Progress</h3>
+    <div class="sa-side-stats">
+      <div class="sa-side-pct" id="sa-pct">0%</div>
+      <div class="sa-side-pct-label">Complete</div>
+      <div class="sa-side-bar"><div id="sa-bar" style="width:0%;"></div></div>
+      <div class="sa-side-time" id="sa-time">~5 min remaining</div>
+    </div>
+
+    <div class="sa-side-dim-list">
+      <div><strong>🎯 Purpose</strong><span class="sa-dim-score-pill" data-dim="purpose">0/2</span></div>
+      <div><strong>🧭 Clarity</strong><span class="sa-dim-score-pill" data-dim="clarity">0/2</span></div>
+      <div><strong>📈 Growth</strong><span class="sa-dim-score-pill" data-dim="growth">0/3</span></div>
+      <div><strong>🚀 Empowerment</strong><span class="sa-dim-score-pill" data-dim="empowerment">0/3</span></div>
+      <div><strong>🤝 Connection</strong><span class="sa-dim-score-pill" data-dim="connection">0/4</span></div>
+      <div><strong>💚 Wellbeing</strong><span class="sa-dim-score-pill" data-dim="wellbeing">0/4</span></div>
+      <div><strong>⭐ Respect &amp; feedback</strong><span class="sa-dim-score-pill" data-dim="respect_feedback">0/2</span></div>
+    </div>
+
+    <div class="sa-side-autosave" id="sa-autosave">
+      Draft auto-saves locally every 30s
+    </div>
+  </aside>
+</div>
+
+<script>
+(function() {
+  try {
+    /* ── State ───────────────────────────────────────────── */
+    const TOTAL_STEPS = 4;
+    const TOTAL_QUESTIONS = 20;
+    const DIM_COUNTS = {
+      purpose: 2, clarity: 2, growth: 3, empowerment: 3,
+      connection: 4, wellbeing: 4, respect_feedback: 2
+    };
+    const DIM_FIELDS = {
+      purpose: ['purpose_q1','purpose_q2'],
+      clarity: ['clarity_q1','clarity_q2'],
+      growth: ['growth_q1','growth_q2','growth_q3'],
+      empowerment: ['empowerment_q1','empowerment_q2','empowerment_q3'],
+      connection: ['connection_q1','connection_q2','connection_q3','connection_q4'],
+      wellbeing: ['wellbeing_q1','wellbeing_q2','wellbeing_q3','wellbeing_q4'],
+      respect_feedback: ['respect_q1','feedback_q1']
+    };
+    const STEP_FIELDS = {
+      1: [...DIM_FIELDS.purpose, ...DIM_FIELDS.clarity],
+      2: [...DIM_FIELDS.growth, ...DIM_FIELDS.empowerment],
+      3: [...DIM_FIELDS.connection],
+      4: [...DIM_FIELDS.wellbeing, ...DIM_FIELDS.respect_feedback]
+    };
+
+    let currentStep = 1;
+    let furthestStep = 1;
+    const answers = {}; // field -> value
+
+    /* ── Restore from localStorage ──────────────────────── */
+    const STORAGE_KEY = 'sa_draft_v2';
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      Object.keys(saved).forEach(k => {
+        if (k === 'open_feedback') {
+          const t = document.getElementById('open_feedback');
+          if (t) t.value = saved[k];
+        } else if (typeof saved[k] === 'number' && saved[k] >= 1 && saved[k] <= 5) {
+          answers[k] = saved[k];
+          const hidden = document.querySelector(`input[name="${k}"]`);
+          if (hidden) hidden.value = saved[k];
+          const btn = document.querySelector(`[data-q="${k}"] [data-val="${saved[k]}"]`);
+          if (btn) btn.classList.add('selected');
+        }
+      });
+      if (Object.keys(answers).length > 0) {
+        document.getElementById('sa-autosave').textContent = `✓ Restored ${Object.keys(answers).length} answers from draft`;
+      }
+    } catch (e) { console.warn('No saved draft'); }
+
+    /* ── Click handler on rating buttons ────────────────── */
+    document.querySelectorAll('.sa-rate-btn').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const wrap = btn.closest('.sa-rate');
+        const qName = wrap.dataset.q;
+        const val = parseInt(btn.dataset.val, 10);
+        wrap.querySelectorAll('.sa-rate-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        answers[qName] = val;
+        const hidden = document.querySelector(`input[name="${qName}"]`);
+        if (hidden) hidden.value = val;
+        updateProgress();
+      });
+    });
+
+    /* ── Progress + dim counters ──────────────────────────── */
+    function updateProgress() {
+      const answered = Object.keys(answers).length;
+      const pct = Math.round((answered / TOTAL_QUESTIONS) * 100);
+      document.getElementById('sa-pct').textContent = pct + '%';
+      document.getElementById('sa-bar').style.width = pct + '%';
+      const remaining = TOTAL_QUESTIONS - answered;
+      const mins = Math.max(1, Math.ceil(remaining * 0.25));
+      document.getElementById('sa-time').textContent = remaining === 0
+        ? '✓ All questions answered'
+        : `~${mins} min remaining`;
+
+      Object.keys(DIM_FIELDS).forEach(dim => {
+        const total = DIM_COUNTS[dim];
+        const filled = DIM_FIELDS[dim].filter(f => answers[f]).length;
+        const pill = document.querySelector(`[data-dim="${dim}"]`);
+        if (pill) {
+          pill.textContent = `${filled}/${total}`;
+          pill.classList.toggle('done', filled === total);
+        }
+      });
+    }
+
+    /* ── Step navigation ───────────────────────────────── */
+    function showStep(n) {
+      currentStep = Math.max(1, Math.min(TOTAL_STEPS, n));
+      document.querySelectorAll('.sa-panel').forEach(p => {
+        p.classList.toggle('show', parseInt(p.dataset.panel) === currentStep);
+      });
+      document.querySelectorAll('.sa-step').forEach(s => {
+        const sn = parseInt(s.dataset.step);
+        s.classList.toggle('active', sn === currentStep);
+        s.classList.toggle('done', sn < currentStep);
+        s.classList.toggle('locked', sn > furthestStep);
+      });
+      document.getElementById('sa-back').style.display = currentStep === 1 ? 'none' : '';
+      document.getElementById('sa-next').style.display = currentStep === TOTAL_STEPS ? 'none' : '';
+      document.getElementById('sa-submit').style.display = currentStep === TOTAL_STEPS ? '' : 'none';
+      hideValidation();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function validateStep(s) {
+      const fields = STEP_FIELDS[s] || [];
+      const missing = fields.filter(f => !answers[f]);
+      return missing;
+    }
+
+    function showValidation(missing) {
+      const msg = document.getElementById('sa-validation-msg');
+      msg.innerHTML = `⚠ Please answer all <strong>${missing.length}</strong> remaining question${missing.length === 1 ? '' : 's'} in this step before continuing.`;
+      msg.classList.add('show');
+      // Scroll to first unanswered
+      const firstWrap = document.querySelector(`[data-q="${missing[0]}"]`);
+      if (firstWrap) {
+        firstWrap.closest('.sa-q').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        firstWrap.closest('.sa-q').style.background = 'rgba(239,68,68,.05)';
+        setTimeout(() => { firstWrap.closest('.sa-q').style.background = ''; }, 2000);
+      }
+    }
+    function hideValidation() {
+      document.getElementById('sa-validation-msg').classList.remove('show');
+    }
+
+    document.getElementById('sa-next').addEventListener('click', function(e) {
+      e.preventDefault();
+      const missing = validateStep(currentStep);
+      if (missing.length > 0) { showValidation(missing); return; }
+      furthestStep = Math.max(furthestStep, currentStep + 1);
+      showStep(currentStep + 1);
+    });
+    document.getElementById('sa-back').addEventListener('click', function(e) {
+      e.preventDefault();
+      showStep(currentStep - 1);
+    });
+    document.querySelectorAll('.sa-step').forEach(s => {
+      s.addEventListener('click', function(e) {
+        e.preventDefault();
+        const target = parseInt(s.dataset.step);
+        if (target <= furthestStep) showStep(target);
+        else {
+          const missing = validateStep(currentStep);
+          if (missing.length > 0) showValidation(missing);
+        }
+      });
+    });
+
+    /* ── Final submit guard ──────────────────────────── */
+    document.getElementById('sa-form').addEventListener('submit', function(e) {
+      let allMissing = [];
+      for (let s = 1; s <= TOTAL_STEPS; s++) {
+        allMissing = allMissing.concat(validateStep(s));
+      }
+      if (allMissing.length > 0) {
+        e.preventDefault();
+        showValidation(allMissing);
+        // Jump to first step that has missing
+        for (let s = 1; s <= TOTAL_STEPS; s++) {
+          if (validateStep(s).length > 0) {
+            furthestStep = Math.max(furthestStep, s);
+            showStep(s);
+            break;
+          }
+        }
+        return false;
+      }
+      // Validation passed → submit via fetch to the v2 API (returns JSON)
+      e.preventDefault();
+      try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+      const _btn = document.getElementById('sa-submit');
+      if (_btn) { _btn.disabled = true; _btn.textContent = 'Submitting…'; }
+      const _fd = new FormData(document.getElementById('sa-form'));
+      fetch('/api/assessment/submit-v2', { method: 'POST', body: _fd })
+        .then(r => r.json())
+        .then(d => {
+          if (d.success) {
+            window.location.href = d.next_url || '/my-profile';
+          } else {
+            alert(d.message || 'Submission failed');
+            if (_btn) { _btn.disabled = false; _btn.textContent = '✓ Submit assessment'; }
+          }
+        })
+        .catch(err => {
+          alert('Network error: ' + err);
+          if (_btn) { _btn.disabled = false; _btn.textContent = '✓ Submit assessment'; }
+        });
+    });
+
+    /* ── Auto-save draft every 30s ───────────────────── */
+    function saveDraft() {
+      try {
+        const payload = { ...answers };
+        const t = document.getElementById('open_feedback');
+        if (t && t.value.trim()) payload.open_feedback = t.value;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        const tag = document.getElementById('sa-autosave');
+        if (tag && Object.keys(answers).length > 0) {
+          const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          tag.textContent = `✓ Draft saved at ${time}`;
+        }
+      } catch (e) { console.warn('Draft save failed', e); }
+    }
+    setInterval(saveDraft, 30000);
+    window.addEventListener('beforeunload', saveDraft);
+
+    /* ── Init ────────────────────────────────────────── */
+    updateProgress();
+    console.log('[Self-Assessment] Wizard initialized');
+  } catch (err) {
+    console.error('[Self-Assessment] Init error:', err);
+  }
+})();
+</script>
+
+{% endblock %}

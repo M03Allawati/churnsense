@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Review History — ChurnSense{% endblock %}
+{% block page_title %}HR Officer History{% endblock %}
+
+{% block extra_styles %}
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+}
+.hist-wrap{ max-width:1340px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+.hist-hero{
+  background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,197,94,.06));
+  border:1px solid rgba(99,102,241,.25); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+  display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;
+}
+.hist-hero h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 4px !important; }
+.hist-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:18px 0 10px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+.card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:18px 22px;
+}
+.tbl{ width:100%; border-collapse:collapse; }
+.tbl thead th{
+  text-align:left; padding:11px 14px; font-size:10px; color:var(--w-text-dim);
+  text-transform:uppercase; letter-spacing:.05em; font-weight:600;
+  background:var(--w-panel-2); border-bottom:1px solid var(--w-border);
+}
+.tbl tbody td{
+  padding:12px 14px; font-size:13px; color:var(--w-text);
+  border-bottom:1px solid rgba(148,163,184,.08); vertical-align:middle;
+}
+.tbl tbody tr:hover td{ background:rgba(99,102,241,.04); }
+.staff-cell{ display:flex; align-items:center; gap:10px; }
+.staff-avatar{
+  width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg,#6366f1,#4f46e5); color:white; font-size:12px; font-weight:600;
+}
+.officer-type-label{ font-size:10px; padding:3px 8px; background:var(--w-panel-2); border-radius:6px; color:var(--w-text-dim); border:1px solid var(--w-border); }
+.urgency-pill{ display:inline-block; font-size:10px; padding:3px 8px; border-radius:10px; font-weight:700; }
+.urgency-1, .urgency-2{ background:rgba(34,197,94,.15); color:#4ade80; }
+.urgency-3{ background:rgba(234,179,8,.15); color:#facc15; }
+.urgency-4, .urgency-5{ background:rgba(239,68,68,.15); color:#fca5a5; }
+.conf-bar{ width:60px; height:6px; background:var(--w-panel-2); border-radius:3px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px; }
+.conf-fill{ height:100%; background:linear-gradient(90deg,#6366f1,#a5b4fc); }
+.dim{ color:var(--w-text-dim); }
+.mute{ color:var(--w-text-mute); font-size:11px; }
+.empty-state{ text-align:center; padding:50px 20px; color:var(--w-text-dim); }
+.empty-icon{ font-size:42px; margin-bottom:12px; opacity:.5; }
+{% endblock %}
+
+{% block content %}
+<div class="hist-wrap">
+  <div class="hist-hero">
+    <div>
+      <h1>📜 My Review History</h1>
+      <p>All your completed officer reviews — full audit trail</p>
+    </div>
+    <a href="{{ url_for('hr_officer_dashboard') }}" style="padding:8px 14px; background:var(--w-panel); border:1px solid var(--w-border); border-radius:9px; color:var(--w-text); font-size:13px; font-weight:600; text-decoration:none;">← Back to Dashboard</a>
+  </div>
+
+  <div class="section-title">{{ reviews|length }} Completed Review{{ 's' if reviews|length != 1 else '' }}</div>
+  <div class="card">
+    {% if reviews and reviews|length > 0 %}
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Department</th>
+            <th>Review Type</th>
+            <th>Recommendation</th>
+            <th>Urgency</th>
+            <th>Confidence</th>
+            <th>Completed</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in reviews %}
+          <tr>
+            <td><div class="staff-cell"><div class="staff-avatar">{{ (r.staff_name or '?')[:1]|upper }}</div><strong>{{ r.staff_name }}</strong></div></td>
+            <td><span class="dim">{{ r.department }}</span></td>
+            <td><span class="officer-type-label">{{ r.officer_type|replace('_',' ')|title }}</span></td>
+            <td><span class="dim" style="font-size:12px;">{{ (r.recommendation or '')[:100] }}{% if (r.recommendation or '')|length > 100 %}…{% endif %}</span></td>
+            <td><span class="urgency-pill urgency-{{ r.urgency }}">{{ r.urgency }}/5</span></td>
+            <td>
+              <span class="conf-bar"><span class="conf-fill" style="width:{{ r.confidence }}%;"></span></span>
+              <span style="font-size:11px; color:var(--w-text-dim);">{{ r.confidence }}%</span>
+            </td>
+            <td><span class="mute">{{ r.created_at.strftime('%d %b %Y %H:%M') if r.created_at else '' }}</span></td>
+            <td style="text-align:right; white-space:nowrap;">
+              {% set locked = r.workflow_status not in ['officer_review_pending'] %}
+              <a href="{{ url_for('hr_officer_review_view', review_id=r.id) }}" title="View" style="text-decoration:none;font-size:15px;margin-left:8px;">👁️</a>
+              {% if not locked %}<a href="{{ url_for('hr_officer_review_edit', review_id=r.id) }}" title="Edit" style="text-decoration:none;font-size:15px;margin-left:8px;">✏️</a>{% endif %}
+              <a href="{{ url_for('hr_officer_review_pdf', review_id=r.id) }}" title="Download PDF" style="text-decoration:none;font-size:15px;margin-left:8px;">📄</a>
+              {% if not locked %}<a href="#" onclick="if(confirm('Delete this review? Your assignment will re-open so you can redo it.')){document.getElementById('del-{{ r.id }}').submit();}return false;" title="Delete" style="text-decoration:none;font-size:15px;margin-left:8px;">🗑️</a>
+              <form id="del-{{ r.id }}" method="POST" action="{{ url_for('hr_officer_review_delete', review_id=r.id) }}" style="display:none;"></form>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <div style="font-size:14px; color:var(--w-text); font-weight:600;">No reviews yet</div>
+        <div style="font-size:13px; margin-top:6px;">Your completed reviews will appear here.</div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

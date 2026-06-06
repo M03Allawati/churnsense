@@ -1,0 +1,470 @@
+{% extends "base.html" %}
+{% block title %}History — ChurnSense{% endblock %}
+{% block content %}
+<style>
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444;
+}
+.hist-wrap{ max-width:1380px; margin:0 auto; padding:24px 28px 80px; color:var(--w-text); font-family:inherit; }
+
+/* Hero */
+.hist-hero{
+  background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,197,94,.06));
+  border:1px solid rgba(99,102,241,.25); border-radius:14px;
+  padding:18px 24px; margin-bottom:14px;
+  display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;
+}
+.hist-hero-left h1{ font-size:20px; font-weight:600; margin:0 0 4px; color:var(--w-text); letter-spacing:-.01em; }
+.hist-hero-left p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.hist-hero-actions{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.hero-btn{
+  padding:8px 14px; background:var(--w-panel); border:1px solid var(--w-border);
+  color:var(--w-text); border-radius:9px; font-size:13px; font-weight:600;
+  text-decoration:none; cursor:pointer; transition:all .15s;
+  display:inline-flex; align-items:center; gap:7px;
+}
+.hero-btn:hover{ border-color:var(--w-border-hi); }
+.hero-btn.primary{
+  background:linear-gradient(135deg, #6366f1, #4f46e5); border:none; color:white;
+  box-shadow:0 4px 14px rgba(99,102,241,.35);
+}
+.hero-btn.primary:hover{ transform:translateY(-1px); box-shadow:0 6px 18px rgba(99,102,241,.5); }
+.hero-btn.success{ background:rgba(34,197,94,.12); border-color:rgba(34,197,94,.3); color:#4ade80; }
+.hero-btn.warn{ background:rgba(234,179,8,.12); border-color:rgba(234,179,8,.3); color:#facc15; }
+
+/* Section title */
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:14px 0 8px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+
+/* Filter panel */
+.filter-panel{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:12px;
+  padding:14px 18px; margin-bottom:12px;
+}
+.mode-pills{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+.mode-pill{
+  padding:8px 14px; background:var(--w-panel-2); border:1px solid var(--w-border);
+  color:var(--w-text-dim); border-radius:20px; font-size:12px; font-weight:600;
+  text-decoration:none; transition:all .15s; cursor:pointer;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.mode-pill:hover{ border-color:var(--w-border-hi); color:var(--w-text); }
+.mode-pill.active{
+  background:linear-gradient(135deg, #6366f1, #4f46e5); color:white;
+  border-color:transparent; box-shadow:0 3px 10px rgba(99,102,241,.4);
+}
+.filter-form{ display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+.fg{ display:flex; flex-direction:column; gap:6px; }
+.fg label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+.fg input, .fg select{
+  padding:9px 11px; background:var(--w-panel-2); border:1px solid var(--w-border);
+  border-radius:7px; color:var(--w-text); font-size:13px; font-family:inherit;
+  min-width:150px;
+}
+.fg input:focus, .fg select:focus{ outline:none; border-color:rgba(99,102,241,.5); }
+.filter-btn{
+  padding:9px 18px; background:linear-gradient(135deg, #6366f1, #4f46e5);
+  border:none; color:white; border-radius:7px; font-size:13px; font-weight:600;
+  cursor:pointer; transition:all .15s;
+}
+.filter-btn:hover{ transform:translateY(-1px); box-shadow:0 4px 12px rgba(99,102,241,.4); }
+.clear-btn{
+  padding:9px 14px; background:var(--w-panel-2); border:1px solid var(--w-border);
+  color:var(--w-text-dim); border-radius:7px; font-size:13px; font-weight:600;
+  text-decoration:none; cursor:pointer;
+}
+.clear-btn:hover{ border-color:var(--w-border-hi); color:var(--w-text); }
+
+/* Table panel */
+.table-panel{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:12px;
+  padding:14px 18px;
+}
+.table-header{
+  display:flex; justify-content:space-between; align-items:center; gap:12px;
+  margin-bottom:10px; flex-wrap:wrap;
+}
+.count-pill{
+  font-size:11px; color:var(--w-accent-2); background:rgba(99,102,241,.12);
+  padding:5px 12px; border-radius:12px; font-weight:600;
+  text-transform:uppercase; letter-spacing:.05em; border:1px solid rgba(99,102,241,.25);
+}
+.bulk-actions{ display:flex; gap:8px; align-items:center; }
+.bulk-btn{
+  padding:7px 13px; background:var(--w-panel-2); border:1px solid var(--w-border);
+  color:var(--w-text); border-radius:7px; font-size:12px; font-weight:600;
+  cursor:pointer; transition:all .15s; opacity:.5; pointer-events:none;
+}
+.bulk-btn.active{ opacity:1; pointer-events:auto; border-color:rgba(99,102,241,.4); color:var(--w-accent-2); }
+.bulk-btn.active:hover{ background:rgba(99,102,241,.08); }
+
+.tbl{ width:100%; border-collapse:collapse; }
+.tbl thead th{
+  text-align:left; padding:9px 12px; font-size:10px; color:var(--w-text-dim);
+  text-transform:uppercase; letter-spacing:.05em; font-weight:600;
+  background:var(--w-panel-2); border-bottom:1px solid var(--w-border);
+}
+.tbl thead th:first-child{ border-radius:8px 0 0 0; }
+.tbl thead th:last-child{ border-radius:0 8px 0 0; }
+.tbl tbody td{
+  padding:10px 12px; font-size:13px; color:var(--w-text);
+  border-bottom:1px solid rgba(148,163,184,.08);
+  vertical-align:middle;
+}
+.tbl tbody tr:hover td{ background:rgba(99,102,241,.04); }
+.tbl tbody tr:last-child td{ border-bottom:none; }
+
+.emp-cell{ display:flex; align-items:center; gap:10px; }
+.emp-avatar{
+  width:32px; height:32px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, #6366f1, #4f46e5); color:white;
+  font-size:12px; font-weight:600;
+}
+.emp-name{ font-weight:600; color:var(--w-text); }
+
+.rp{
+  display:inline-block; font-size:10px; padding:3px 9px; border-radius:10px;
+  text-transform:uppercase; letter-spacing:.05em; font-weight:700;
+}
+.rp-low{ background:rgba(34,197,94,.15); color:#4ade80; border:1px solid rgba(34,197,94,.3); }
+.rp-medium, .rp-MEDIUM{ background:rgba(234,179,8,.15); color:#facc15; border:1px solid rgba(234,179,8,.3); }
+.rp-high, .rp-HIGH{ background:rgba(249,115,22,.15); color:#fb923c; border:1px solid rgba(249,115,22,.3); }
+.rp-critical, .rp-CRITICAL{ background:rgba(239,68,68,.18); color:#fca5a5; border:1px solid rgba(239,68,68,.4); }
+.rp-LOW{ background:rgba(34,197,94,.15); color:#4ade80; border:1px solid rgba(34,197,94,.3); }
+
+.result-yes{ color:#fca5a5; font-weight:700; }
+.result-no{ color:#4ade80; font-weight:700; }
+
+.hs-wrap{ display:flex; align-items:center; gap:8px; }
+.hs-bar{ width:60px; height:6px; background:var(--w-panel-2); border-radius:3px; overflow:hidden; }
+.hs-fill{ height:100%; border-radius:3px; transition:width .3s; }
+.hs-num{ font-weight:700; font-size:13px; min-width:24px; }
+.hs-label{ font-size:10px; color:var(--w-text-mute); text-transform:uppercase; }
+
+.cb-wrap{ display:flex; align-items:center; justify-content:center; }
+.cb-wrap input[type="checkbox"],
+input[type="checkbox"]#selectAll,
+.row-cb{
+  -webkit-appearance:none; appearance:none;
+  width:18px; height:18px; border:1.5px solid var(--w-border-hi);
+  border-radius:4px; background:var(--w-panel-2); cursor:pointer;
+  position:relative; transition:all .15s; vertical-align:middle; margin:0;
+}
+.cb-wrap input[type="checkbox"]:hover,
+input[type="checkbox"]#selectAll:hover,
+.row-cb:hover{ border-color:var(--w-accent); }
+.cb-wrap input[type="checkbox"]:checked,
+input[type="checkbox"]#selectAll:checked,
+.row-cb:checked{
+  background:linear-gradient(135deg, #6366f1, #4f46e5);
+  border-color:#6366f1;
+}
+.cb-wrap input[type="checkbox"]:checked::after,
+input[type="checkbox"]#selectAll:checked::after,
+.row-cb:checked::after{
+  content:"✓"; position:absolute; top:50%; left:50%;
+  transform:translate(-50%, -52%); color:white;
+  font-size:12px; font-weight:900; line-height:1;
+}
+
+.actions-cell{ display:flex; gap:5px; flex-wrap:nowrap; align-items:center; white-space:nowrap; }
+.act-btn{
+  padding:5px 9px; border-radius:5px; font-size:10px; font-weight:600;
+  white-space:nowrap; min-width:auto;
+  text-decoration:none; cursor:pointer; border:1px solid var(--w-border);
+  background:var(--w-panel-2); color:var(--w-text); transition:all .15s;
+  display:inline-flex; align-items:center; gap:4px;
+}
+.act-btn:hover{ border-color:var(--w-border-hi); }
+.act-edit{ color:var(--w-accent-2); border-color:rgba(99,102,241,.25); }
+.act-edit:hover{ background:rgba(99,102,241,.08); }
+.act-pdf{ color:#c4b5fd; border-color:rgba(168,85,247,.25); }
+.act-pdf:hover{ background:rgba(168,85,247,.08); }
+.act-delete{ color:#fca5a5; border-color:rgba(239,68,68,.25); }
+.act-delete:hover{ background:rgba(239,68,68,.1); }
+
+.empty-state{
+  text-align:center; padding:60px 20px; color:var(--w-text-dim);
+}
+.empty-state-icon{ font-size:48px; margin-bottom:14px; opacity:.5; }
+.empty-state-title{ font-size:15px; color:var(--w-text); font-weight:600; margin-bottom:6px; }
+.empty-state-text{ font-size:13px; margin-bottom:18px; }
+.empty-state .hero-btn{ display:inline-flex; }
+
+.dim-text{ color:var(--w-text-dim); }
+.mute-text{ color:var(--w-text-mute); font-size:11px; }
+
+
+/* Action buttons - horizontal, comfortable */
+.tbl tbody td:last-child{
+  white-space:nowrap !important;
+}
+.tbl tbody td:last-child .actions-cell{
+  flex-wrap:nowrap !important;
+  display:inline-flex !important;
+  gap:6px !important;
+}
+.act-btn{
+  display:inline-flex !important;
+  align-items:center !important;
+  gap:4px !important;
+  padding:7px 11px !important;
+  font-size:11px !important;
+  line-height:1.2 !important;
+}
+
+/* Hero: balanced spacing */
+.hist-hero{
+  align-items:center !important;
+  padding:22px 28px !important;
+  margin-bottom:18px !important;
+}
+.hist-hero-left{ flex:1; min-width:280px; }
+.hist-hero-left h1{ font-size:22px !important; margin:0 0 6px !important; }
+.hist-hero-left p{ font-size:13px !important; }
+
+/* Wrap padding - comfortable */
+.hist-wrap{
+  padding:24px 28px 70px !important;
+}
+
+/* Hero buttons - bit larger */
+.hero-btn{
+  padding:9px 15px !important;
+  font-size:13px !important;
+}
+
+/* Filter panel - breathe */
+.filter-panel{
+  padding:18px 22px !important;
+  margin-bottom:16px !important;
+}
+.mode-pills{
+  margin-bottom:14px !important;
+  gap:8px !important;
+}
+.mode-pill{
+  padding:9px 16px !important;
+  font-size:12px !important;
+}
+
+/* Table panel - comfortable */
+.table-panel{
+  padding:18px 22px !important;
+}
+.table-header{
+  margin-bottom:14px !important;
+}
+
+/* Table rows - balanced height */
+.tbl tbody td{
+  padding:14px 14px !important;
+  font-size:13px !important;
+  vertical-align:middle !important;
+}
+.tbl thead th{
+  padding:12px 14px !important;
+  font-size:10px !important;
+}
+
+/* Section titles */
+.section-title{
+  margin:18px 0 10px !important;
+}
+
+/* Filter form labels - more breathing */
+.fg label{
+  margin-bottom:7px !important;
+}
+.fg input, .fg select{
+  padding:10px 12px !important;
+}
+
+/* Employee cell - center */
+.emp-cell{ align-items:center !important; }
+
+/* Risk pills - slightly bigger */
+.rp{
+  padding:4px 10px !important;
+  font-size:10px !important;
+}
+
+/* Status text */
+.result-yes, .result-no{
+  font-size:13px !important;
+}
+
+</style>
+
+<div class="hist-wrap">
+  <!-- Hero -->
+  <div class="hist-hero">
+    <div class="hist-hero-left">
+      <h1>📊 Prediction History</h1>
+      <p>All churn predictions you have run, with filters, export, and bulk actions.</p>
+    </div>
+    <div class="hist-hero-actions">
+      <a href="{{ url_for('predict') }}" class="hero-btn primary">➕ New Prediction</a>
+      <a href="{{ url_for('export_csv') }}{% if request.query_string %}?{{ request.query_string.decode() }}{% endif %}" class="hero-btn success">⬇️ Export CSV</a>
+      <form method="POST" action="{{ url_for('prediction_pdf_bulk') }}" style="display:inline;" id="exportAllForm">
+        {% for r in rows %}<input type="hidden" name="selected_ids" value="{{ r.id }}"/>{% endfor %}
+        <button type="submit" class="hero-btn warn">📕 Export All PDF</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Filter panel -->
+  <div class="section-title">Filters</div>
+  <div class="filter-panel">
+    <div class="mode-pills">
+      {% set curmode = request.args.get('mode','') %}
+      <a href="{{ url_for('history') }}" class="mode-pill {% if not curmode %}active{% endif %}">📦 All</a>
+      <a href="{{ url_for('history', mode='smart') }}" class="mode-pill {% if curmode=='smart' %}active{% endif %}">🧠 Smart</a>
+      <a href="{{ url_for('history', mode='existing') }}" class="mode-pill {% if curmode=='existing' %}active{% endif %}">👤 Existing</a>
+      <a href="{{ url_for('history', mode='quick') }}" class="mode-pill {% if curmode=='quick' %}active{% endif %}">⚡ Quick</a>
+    </div>
+    <form method="GET" class="filter-form">
+      {% if curmode %}<input type="hidden" name="mode" value="{{ curmode }}"/>{% endif %}
+      <div class="fg">
+        <label>🔍 Search</label>
+        <input type="text" name="search" placeholder="Employee name…" value="{{ request.args.get('search','') }}"/>
+      </div>
+      <div class="fg">
+        <label>🎯 Risk Level</label>
+        <select name="risk">
+          <option value="">All risks</option>
+          {% for r in ['LOW','MEDIUM','HIGH','CRITICAL'] %}
+          <option value="{{ r }}" {% if request.args.get('risk')==r %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="fg">
+        <label>📊 Result</label>
+        <select name="result">
+          <option value="">All</option>
+          <option value="Yes" {% if request.args.get('result')=='Yes' %}selected{% endif %}>Churn — Yes</option>
+          <option value="No"  {% if request.args.get('result')=='No'  %}selected{% endif %}>Churn — No</option>
+        </select>
+      </div>
+      <button type="submit" class="filter-btn">Apply Filter</button>
+      <a href="{{ url_for('history') }}" class="clear-btn">Clear</a>
+    </form>
+  </div>
+
+  <!-- Table panel -->
+  <div class="table-panel">
+    <div class="table-header">
+      <div class="count-pill">{{ rows|length }} prediction{{ 's' if rows|length != 1 else '' }}</div>
+      <div class="bulk-actions">
+        <button type="button" id="bulkPdfBtn" class="bulk-btn" onclick="submitBulkPdf()">📕 Bulk PDF (<span id="selCount">0</span>)</button>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('prediction_pdf_bulk') }}" id="bulkForm">
+      {% if rows and rows|length > 0 %}
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th style="width:32px;"><input type="checkbox" id="selectAll" onclick="toggleAll(this)"/></th>
+              {% if session.get('role')=='super_admin' %}<th>Inst</th>{% endif %}
+              <th>Employee</th>
+              <th>Dept</th>
+              <th>Result</th>
+              <th>Risk</th>
+              <th>Prob</th>
+              <th>Health</th>
+              <th>By</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rows %}
+            <tr>
+              <td><div class="cb-wrap"><input type="checkbox" class="row-cb" name="selected_ids" value="{{ r.id }}" onchange="updateBulk()"/></div></td>
+              {% if session.get('role')=='super_admin' %}
+              <td><span class="mute-text">{{ r.inst_short }}</span></td>
+              {% endif %}
+              <td>
+                <div class="emp-cell">
+                  <div class="emp-avatar">{{ (r.employee_name or '?')[:1]|upper }}</div>
+                  <div class="emp-name">{{ r.employee_name or '—' }}</div>
+                </div>
+              </td>
+              <td><span class="dim-text">{{ r.department or '—' }}</span></td>
+              <td>
+                {% if r.churn_result=='Yes' %}
+                  <span class="result-yes">⚠️ Yes</span>
+                {% elif r.churn_result=='No' %}
+                  <span class="result-no">✓ No</span>
+                {% else %}
+                  <span class="dim-text">—</span>
+                {% endif %}
+              </td>
+              <td><span class="rp rp-{{ r.risk_level }}">{{ r.risk_level }}</span></td>
+              <td><strong>{{ r.probability }}%</strong></td>
+              <td>
+                <div class="hs-wrap">
+                  <div class="hs-bar"><div class="hs-fill" style="width:{{ r.health_score }}%;background:{{ r.health_color }};"></div></div>
+                  <span class="hs-num" style="color:{{ r.health_color }};">{{ r.health_score }}</span>
+                  <span class="hs-label">{{ r.health_label }}</span>
+                </div>
+              </td>
+              <td><span class="dim-text">{{ r.created_by_name }}</span></td>
+              <td><span class="mute-text">{{ r.created_at.strftime('%d %b %Y') if r.created_at else '' }}</span></td>
+              <td>
+                <div class="actions-cell">
+                  <a href="{{ url_for('edit_prediction', pred_id=r.id) }}" class="act-btn act-edit">✏️ Edit</a>
+                  <a href="{{ url_for('prediction_pdf', pred_id=r.id) }}" class="act-btn act-pdf">📄 PDF</a>
+                  <button type="button" onclick="confirmDelete('{{ url_for('delete_prediction', pred_id=r.id) }}','{{ r.employee_name or 'this prediction' }}')" class="act-btn act-delete">🗑️ Delete</button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-state-icon">📭</div>
+          <div class="empty-state-title">No predictions yet</div>
+          <div class="empty-state-text">Start your first churn prediction to see results here.</div>
+          <a href="{{ url_for('predict') }}" class="hero-btn primary">🧠 Run a Prediction</a>
+        </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<form id="deleteForm" method="POST" style="display:none;"></form>
+
+<script>
+function toggleAll(cb){
+  document.querySelectorAll('.row-cb').forEach(c=>c.checked=cb.checked);
+  updateBulk();
+}
+function updateBulk(){
+  const n = document.querySelectorAll('.row-cb:checked').length;
+  document.getElementById('selCount').textContent = n;
+  const btn = document.getElementById('bulkPdfBtn');
+  if(n>0) btn.classList.add('active'); else btn.classList.remove('active');
+}
+function submitBulkPdf(){
+  if(document.querySelectorAll('.row-cb:checked').length===0){ alert('Select at least one row.'); return; }
+  document.getElementById('bulkForm').submit();
+}
+function confirmDelete(url, name){
+  if(!confirm('Delete prediction for '+name+'? This cannot be undone.')) return;
+  const f = document.getElementById('deleteForm');
+  f.action = url;
+  f.submit();
+}
+</script>
+{% endblock %}

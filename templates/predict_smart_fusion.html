@@ -1,0 +1,371 @@
+{% extends "base.html" %}
+{% block title %}Smart Prediction — ChurnSense{% endblock %}
+{% block content %}
+
+<style>
+.sf-wrap { max-width: 1280px; margin: 1.5rem auto; padding: 0 1.5rem; }
+.sf-head { margin-bottom: 1rem; }
+.sf-head h1 { font-size: 1.5rem; margin: 0 0 0.3rem; font-weight: 700; }
+.sf-head .subtitle { color: var(--mut); font-size: 0.85rem; }
+
+.sf-main {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 1.2rem;
+  margin-bottom: 1.2rem;
+}
+@media (max-width: 1100px) { .sf-main { grid-template-columns: 1fr; } }
+
+.sf-3p {
+  background: var(--s1);
+  border: 1px solid var(--bd2);
+  border-radius: 12px;
+  padding: 1rem;
+}
+.sf-3p h3 { font-size: 0.85rem; margin: 0 0 0.7rem; font-weight: 700; color: var(--text); }
+.sf-3p-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.8rem; }
+.sf-3p-col { padding: 0.7rem; background: rgba(0,0,0,0.18); border-left: 3px solid; border-radius: 7px; }
+.sf-3p-col.staff { border-left-color: #3b82f6; }
+.sf-3p-col.hod   { border-left-color: #22c55e; }
+.sf-3p-col.hr    { border-left-color: #f59e0b; }
+.sf-3p-col .lbl-head { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+.sf-3p-col.staff .lbl-head { color: #60a5fa; }
+.sf-3p-col.hod .lbl-head   { color: #4ade80; }
+.sf-3p-col.hr .lbl-head    { color: #fbbf24; }
+.sf-3p-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 0.78rem; }
+.sf-3p-row .k { color: var(--mut); }
+.sf-3p-row .v { color: var(--text); font-weight: 600; }
+
+.sf-align {
+  margin-top: 0.8rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.83rem;
+  display: flex; align-items: center; gap: 0.7rem;
+}
+.sf-align.aligned { background: rgba(34,197,94,0.10); border: 1px solid rgba(34,197,94,0.3); color: #22c55e; }
+.sf-align .ico { font-size: 1.1rem; }
+
+.sf-disc-mini {
+  background: var(--s1);
+  border: 1px solid var(--bd2);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  margin-top: 0.8rem;
+}
+.sf-disc-mini h4 { font-size: 0.78rem; margin: 0 0 0.5rem; color: var(--mut); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.sf-disc-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.sf-disc-cell { background: rgba(0,0,0,0.2); border-radius: 7px; padding: 0.5rem; text-align: center; }
+.sf-disc-cell .lbl { font-size: 0.6rem; color: var(--mut); font-weight: 700; text-transform: uppercase; }
+.sf-disc-cell .val { font-size: 1.2rem; font-weight: 700; color: var(--text); margin-top: 2px; }
+.sf-disc-cell .sub { font-size: 0.62rem; color: var(--mut); margin-top: 1px; }
+
+.sf-result-card {
+  background: linear-gradient(135deg, rgba(139,92,246,0.10), rgba(59,130,246,0.06));
+  border: 1px solid var(--bd2);
+  border-radius: 14px;
+  padding: 1.2rem;
+  text-align: center;
+  height: fit-content;
+}
+.sf-risk-badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
+}
+.sf-risk-badge.medium { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+.sf-risk-badge.high   { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.4); }
+.sf-risk-badge.low    { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.4); }
+.sf-risk-badge.critical { background: rgba(220,38,127,0.15); color: #ec4899; border: 1px solid rgba(220,38,127,0.4); }
+.sf-prob {
+  font-size: 3.2rem;
+  font-weight: 800;
+  line-height: 1;
+  background: linear-gradient(135deg, #a78bfa, #60a5fa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin: 0.3rem 0;
+}
+.sf-prob-lbl { font-size: 0.75rem; color: var(--mut); margin-bottom: 1rem; }
+.sf-calc-mini { background: rgba(0,0,0,0.2); border-radius: 8px; padding: 0.7rem 0.9rem; margin-top: 0.7rem; text-align: left; }
+.sf-calc-mini .row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 0.76rem; }
+.sf-calc-mini .row .k { color: var(--mut); }
+.sf-calc-mini .row .v { color: var(--text); font-weight: 600; }
+.sf-actions { margin-top: 0.9rem; }
+.sf-actions a { background: transparent; color: var(--mut); padding: 0.5rem 1rem; border: 1px solid var(--bd); border-radius: 7px; text-decoration: none; font-size: 0.78rem; display: inline-block; }
+.sf-audit { display: block; margin-top: 0.5rem; color: #22c55e; font-size: 0.75rem; }
+
+.sf-cta { background: linear-gradient(135deg, rgba(139,92,246,0.10), rgba(59,130,246,0.06)); border: 1px solid var(--bd2); border-radius: 14px; padding: 1.5rem; text-align: center; height: fit-content; }
+.sf-cta button { background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none; color: white; padding: 0.9rem 1.6rem; border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; width: 100%; }
+.sf-cta .hint { font-size: 0.75rem; color: var(--mut); margin-top: 0.8rem; }
+
+.sf-20q { background: var(--s1); border: 1px solid var(--bd2); border-radius: 14px; overflow: hidden; margin-bottom: 1rem; }
+.sf-20q summary { cursor: pointer; padding: 0.9rem 1.2rem; font-weight: 600; font-size: 0.9rem; list-style: none; background: rgba(139,92,246,0.08); user-select: none; display: flex; justify-content: space-between; align-items: center; }
+.sf-20q summary::-webkit-details-marker { display: none; }
+.sf-20q[open] summary { border-bottom: 1px solid var(--bd); }
+.sf-20q-body { padding: 1rem 1.2rem; }
+.sf-20q-head { display: grid; grid-template-columns: 1fr 70px 70px 90px; gap: 1rem; padding: 0.4rem 0; border-bottom: 2px solid var(--bd); font-size: 0.65rem; color: var(--mut); font-weight: 700; text-transform: uppercase; }
+.sf-20q-dim { margin: 0.7rem 0 0.3rem; padding: 0.4rem 0.7rem; background: rgba(0,0,0,0.2); border-radius: 6px; font-size: 0.82rem; font-weight: 700; }
+.sf-20q-row { display: grid; grid-template-columns: 1fr 70px 70px 90px; gap: 1rem; padding: 0.5rem 0.3rem; border-bottom: 1px dashed var(--bd); align-items: center; font-size: 0.82rem; }
+.sf-20q-row .q { color: var(--text); }
+.sf-20q-row .staff { text-align: center; color: #60a5fa; font-weight: 700; }
+.sf-20q-row .hod { text-align: center; color: #22c55e; font-weight: 700; }
+.sf-badge { display: inline-block; padding: 1px 9px; border-radius: 7px; font-size: 0.65rem; font-weight: 700; }
+.sf-badge.ok { background: rgba(34,197,94,0.2); color: #22c55e; }
+.sf-badge.mid { background: rgba(251,191,36,0.2); color: #fbbf24; }
+.sf-badge.bad { background: rgba(239,68,68,0.2); color: #ef4444; }
+.sf-badge.na { background: rgba(150,150,150,0.15); color: var(--mut); }
+</style>
+
+<div class="sf-wrap">
+
+  <div class="sf-head">
+    <h1>🧠 Smart Fusion Prediction</h1>
+    <div class="subtitle">Triangulating Staff + HoD + HR perspectives for <strong>{{ assessment.staff_name }}</strong></div>
+  </div>
+
+  <div class="sf-main">
+
+    <div>
+      <div class="sf-3p">
+        <h3>📊 Three Perspectives</h3>
+        <div class="sf-3p-cols">
+          <div class="sf-3p-col staff">
+            <div class="lbl-head">👤 Employee Self-Report</div>
+            <div class="sf-3p-row"><span class="k">Satisfaction</span><span class="v">{{ assessment.overall_score|round(2) if assessment.overall_score else '—' }}/5</span></div>
+            <div class="sf-3p-row"><span class="k">Tasks done</span><span class="v">{{ staff_performance.tasks_completed_self or 0 }}/{{ staff_performance.tasks_assigned_self or 0 }}</span></div>
+            <div class="sf-3p-row"><span class="k">Skills (self)</span><span class="v">{{ staff_performance.skills_score_self or '—' }}/5</span></div>
+            <div class="sf-3p-row"><span class="k">Certs claimed</span><span class="v">{{ staff_performance.certifications_count or 0 }}</span></div>
+            <div class="sf-3p-row"><span class="k">Training hrs</span><span class="v">{{ staff_performance.training_hours_self or 0 }}h</span></div>
+          </div>
+          <div class="sf-3p-col hod">
+            <div class="lbl-head">👔 Your HoD Review</div>
+            <div class="sf-3p-row"><span class="k">Quality (you)</span><span class="v">{{ hod_review.skills_score_observed or '—' }}/5</span></div>
+            <div class="sf-3p-row"><span class="k">Tasks observed</span><span class="v">{{ hod_review.tasks_completed_observed or 0 }}/{{ hod_review.tasks_assigned_observed or 0 }}</span></div>
+            <div class="sf-3p-row"><span class="k">Skills (you)</span><span class="v">{{ hod_review.skills_score_observed or '—' }}/5</span></div>
+            <div class="sf-3p-row"><span class="k">Certs verified</span><span class="v">{{ hod_review.certifications_verified or 0 }}</span></div>
+            <div class="sf-3p-row"><span class="k">Accuracy</span><span class="v" style="font-size:0.72rem;">{{ (hod_review.accuracy_rating or 'accurate')|replace('_',' ')|title }}</span></div>
+          </div>
+          <div class="sf-3p-col hr">
+            <div class="lbl-head">📁 HR Records</div>
+            <div class="sf-3p-row"><span class="k">Age</span><span class="v">—</span></div>
+            <div class="sf-3p-row"><span class="k">Department</span><span class="v" style="font-size:0.72rem;">{{ assessment.staff_dept }}</span></div>
+            <div class="sf-3p-row"><span class="k">Salary</span><span class="v">{{ (assessment.salary_annual or 0)|int }}</span></div>
+            <div class="sf-3p-row"><span class="k">Job level</span><span class="v">{{ assessment.job_level or '—' }}</span></div>
+            <div class="sf-3p-row"><span class="k">Education</span><span class="v" style="font-size:0.72rem;">{{ assessment.education_level or '—' }}</span></div>
+          </div>
+        </div>
+
+        <div class="sf-align aligned">
+          <span class="ico">✓</span>
+          <div style="flex:1;">
+            <strong>Alignment: {{ (discrepancy.alignment_level or 'aligned')|replace('_',' ')|title }}</strong>
+            ({{ ((discrepancy.trust_factor or 1) * 100)|round|int }}% trust)
+            <span style="color: var(--mut); margin-left: 8px; font-size: 0.78rem;">
+              Discrepancy {{ discrepancy.discrepancy_score or 0 }} · Evidence: {{ (discrepancy.evidence_strength or 'weak')|title }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sf-disc-mini">
+        <h4>🔍 Discrepancy Analysis</h4>
+        <div class="sf-disc-cards">
+          <div class="sf-disc-cell"><div class="lbl">Tasks Diff</div><div class="val">{{ ((discrepancy.tasks_completion_diff_pct or 0))|round|int }}%</div><div class="sub">Aligned</div></div>
+          <div class="sf-disc-cell"><div class="lbl">Skills Diff</div><div class="val">{{ discrepancy.skills_score_diff or 0 }}</div><div class="sub">5-pt scale</div></div>
+          <div class="sf-disc-cell"><div class="lbl">Certs Diff</div><div class="val">{{ discrepancy.certifications_diff or 0 }}</div><div class="sub">unverified</div></div>
+          <div class="sf-disc-cell"><div class="lbl">Documents</div><div class="val">{{ discrepancy.verified_docs_count or 0 }}</div><div class="sub">verified</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      {% if prediction_done and prediction %}
+        {% set risk = prediction.risk_band or 'medium' %}
+        <div class="sf-result-card">
+          <span class="sf-risk-badge {{ risk }}">{{ risk|upper }} RISK</span>
+          <div class="sf-prob">{{ ((prediction.adjusted_probability or 0) * 100)|round|int }}%</div>
+          <div class="sf-prob-lbl">Churn Probability (Fusion-Adjusted)</div>
+          <div class="sf-calc-mini">
+            <div style="font-size: 0.7rem; color: var(--mut); font-weight: 700; text-transform: uppercase; margin-bottom: 0.4rem;">📐 How this was calculated</div>
+            <div class="row"><span class="k">Raw ML Probability</span><span class="v">{{ ((prediction.raw_probability or 0) * 100)|round|int }}%</span></div>
+            <div class="row"><span class="k">Discrepancy Factor</span><span class="v">{{ prediction.adjustment_factor or 1 }}x</span></div>
+            <div class="row"><span class="k">Alignment Level</span><span class="v">{{ (prediction.alignment_level or 'aligned')|replace('_',' ')|title }}</span></div>
+            <div class="row"><span class="k">Change from Raw</span><span class="v">{{ '%+.1f'|format(prediction.change_pct or 0) }}%</span></div>
+            <div class="row" style="padding-top: 6px; border-top: 1px solid var(--bd); margin-top: 4px;"><span class="k"><strong>Final Adjusted</strong></span><span class="v"><strong>{{ ((prediction.adjusted_probability or 0) * 100)|round|int }}%</strong></span></div>
+          </div>
+          {% if prediction.explanation %}
+          <div style="margin-top: 0.8rem; padding: 0.6rem 0.8rem; background: rgba(0,0,0,0.2); border-radius: 7px; text-align: left; font-size: 0.78rem;">
+            <strong>💡</strong> {{ prediction.explanation }}
+          </div>
+          {% endif %}
+          <div class="sf-actions">
+            <a href="{{ url_for('dashboard') }}">← Back to Dashboard</a>
+            <span class="sf-audit">✓ Auto-sent to HR Officer for audit</span>
+          </div>
+        </div>
+      {% else %}
+        <div class="sf-cta">
+          <div style="font-size: 1.8rem;">🧠</div>
+          <h3 style="margin: 0.5rem 0 0.3rem;">Ready to Run Prediction</h3>
+          <p style="font-size: 0.82rem; color: var(--mut); margin: 0 0 1rem;">ML will process data with discrepancy weighting</p>
+          <form method="POST">
+            <button type="submit">Run Smart Fusion Prediction →</button>
+          </form>
+          <div class="hint">Triangulating Employee + HoD + HR records</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if assessment %}
+
+{# V40_TRIANGULATION_CARD #}
+{% if triangulation and triangulation.final_features %}
+<div style="background: var(--s1); border: 1px solid var(--bd2); border-radius: 14px; padding: 1.2rem; margin-bottom: 1rem;">
+  <h3 style="font-size: 1rem; margin: 0 0 0.3rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem;">
+    🎯 ML Feature Triangulation
+    <span style="font-size: 0.6rem; padding: 2px 7px; background: linear-gradient(135deg, #8b5cf6, #ec4899); color: white; border-radius: 5px; font-weight: 600;">V4.0</span>
+  </h3>
+  <div style="color: var(--mut); font-size: 0.78rem; margin-bottom: 0.8rem;">
+    Cross-validation of ML inputs from Employee + HoD + HR sources.
+    {% if triangulation.discrepancy_boost > 1.0 %}
+      <span style="color: #fbbf24; font-weight: 600;">⚠️ Discrepancy boost: +{{ ((triangulation.discrepancy_boost - 1) * 100)|round|int }}% to ML signal</span>
+    {% else %}
+      <span style="color: #22c55e; font-weight: 600;">✓ Aligned</span>
+    {% endif %}
+  </div>
+  
+  <table style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
+    <thead>
+      <tr style="border-bottom: 2px solid var(--bd);">
+        <th style="text-align: left; padding: 6px 8px; color: var(--mut); font-size: 0.7rem; font-weight: 700; text-transform: uppercase;">Feature</th>
+        <th style="text-align: center; padding: 6px 8px; color: #60a5fa; font-size: 0.7rem; font-weight: 700; text-transform: uppercase;">Employee</th>
+        <th style="text-align: center; padding: 6px 8px; color: #22c55e; font-size: 0.7rem; font-weight: 700; text-transform: uppercase;">HoD</th>
+        <th style="text-align: center; padding: 6px 8px; color: #fbbf24; font-size: 0.7rem; font-weight: 700; text-transform: uppercase;">HR/DB</th>
+        <th style="text-align: center; padding: 6px 8px; color: var(--text); font-size: 0.7rem; font-weight: 700; text-transform: uppercase;">Final</th>
+        <th style="text-align: center; padding: 6px 8px; color: var(--mut); font-size: 0.7rem; font-weight: 700; text-transform: uppercase;">Source</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="border-bottom: 1px dashed var(--bd);">
+        <td style="padding: 8px;">Job Satisfaction</td>
+        <td style="text-align: center; color: #60a5fa; font-weight: 700;">{{ autofill.staff_jobsat_explicit or autofill.job_satisfaction_estimated or '—' }}{% if autofill.staff_jobsat_explicit or autofill.job_satisfaction_estimated %}/5{% endif %}</td>
+        <td style="text-align: center; color: var(--mut);">—</td>
+        <td style="text-align: center; color: var(--mut);">—</td>
+        <td style="text-align: center; color: var(--text); font-weight: 700;">{{ triangulation.final_features.get('job_satisfaction') or '—' }}{% if triangulation.final_features.get('job_satisfaction') %}/5{% endif %}</td>
+        <td style="text-align: center; font-size: 0.68rem; color: var(--mut);">{{ triangulation.sources_used.get('job_satisfaction', '—') }}</td>
+      </tr>
+      <tr style="border-bottom: 1px dashed var(--bd);">
+        <td style="padding: 8px;">Work-Life Balance</td>
+        <td style="text-align: center; color: #60a5fa; font-weight: 700;">{{ autofill.work_life_balance_estimated or '—' }}{% if autofill.work_life_balance_estimated %}/5{% endif %}</td>
+        <td style="text-align: center; color: #22c55e; font-weight: 700;">{{ hod_parallel.get('hod_wlb_observed') or '—' }}{% if hod_parallel.get('hod_wlb_observed') %}/5{% endif %}</td>
+        <td style="text-align: center; color: var(--mut);">—</td>
+        <td style="text-align: center; color: var(--text); font-weight: 700;">
+          {{ triangulation.final_features.get('work_life_balance') or '—' }}{% if triangulation.final_features.get('work_life_balance') %}/5{% endif %}
+          {% if triangulation.gap_metrics.get('wlb_gap') and triangulation.gap_metrics.get('wlb_gap') > 1.5 %}<span style="color: #ef4444; margin-left: 4px;">⚠️</span>{% endif %}
+        </td>
+        <td style="text-align: center; font-size: 0.68rem; color: var(--mut);">{{ triangulation.sources_used.get('work_life_balance', '—') }}</td>
+      </tr>
+      <tr style="border-bottom: 1px dashed var(--bd);">
+        <td style="padding: 8px;">Performance Rating</td>
+        <td style="text-align: center; color: #60a5fa; font-weight: 700;">{{ autofill.skills_score_self or '—' }}{% if autofill.skills_score_self %}/5{% endif %}</td>
+        <td style="text-align: center; color: #22c55e; font-weight: 700;">{{ hod_parallel.get('hod_perf_rating_observed') or hod_review.get('skills_score_observed') or '—' }}{% if hod_parallel.get('hod_perf_rating_observed') or hod_review.get('skills_score_observed') %}/5{% endif %}</td>
+        <td style="text-align: center; color: var(--mut);">—</td>
+        <td style="text-align: center; color: var(--text); font-weight: 700;">
+          {{ triangulation.final_features.get('performance_rating') or '—' }}{% if triangulation.final_features.get('performance_rating') %}/5{% endif %}
+          {% if triangulation.gap_metrics.get('perf_gap') and triangulation.gap_metrics.get('perf_gap') > 1.5 %}<span style="color: #ef4444; margin-left: 4px;">⚠️</span>{% endif %}
+        </td>
+        <td style="text-align: center; font-size: 0.68rem; color: var(--mut);">{{ triangulation.sources_used.get('performance_rating', '—') }}</td>
+      </tr>
+      <tr>
+        <td style="padding: 8px;">Overtime (hrs/wk)</td>
+        <td style="text-align: center; color: #60a5fa; font-weight: 700;">{{ autofill.staff_overtime_weekly or '—' }}{% if autofill.staff_overtime_weekly %}h{% endif %}</td>
+        <td style="text-align: center; color: #22c55e; font-weight: 700;">{{ hod_parallel.get('hod_overtime_observed_hrs') or '—' }}{% if hod_parallel.get('hod_overtime_observed_hrs') %}h{% endif %}</td>
+        <td style="text-align: center; color: #fbbf24; font-weight: 700;">{{ (autofill.overtime_hours_monthly / 4)|round if autofill.overtime_hours_monthly else '—' }}{% if autofill.overtime_hours_monthly %}h{% endif %}</td>
+        <td style="text-align: center; color: var(--text); font-weight: 700;">
+          {{ triangulation.final_features.get('overtime') or '—' }}{% if triangulation.final_features.get('overtime') %}h{% endif %}
+          {% if triangulation.gap_metrics.get('overtime_gap') and triangulation.gap_metrics.get('overtime_gap') > 5 %}<span style="color: #ef4444; margin-left: 4px;">⚠️</span>{% endif %}
+        </td>
+        <td style="text-align: center; font-size: 0.68rem; color: var(--mut);">{{ triangulation.sources_used.get('overtime', '—') }}</td>
+      </tr>
+    </tbody>
+  </table>
+  
+  {% if triangulation.gap_metrics %}
+  <div style="margin-top: 0.8rem; padding: 0.6rem 0.8rem; background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.3); border-radius: 7px; font-size: 0.78rem; color: #fbbf24;">
+    📊 <strong>Gaps detected:</strong>
+    {% for k, v in triangulation.gap_metrics.items() %}{{ k|replace('_', ' ')|title }}: {{ v|round(1) }}{% if not loop.last %}, {% endif %}{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{# END V40_TRIANGULATION_CARD #}
+
+  <details class="sf-20q" {% if not prediction_done %}open{% endif %}>
+    <summary>
+      <span>📋 Full Triangulation Detail — 20 Questions (Employee vs HoD)</span>
+      <span style="color: var(--mut); font-weight: 400; font-size: 0.78rem;">click to toggle ▼</span>
+    </summary>
+    <div class="sf-20q-body">
+      <div class="sf-20q-head">
+        <div>Question</div>
+        <div style="text-align:center; color:#60a5fa;">Employee</div>
+        <div style="text-align:center; color:#22c55e;">HoD</div>
+        <div style="text-align:center;">Match</div>
+      </div>
+      {% set q_data = [
+        ('🎯 Purpose', 'Q1: Work has meaningful impact', 'purpose_q1', 'q01_meaningful_impact_hod'),
+        ('🎯 Purpose', 'Q2: Understands org mission', 'purpose_q2', 'q02_org_mission_hod'),
+        ('🧭 Clarity', 'Q3: Understands success criteria', 'clarity_q1', 'q03_role_success_hod'),
+        ('🧭 Clarity', 'Q4: Priorities are clear', 'clarity_q2', 'q04_priorities_clear_hod'),
+        ('❤️ Wellbeing', 'Q5: Manageable workload', 'wellbeing_q1', 'q05_workload_manageable_hod'),
+        ('❤️ Wellbeing', 'Q6: Good work-life balance', 'wellbeing_q2', 'q06_work_life_balance_hod'),
+        ('❤️ Wellbeing', 'Q7: Manages stress effectively', 'wellbeing_q3', 'q07_stress_managed_hod'),
+        ('🤝 Connection', 'Q8: Collaborates well with team', 'connection_q1', 'q08_team_collaboration_hod'),
+        ('🤝 Connection', 'Q9: Feels they belong', 'connection_q2', 'q09_belonging_hod'),
+        ('🤝 Connection', 'Q10: Effective communication', 'connection_q3', 'q10_communication_hod'),
+        ('💪 Empowerment', 'Q11: Has autonomy', 'empowerment_q1', 'q11_autonomy_hod'),
+        ('💪 Empowerment', 'Q12: Has input in decisions', 'empowerment_q2', 'q12_decisions_input_hod'),
+        ('💪 Empowerment', 'Q13: Has needed resources', 'empowerment_q3', 'q13_resources_adequate_hod'),
+        ('🌱 Growth', 'Q14: Has learning opportunities', 'growth_q1', 'q14_learning_opportunities_hod'),
+        ('🌱 Growth', 'Q15: Career development paths', 'growth_q2', 'q15_career_development_hod'),
+        ('🌱 Growth', 'Q16: Skills are growing', 'growth_q3', 'q16_skills_growth_hod'),
+        ('⭐ Respect & Voice', 'Q17: Treated with respect', 'respect_q1', 'q17_respected_at_work_hod'),
+        ('⭐ Respect & Voice', 'Q18: Receives meaningful feedback', 'feedback_q1', 'q18_meaningful_feedback_hod'),
+        ('⭐ Respect & Voice', 'Q19: Recognized for contributions', 'connection_q4', 'q19_recognition_hod'),
+        ('⭐ Respect & Voice', 'Q20: Opinions are valued', 'wellbeing_q4', 'q20_opinions_valued_hod'),
+      ] %}
+      {% set ns = namespace(last_dim='') %}
+      {% for dim, qtext, staff_col, hod_col in q_data %}
+        {% if dim != ns.last_dim %}
+          {% set ns.last_dim = dim %}
+          <div class="sf-20q-dim">{{ dim }}</div>
+        {% endif %}
+        {% set s_val = assessment.get(staff_col) %}
+        {% set h_val = hod_parallel.get(hod_col) if hod_parallel else None %}
+        <div class="sf-20q-row">
+          <div class="q">{{ qtext }}</div>
+          <div class="staff">{% if s_val is not none %}{{ s_val }}/5{% else %}—{% endif %}</div>
+          <div class="hod">{% if h_val is not none %}{{ h_val }}/5{% else %}—{% endif %}</div>
+          <div style="text-align:center;">
+            {% if s_val is not none and h_val is not none %}
+              {% set diff = (h_val - s_val)|abs %}
+              {% if diff == 0 %}<span class="sf-badge ok">✓ Match</span>
+              {% elif diff == 1 %}<span class="sf-badge mid">±1</span>
+              {% else %}<span class="sf-badge bad">±{{ diff }}</span>{% endif %}
+            {% else %}<span class="sf-badge na">N/A</span>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
+
+</div>
+{% endblock %}

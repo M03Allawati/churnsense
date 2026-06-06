@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('💰', 'Salary Overview', 'Manage compensation structure across the organization.', '#eab308') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  {{ kpi_card('Total Payroll', "%.0f"|format(stats.total_payroll) ~ ' OMR', 'Monthly cost', '#eab308', '💰') }}
+  {{ kpi_card('Avg Salary', "%.0f"|format(stats.avg_salary) ~ ' OMR', 'Per employee', '#3b82f6', '📊') }}
+  {{ kpi_card('Tracked', stats.count, 'With salary data', '#8b5cf6', '👥') }}
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  <h3 style="margin:0 0 .8rem 0; color:#eab308;">💵 Employee Salaries</h3>
+  {% if salaries %}
+  <div style="overflow-x:auto;">
+  <table style="width:100%; border-collapse:collapse; font-size:.85rem;">
+    <thead><tr style="border-bottom:2px solid var(--bd);">
+      <th style="text-align:left; padding:.7rem; color:#94a3b8; font-size:.75rem;">CODE</th>
+      <th style="text-align:left; padding:.7rem; color:#94a3b8; font-size:.75rem;">EMPLOYEE</th>
+      <th style="text-align:left; padding:.7rem; color:#94a3b8; font-size:.75rem;">DEPT</th>
+      <th style="text-align:center; padding:.7rem; color:#94a3b8; font-size:.75rem;">TENURE</th>
+      <th style="text-align:right; padding:.7rem; color:#94a3b8; font-size:.75rem;">SALARY (OMR)</th>
+      <th style="text-align:center; padding:.7rem; color:#94a3b8; font-size:.75rem;">ACTION</th>
+    </tr></thead>
+    <tbody>
+    {% for s in salaries %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.55rem .7rem;"><code style="color:#eab308; font-size:.75rem;">{{ s.employee_code or '—' }}</code></td>
+      <td style="padding:.55rem .7rem;"><strong>{{ s.full_name }}</strong></td>
+      <td style="padding:.55rem .7rem;">{{ s.department or '—' }}</td>
+      <td style="padding:.55rem .7rem; text-align:center;">{{ s.years or 0 }} yrs</td>
+      <td style="padding:.55rem .7rem; text-align:right; font-weight:700; color:#eab308;">{{ "%.0f"|format(s.salary or 0) }}</td>
+      <td style="padding:.55rem .7rem; text-align:center;">
+        <button class="ultra-btn ultra-btn-sm" style="background:#eab308; color:#1f2937;" onclick="openUpdateSalary({{ s.id }}, '{{ s.full_name }}', {{ s.salary or 0 }})">✏️ Update</button>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}{{ empty_state('💰', 'No salary data', 'Add salary information to employees.') }}{% endif %}
+</div>
+
+<!-- Update Salary Modal -->
+<div id="updateSalaryModal" class="ultra-modal">
+  <div class="ultra-modal-content">
+    <div class="ultra-modal-header">
+      <h2 style="color:#eab308;">💰 Update Salary</h2>
+      <button class="ultra-modal-close" onclick="closeModal('updateSalaryModal')">×</button>
+    </div>
+    <form id="updateSalaryForm" onsubmit="event.preventDefault(); submitSalaryUpdate();">
+      <p>Updating salary for: <strong id="updateSalaryName"></strong></p>
+      <div class="ultra-form-group">
+        <label>New Salary (OMR)</label>
+        <input type="number" id="updateSalaryValue" class="ultra-form-control" step="10" required>
+      </div>
+      <div class="ultra-form-actions">
+        <button type="button" class="ultra-btn ultra-btn-secondary" onclick="closeModal('updateSalaryModal')">Cancel</button>
+        <button type="submit" class="ultra-btn ultra-btn-primary" style="background:#eab308; color:#1f2937;">💰 Update</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+let _empId = null;
+function openUpdateSalary(id, name, salary) {
+  _empId = id;
+  document.getElementById('updateSalaryName').textContent = name;
+  document.getElementById('updateSalaryValue').value = salary;
+  openModal('updateSalaryModal');
+}
+async function submitSalaryUpdate() {
+  const newSalary = document.getElementById('updateSalaryValue').value;
+  const fd = new FormData(); fd.append('salary', newSalary);
+  const res = await fetch(`/api/employee/${_empId}/update-salary`, { method: 'POST', body: fd });
+  const data = await res.json();
+  toast(data.message, data.success ? 'success' : 'error');
+  if (data.success) { closeModal('updateSalaryModal'); setTimeout(() => location.reload(), 800); }
+}
+</script>
+{% endblock %}

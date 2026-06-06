@@ -1,0 +1,365 @@
+{% extends 'base.html' %}
+{% block title %}Review #{{ rr.id }} · ChurnSense{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">📋 Review #{{ rr.id }}</h1>
+  <a href="{{ url_for('reviews_list') }}" class="btn btn-sm">← Back to list</a>
+</div>
+
+<div class="card review-summary">
+  <div class="rs-grid">
+    <div class="rs-block">
+      <div class="rs-label">Employee</div>
+      <div class="rs-val"><strong>{{ rr.emp_name }}</strong></div>
+      <div class="rs-sub">{{ rr.employee_code }} · {{ rr.department }} · {{ rr.job_category|title }}</div>
+    </div>
+    <div class="rs-block">
+      <div class="rs-label">Supervisor</div>
+      <div class="rs-val">{{ rr.sup_name or '—' }}</div>
+    </div>
+    <div class="rs-block">
+      <div class="rs-label">Cycle</div>
+      <div class="rs-val">{{ rr.cycle_label }}</div>
+    </div>
+    <div class="rs-block">
+      <div class="rs-label">Status</div>
+      <div class="rs-val">
+        <span class="status-pill status-{{ rr.status }}">
+          {% if rr.status == 'pending_self' %}⏳ Pending Self
+          {% elif rr.status == 'pending_supervisor' %}⏳ Pending Supervisor
+          {% elif rr.status == 'finalized' %}✅ Finalized
+          {% else %}{{ rr.status }}{% endif %}
+        </span>
+      </div>
+    </div>
+    {% if rr.deadline %}
+    <div class="rs-block">
+      <div class="rs-label">Deadline</div>
+      <div class="rs-val">{{ rr.deadline }}</div>
+    </div>
+    {% endif %}
+    {% if rr.final_composite %}
+    <div class="rs-block">
+      <div class="rs-label">Final Composite</div>
+      <div class="rs-val" style="color:#86efac;font-size:1.3rem;"><strong>{{ rr.final_composite }}%</strong></div>
+      <div class="rs-sub">{{ rr.final_level }}</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{# Action buttons #}
+<div class="card" style="display:flex;gap:0.7rem;flex-wrap:wrap;">
+  {% if rr.status == 'pending_self' %}
+  <a href="{{ url_for('review_fill_self', review_id=rr.id) }}" class="btn btn-primary">📝 Fill Self-Assessment</a>
+  {% elif rr.status == 'pending_supervisor' %}
+  <a href="{{ url_for('review_fill_supervisor', review_id=rr.id) }}" class="btn btn-primary">📝 Fill Supervisor Rating</a>
+  {% endif %}
+  {% if self_rating %}
+  <a href="{{ url_for('review_fill_self', review_id=rr.id) }}" class="btn">{% if self_rating.locked_at %}View Self{% else %}Edit Self{% endif %}</a>
+  {% endif %}
+  {% if sup_rating %}
+  <a href="{{ url_for('review_fill_supervisor', review_id=rr.id) }}" class="btn">{% if rr.status == 'finalized' %}View Supervisor{% else %}Edit Supervisor{% endif %}</a>
+  {% endif %}
+</div>
+
+{% if discrepancies %}
+
+{# STAGE 3: ML Prediction Context Card #}
+{% if linked_prediction %}
+<div class="card ml-context-card">
+  <div class="card-title" style="display:flex;align-items:center;gap:0.5rem;">
+    🧠 ML Prediction Context
+    <span class="ml-badge ml-{{ linked_prediction.risk_level|lower }}">{{ linked_prediction.risk_level }}</span>
+  </div>
+
+  <div class="ml-grid">
+    <div class="ml-box">
+      <div class="ml-label">Churn Probability</div>
+      <div class="ml-value" style="font-size:1.6rem;color:{% if linked_prediction.risk_level in ['HIGH','CRITICAL'] %}#fca5a5{% else %}#86efac{% endif %};">
+        {{ linked_prediction.churn_probability }}%
+      </div>
+    </div>
+
+    <div class="ml-box">
+      <div class="ml-label">Ensemble Confidence</div>
+      <div class="ml-value" style="font-size:1.1rem;">
+        {% if linked_prediction.agreement %}{{ linked_prediction.agreement }}{% else %}—{% endif %}
+      </div>
+      <div class="ml-sub">
+        RF: {{ linked_prediction.rf_probability or '—' }}% ·
+        NN: {{ linked_prediction.mlp_probability or linked_prediction.nn_probability or '—' }}%
+      </div>
+    </div>
+
+    <div class="ml-box">
+      <div class="ml-label">Predicted On</div>
+      <div class="ml-value" style="font-size:0.95rem;">
+        {{ linked_prediction.created_at.strftime('%d %b %Y') if linked_prediction.created_at else '—' }}
+      </div>
+    </div>
+
+    <div class="ml-box">
+      <div class="ml-label">Predicted By</div>
+      <div class="ml-value" style="font-size:0.95rem;">
+        ML Model V2 (RF+NN)
+      </div>
+    </div>
+  </div>
+
+  {# Key ML signals from prediction data #}
+  <div class="ml-signals">
+    <div class="ml-signals-title">📊 Key Signals from Prediction:</div>
+    <div class="ml-signal-grid">
+      {% if linked_prediction.performance_rating %}
+      <div class="ml-signal"><strong>Performance:</strong> {{ linked_prediction.performance_rating }}/5</div>
+      {% endif %}
+      {% if linked_prediction.job_satisfaction %}
+      <div class="ml-signal"><strong>Satisfaction:</strong> {{ linked_prediction.job_satisfaction }}/5</div>
+      {% endif %}
+      {% if linked_prediction.work_life_balance %}
+      <div class="ml-signal"><strong>Work-Life Balance:</strong> {{ linked_prediction.work_life_balance }}/5</div>
+      {% endif %}
+      {% if linked_prediction.last_promotion_years is not none %}
+      <div class="ml-signal"><strong>Last Promotion:</strong> {{ linked_prediction.last_promotion_years }} years ago</div>
+      {% endif %}
+      {% if linked_prediction.monthly_overtime %}
+      <div class="ml-signal"><strong>Overtime:</strong> {{ linked_prediction.monthly_overtime }} hrs/month</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div style="margin-top:1rem;padding:0.7rem;background:rgba(59,130,246,0.08);border-radius:6px;font-size:0.78rem;color:var(--mut);line-height:1.5;">
+    💡 <strong style="color:#93c5fd;">Why this matters:</strong>
+    The ML model identified concerning patterns BEFORE this review was created.
+    Use these insights to inform your supervisor rating and discuss specific
+    concerns with the employee.
+  </div>
+</div>
+
+<style>
+.ml-context-card {
+  background: linear-gradient(135deg, rgba(124,58,237,0.06), rgba(59,130,246,0.04));
+  border-left: 4px solid #7c3aed;
+}
+.ml-badge {
+  display:inline-block; padding:0.2rem 0.6rem;
+  border-radius:12px; font-size:0.7rem; font-weight:700;
+}
+.ml-low { background:rgba(34,197,94,0.2); color:#86efac; }
+.ml-medium { background:rgba(245,158,11,0.2); color:#fcd34d; }
+.ml-high { background:rgba(239,68,68,0.2); color:#fca5a5; }
+.ml-critical { background:rgba(220,38,38,0.3); color:#fecaca; }
+
+.ml-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:0.7rem;
+  margin-top:0.7rem;
+}
+.ml-box {
+  background:var(--s1);
+  padding:0.7rem 0.9rem;
+  border-radius:8px;
+  border:1px solid var(--bd);
+}
+.ml-label { font-size:0.65rem; color:var(--mut); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:0.3rem; }
+.ml-value { font-size:1rem; font-weight:700; color:var(--text); }
+.ml-sub { font-size:0.7rem; color:var(--mut); margin-top:0.2rem; }
+.ml-signals { margin-top:1rem; }
+.ml-signals-title { font-size:0.85rem; font-weight:600; color:var(--text); margin-bottom:0.5rem; }
+.ml-signal-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:0.4rem;
+}
+.ml-signal {
+  font-size:0.78rem;
+  padding:0.4rem 0.6rem;
+  background:rgba(255,255,255,0.03);
+  border-radius:5px;
+  color:var(--mut);
+}
+.ml-signal strong { color:var(--text); }
+</style>
+{% endif %}
+
+
+<div class="card" style="border-left:4px solid #f59e0b;background:rgba(245,158,11,0.08);">
+  <div class="card-title" style="color:#fcd34d;">⚠️ Discrepancies Detected ({{ discrepancies|length }})</div>
+  <p style="font-size:0.78rem;color:var(--mut);margin-bottom:0.7rem;">Items where Self and Supervisor differ by 2+ stars.</p>
+  <table style="width:100%;font-size:0.8rem;">
+    <thead>
+      <tr style="text-align:left;color:var(--mut);"><th>Item</th><th>Self</th><th>Supervisor</th><th>Diff</th></tr>
+    </thead>
+    <tbody>
+      {% for d in discrepancies %}
+      <tr><td>{{ d.item }}</td><td><strong>{{ d.self_value }}/5</strong></td><td><strong>{{ d.sup_value }}/5</strong></td><td style="color:#f59e0b;">±{{ d.diff }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{# Side-by-side ratings #}
+
+{# ULTRA 3: Quick actions related to this review #}
+<div class="card" style="display:flex;gap:0.7rem;flex-wrap:wrap;">
+  <a href="{{ url_for('employee_view', emp_id=rr.employee_profile_id) }}" class="btn btn-sm">
+    👤 View Employee Profile
+  </a>
+  <a href="{{ url_for('predict') }}?employee_id={{ rr.employee_profile_id }}" class="btn btn-sm">
+    🧠 Run Quick Prediction
+  </a>
+</div>
+
+
+
+{# STAGE 7: AI Action Recommendations #}
+{% if action_recommendations %}
+<div class="card actions-rec-card">
+  <div class="card-title">💡 Recommended HR Actions ({{ action_recommendations|length }})</div>
+  <p style="font-size:0.78rem;color:var(--mut);margin:0.3rem 0 0.8rem;">
+    AI-generated suggestions based on this review + ML prediction + employee data.
+  </p>
+
+  <div class="actions-list">
+    {% for a in action_recommendations %}
+    <div class="action-item priority-{{ a.priority }}">
+      <div class="action-header">
+        <span class="action-priority pri-{{ a.priority }}">{{ a.priority|upper }}</span>
+        <span class="action-title">{{ a.title }}</span>
+        {% if a.estimated_cost %}
+        <span class="action-cost">OMR {{ '{:,.0f}'.format(a.estimated_cost) }}</span>
+        {% endif %}
+      </div>
+      <div class="action-desc">{{ a.description }}</div>
+      <div class="action-rationale">💭 <em>{{ a.rationale }}</em></div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<style>
+.actions-rec-card { background:linear-gradient(135deg,rgba(34,197,94,0.04),rgba(59,130,246,0.04)); }
+.actions-list { display:flex; flex-direction:column; gap:0.6rem; }
+.action-item {
+  padding:0.8rem 1rem;
+  background:var(--s1);
+  border-radius:8px;
+  border-left:3px solid var(--bd);
+}
+.priority-urgent { border-left-color:#dc2626; }
+.priority-high { border-left-color:#ea580c; }
+.priority-medium { border-left-color:#ca8a04; }
+.priority-low { border-left-color:#16a34a; }
+.action-header { display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.4rem; }
+.action-priority {
+  font-size:0.62rem; font-weight:700;
+  padding:0.15rem 0.5rem; border-radius:10px;
+}
+.pri-urgent { background:rgba(220,38,38,0.2); color:#fca5a5; }
+.pri-high { background:rgba(234,88,12,0.2); color:#fdba74; }
+.pri-medium { background:rgba(202,138,4,0.2); color:#fcd34d; }
+.pri-low { background:rgba(22,163,74,0.2); color:#86efac; }
+.action-title { font-size:0.9rem; font-weight:600; color:var(--text); flex:1; }
+.action-cost { font-size:0.75rem; color:var(--mut); }
+.action-desc { font-size:0.8rem; color:var(--text); margin-bottom:0.3rem; }
+.action-rationale { font-size:0.72rem; color:var(--mut); }
+</style>
+{% endif %}
+
+
+<div class="card">
+  <div class="card-title">📊 Ratings Comparison</div>
+  <table class="comp-table">
+    <thead>
+      <tr><th>Category / Item</th><th>Self</th><th>Supervisor</th></tr>
+    </thead>
+    <tbody>
+      <tr class="cat-row"><td colspan="3"><strong>📚 Teaching (55%)</strong></td></tr>
+      {% set teach_items = [
+        ('teach_knowledge', 'Knowledge of teaching field'),
+        ('teach_preparation', 'Class preparation'),
+        ('teach_materials', 'Quality of materials'),
+        ('teach_communication', 'Student communication'),
+        ('teach_examination', 'Examination'),
+        ('teach_presentation', 'Presentation skills'),
+      ] %}
+      {% for fname, label in teach_items %}
+      <tr>
+        <td>{{ label }}</td>
+        <td class="rating-cell">{% if self_rating and self_rating[fname] %}{{ '⭐' * self_rating[fname] }} <small>{{ self_rating[fname] }}/5</small>{% else %}—{% endif %}</td>
+        <td class="rating-cell">{% if sup_rating and sup_rating[fname] %}{{ '⭐' * sup_rating[fname] }} <small>{{ sup_rating[fname] }}/5</small>{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+
+      <tr class="cat-row"><td colspan="3"><strong>🔬 Research (20%)</strong></td></tr>
+      {% for fname, label in [
+        ('research_publications', 'Publications'),
+        ('research_projects', 'Research Projects'),
+        ('research_memberships', 'Memberships'),
+        ('research_affiliations', 'Affiliations'),
+      ] %}
+      <tr>
+        <td>{{ label }}</td>
+        <td>{{ self_rating[fname] if self_rating else '—' }}</td>
+        <td>{{ sup_rating[fname] if sup_rating else '—' }}</td>
+      </tr>
+      {% endfor %}
+
+      <tr class="cat-row"><td colspan="3"><strong>💼 Personal Effectiveness (20%)</strong></td></tr>
+      {% for fname, label in [
+        ('personal_planning', 'Planning'),
+        ('personal_time', 'Time management'),
+        ('personal_commitment', 'Commitment'),
+        ('personal_initiative', 'Initiative'),
+      ] %}
+      <tr>
+        <td>{{ label }}</td>
+        <td class="rating-cell">{% if self_rating and self_rating[fname] %}{{ '⭐' * self_rating[fname] }} <small>{{ self_rating[fname] }}/5</small>{% else %}—{% endif %}</td>
+        <td class="rating-cell">{% if sup_rating and sup_rating[fname] %}{{ '⭐' * sup_rating[fname] }} <small>{{ sup_rating[fname] }}/5</small>{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+
+      <tr class="cat-row"><td colspan="3"><strong>🏛️ Community Service (5%)</strong></td></tr>
+      {% for fname, label in [
+        ('community_associations', 'Associations'),
+        ('community_media', 'Media events'),
+        ('community_committees', 'Committees'),
+      ] %}
+      <tr>
+        <td>{{ label }}</td>
+        <td>{{ self_rating[fname] if self_rating else '—' }}</td>
+        <td>{{ sup_rating[fname] if sup_rating else '—' }}</td>
+      </tr>
+      {% endfor %}
+
+      {# Scores summary #}
+      <tr class="score-row">
+        <td><strong>Composite Score</strong></td>
+        <td><strong>{% if self_rating %}{{ self_rating.composite_score }}%{% else %}—{% endif %}</strong></td>
+        <td><strong>{% if sup_rating %}{{ sup_rating.composite_score }}%{% else %}—{% endif %}</strong></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<style>
+.review-summary .rs-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; }
+.rs-label { font-size:0.7rem; color:var(--mut); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:0.2rem; }
+.rs-val { font-size:0.95rem; color:var(--text); }
+.rs-sub { font-size:0.72rem; color:var(--mut); margin-top:0.15rem; }
+.comp-table { width:100%; font-size:0.83rem; }
+.comp-table th { text-align:left; padding:0.5rem; color:var(--mut); }
+.comp-table td { padding:0.5rem; border-bottom:1px solid var(--bd); }
+.cat-row td { background:var(--s2); font-size:0.85rem; }
+.score-row td { background:rgba(59,130,246,0.1); font-size:0.95rem; }
+.rating-cell small { color:var(--mut); margin-left:0.3rem; }
+.status-pill { display:inline-block; padding:0.2rem 0.6rem; border-radius:12px; font-size:0.72rem; font-weight:600; }
+.status-pending_self { background:rgba(245,158,11,0.15); color:#fcd34d; }
+.status-pending_supervisor { background:rgba(59,130,246,0.15); color:#93c5fd; }
+.status-finalized { background:rgba(34,197,94,0.15); color:#86efac; }
+.page-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:1rem; }
+</style>
+{% endblock %}

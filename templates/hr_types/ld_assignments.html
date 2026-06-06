@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('📝', 'Training Assignments', 'Assign and track employee training.', '#06b6d4') }}
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  {{ kpi_card('Total', stats.total, 'All assignments', '#06b6d4', '📚') }}
+  {{ kpi_card('In Progress', stats.in_progress, 'Active courses', '#3b82f6', '⏳') }}
+  {{ kpi_card('Completed', stats.completed, 'Finished', '#22c55e', '✅') }}
+  {{ kpi_card('Overdue', stats.overdue, 'Past deadline', '#ef4444', '⚠️') }}
+</div>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+  <h3 style="margin:0; color:#06b6d4;">📚 Active Training Assignments</h3>
+  <button class="ultra-btn ultra-btn-primary" style="background:#06b6d4;" onclick="openModal('assignTrainingModal')">+ Assign Course</button>
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  {% if assignments %}
+  <div style="overflow-x:auto;">
+  <table style="width:100%; border-collapse:collapse; font-size:.85rem; min-width:780px;">
+    <thead><tr style="border-bottom:2px solid var(--bd);">
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">EMPLOYEE</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">COURSE</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">CATEGORY</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">DEADLINE</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">STATUS</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">ACTIONS</th>
+    </tr></thead>
+    <tbody>
+    {% for a in assignments %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.6rem;"><strong>{{ a.employee_name or 'Employee #' ~ a.employee_id }}</strong><br><small style="opacity:.6;">{{ a.department or '' }}</small></td>
+      <td style="padding:.6rem;">{{ a.course_name }}</td>
+      <td style="padding:.6rem; text-align:center; font-size:.78rem;">{{ a.course_category.replace('_',' ').title() }}</td>
+      <td style="padding:.6rem; text-align:center; font-size:.8rem; opacity:.8;">{{ a.deadline.strftime('%Y-%m-%d') if a.deadline else '—' }}</td>
+      <td style="padding:.6rem; text-align:center;">
+        {% set sc = {'completed':'#22c55e','overdue':'#ef4444','in_progress':'#3b82f6','assigned':'#06b6d4','cancelled':'#94a3b8'} %}
+        <span style="padding:.2rem .6rem; border-radius:20px; font-size:.7rem; font-weight:700; text-transform:uppercase; background:{{ sc.get(a.status,'#94a3b8') }}20; color:{{ sc.get(a.status,'#94a3b8') }};">{{ a.status.replace('_',' ') }}</span>
+      </td>
+      <td style="padding:.6rem; text-align:center; white-space:nowrap;">
+        {% if a.status not in ('completed','cancelled') %}
+        <button class="ultra-btn ultra-btn-sm" style="background:#22c55e; color:#fff;" title="Mark complete"
+          onclick="completeTraining({{ a.id }}, '{{ a.course_name|e }}')">✅</button>
+        <button class="ultra-btn ultra-btn-sm ultra-btn-danger" title="Cancel"
+          onclick="cancelTraining({{ a.id }}, '{{ a.course_name|e }}')">🗑️</button>
+        {% else %}
+        <span style="opacity:.4; font-size:.78rem;">{% if a.status=='completed' %}Done {{ a.completed_at.strftime('%b %d') if a.completed_at else '' }}{% else %}—{% endif %}</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  {{ empty_state('📝', 'No active assignments', 'Click "+ Assign Course" to start.') }}
+  {% endif %}
+</div>
+
+<!-- Assign Modal -->
+<div id="assignTrainingModal" class="ultra-modal">
+  <div class="ultra-modal-content">
+    <div class="ultra-modal-header"><h2 style="color:#06b6d4;">📚 Assign Course</h2><button class="ultra-modal-close" onclick="closeModal('assignTrainingModal')">×</button></div>
+    <form onsubmit="event.preventDefault(); ajaxForm(this);" action="/api/training/assign">
+      <div class="ultra-form-group"><label>Employee *</label>
+        <select name="employee_id" class="ultra-form-control" required>
+          <option value="">-- Select Employee --</option>
+          {% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}{% if e.department %} ({{ e.department }}){% endif %}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="ultra-form-group"><label>Course *</label>
+        <select name="course_name" id="courseSelect" class="ultra-form-control" required onchange="autoCategory()">
+          <option value="">-- Select Course --</option>
+          {% for c in catalog %}<option value="{{ c.name }}" data-cat="{{ c.category }}">{{ c.icon }} {{ c.name }} ({{ c.hours }}h)</option>{% endfor %}
+          <option value="__custom__">➕ Other (custom)...</option>
+        </select>
+      </div>
+      <div class="ultra-form-group" id="customCourseGroup" style="display:none;">
+        <label>Custom Course Name</label>
+        <input type="text" id="customCourse" class="ultra-form-control" placeholder="Enter course name">
+      </div>
+      <div class="ultra-form-group"><label>Category</label>
+        <select name="course_category" id="catSelect" class="ultra-form-control">
+          <option value="technical">💻 Technical</option>
+          <option value="soft_skills">🗣️ Soft Skills</option>
+          <option value="leadership">👔 Leadership</option>
+          <option value="compliance">🛡️ Compliance</option>
+          <option value="certification">🎓 Certification</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="ultra-form-group"><label>Deadline</label><input type="date" name="deadline" class="ultra-form-control"></div>
+      <div class="ultra-form-actions">
+        <button type="button" class="ultra-btn ultra-btn-secondary" onclick="closeModal('assignTrainingModal')">Cancel</button>
+        <button type="submit" class="ultra-btn ultra-btn-primary" style="background:#06b6d4;">📚 Assign</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+function autoCategory() {
+  const sel = document.getElementById('courseSelect');
+  const opt = sel.options[sel.selectedIndex];
+  const custom = document.getElementById('customCourseGroup');
+  if (sel.value === '__custom__') {
+    custom.style.display = 'block';
+    document.getElementById('customCourse').oninput = function(){ sel.dataset.customName = this.value; };
+  } else {
+    custom.style.display = 'none';
+    const cat = opt.getAttribute('data-cat');
+    if (cat) document.getElementById('catSelect').value = cat;
+  }
+}
+function completeTraining(id, course) {
+  if (!confirm('Mark "' + course + '" as completed?')) return;
+  quickAction('/api/training/' + id + '/complete');
+}
+function cancelTraining(id, course) {
+  if (!confirm('Cancel assignment "' + course + '"?')) return;
+  quickAction('/api/training/' + id + '/cancel');
+}
+// Handle custom course name submission
+document.querySelector('#assignTrainingModal form').addEventListener('submit', function(e){
+  const sel = document.getElementById('courseSelect');
+  if (sel.value === '__custom__') {
+    const custom = document.getElementById('customCourse').value.trim();
+    if (custom) { sel.insertAdjacentHTML('beforeend', '<option value="'+custom+'" selected></option>'); }
+  }
+});
+</script>
+{% endblock %}

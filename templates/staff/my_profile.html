@@ -1,0 +1,574 @@
+{% extends 'base.html' %}
+{% block title %}My ChurnSense — {{ user.full_name or 'Home' }}{% endblock %}
+{% block content %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<style>
+  .mp-wrap * { box-sizing: border-box; }
+  .mp-wrap {
+    --w-panel: #0f172a;
+    --w-panel-2: #111c33;
+    --w-border: rgba(148,163,184,.15);
+    --w-border-hi: rgba(148,163,184,.30);
+    --w-text: #e2e8f0;
+    --w-text-dim: #94a3b8;
+    --w-text-mute: #64748b;
+    --w-accent: #6366f1;
+    --w-success: #22c55e;
+    --w-warn: #eab308;
+    --w-danger: #ef4444;
+    color: var(--w-text);
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 28px 80px;
+    font-family: inherit;
+  }
+
+  /* Header */
+  .mp-hero {
+    background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(34,197,94,.04));
+    border: 1px solid var(--w-border);
+    border-radius: 14px;
+    padding: 22px 26px;
+    display: flex; align-items: center; gap: 20px;
+    margin-bottom: 18px;
+  }
+  .mp-avatar {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #22c55e);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 600; color: white;
+    flex-shrink: 0;
+  }
+  .mp-hero-text { flex: 1; min-width: 0; }
+  .mp-hello {
+    font-size: 13px; color: var(--w-text-dim);
+    margin-bottom: 4px;
+  }
+  .mp-name {
+    font-size: 22px; font-weight: 500; line-height: 1.2;
+    margin-bottom: 6px;
+  }
+  .mp-meta {
+    font-size: 12px; color: var(--w-text-mute);
+    display: flex; flex-wrap: wrap; gap: 14px;
+  }
+  .mp-meta span { display: inline-flex; align-items: center; gap: 4px; }
+  .mp-hero-actions { flex-shrink: 0; }
+  .mp-edit-btn {
+    padding: 9px 16px;
+    background: var(--w-panel-2); border: 1px solid var(--w-border);
+    border-radius: 8px; color: var(--w-text);
+    font-size: 12px; font-weight: 500; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all .15s;
+  }
+  .mp-edit-btn:hover { border-color: var(--w-border-hi); }
+
+  /* Grid system */
+  .mp-grid {
+    display: grid; gap: 14px;
+    margin-bottom: 14px;
+  }
+  .mp-grid-stats { grid-template-columns: repeat(4, 1fr); }
+  .mp-grid-split { grid-template-columns: 1fr 1fr; }
+  .mp-grid-3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 1000px) {
+    .mp-grid-stats { grid-template-columns: repeat(2, 1fr); }
+    .mp-grid-split { grid-template-columns: 1fr; }
+    .mp-grid-3 { grid-template-columns: 1fr; }
+  }
+
+  /* Cards */
+  .mp-card {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .mp-card.accent-good { border-left: 3px solid var(--w-success); }
+  .mp-card.accent-warn { border-left: 3px solid var(--w-warn); }
+  .mp-card.accent-bad  { border-left: 3px solid var(--w-danger); }
+  .mp-card.accent-info { border-left: 3px solid var(--w-accent); }
+
+  .mp-card h3 {
+    margin: 0 0 12px;
+    font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .mp-card-head-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+  }
+  .mp-card-head-row h3 { margin: 0; }
+
+  /* Stat cards */
+  .mp-stat-num {
+    font-size: 26px; font-weight: 500; line-height: 1;
+    margin-bottom: 4px;
+  }
+  .mp-stat-num.good { color: #4ade80; }
+  .mp-stat-num.warn { color: #facc15; }
+  .mp-stat-num.bad  { color: #fca5a5; }
+  .mp-stat-num.info { color: #a5b4fc; }
+  .mp-stat-label {
+    font-size: 10px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .mp-stat-sub {
+    font-size: 11px; color: var(--w-text-mute);
+    margin-top: 6px;
+  }
+
+  /* Risk pill */
+  .mp-pill {
+    font-size: 10px; padding: 3px 9px; border-radius: 10px;
+    text-transform: uppercase; letter-spacing: .04em;
+    border: 1px solid transparent; font-weight: 500;
+  }
+  .mp-pill.low      { background: rgba(34,197,94,.12);  color: #4ade80; border-color: rgba(34,197,94,.3); }
+  .mp-pill.medium   { background: rgba(234,179,8,.12);  color: #facc15; border-color: rgba(234,179,8,.3); }
+  .mp-pill.high     { background: rgba(239,68,68,.12);  color: #fca5a5; border-color: rgba(239,68,68,.3); }
+  .mp-pill.critical { background: rgba(220,38,38,.18);  color: #fca5a5; border-color: rgba(220,38,38,.4); }
+  .mp-pill.muted    { background: rgba(148,163,184,.10); color: var(--w-text-dim); border-color: var(--w-border); }
+  .mp-pill.ok       { background: rgba(34,197,94,.12);  color: #4ade80; border-color: rgba(34,197,94,.3); }
+  .mp-pill.warn-p   { background: rgba(234,179,8,.12);  color: #facc15; border-color: rgba(234,179,8,.3); }
+
+  /* Action cards */
+  .mp-action {
+    background: var(--w-panel-2);
+    border: 1px solid var(--w-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 12px;
+    text-decoration: none; color: var(--w-text);
+    transition: all .15s;
+  }
+  .mp-action:hover { border-color: var(--w-border-hi); transform: translateX(2px); }
+  .mp-action.urgent { border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.04); }
+  .mp-action-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: var(--w-panel); border: 1px solid var(--w-border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .mp-action-text { flex: 1; min-width: 0; }
+  .mp-action-title { font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .mp-action-sub { font-size: 11px; color: var(--w-text-dim); margin-top: 2px; }
+  .mp-action-arrow {
+    color: var(--w-text-mute); font-size: 14px; flex-shrink: 0;
+  }
+
+  /* Radar wrap */
+  .mp-radar-wrap {
+    position: relative; width: 100%; height: 240px;
+  }
+
+  /* Trend chart */
+  .mp-trend-wrap {
+    position: relative; width: 100%; height: 180px;
+  }
+
+  /* Doc row */
+  .mp-doc {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-bottom: 1px dashed var(--w-border);
+    font-size: 12px;
+  }
+  .mp-doc:last-child { border-bottom: none; }
+  .mp-doc-icon { font-size: 16px; }
+  .mp-doc-name { flex: 1; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-doc-date { color: var(--w-text-mute); font-size: 10px; flex-shrink: 0; }
+
+  /* List item */
+  .mp-li {
+    padding: 9px 0; border-bottom: 1px dashed var(--w-border);
+    font-size: 12px; display: flex; justify-content: space-between; gap: 10px;
+  }
+  .mp-li:last-child { border-bottom: none; }
+  .mp-li strong { font-weight: 500; }
+  .mp-li-sub { color: var(--w-text-dim); font-size: 10px; margin-top: 2px; }
+
+  /* Empty state */
+  .mp-empty {
+    text-align: center; padding: 20px 12px;
+    color: var(--w-text-mute); font-size: 12px;
+  }
+
+  /* Collapsible */
+  .mp-collapsible summary {
+    cursor: pointer; list-style: none; outline: none;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 0;
+  }
+  .mp-collapsible summary::-webkit-details-marker { display: none; }
+  .mp-collapsible summary::after {
+    content: '▾'; color: var(--w-text-mute); font-size: 10px;
+    transition: transform .15s;
+  }
+  .mp-collapsible[open] summary::after { transform: rotate(180deg); }
+  .mp-collapsible[open] summary { margin-bottom: 10px; }
+</style>
+
+<div class="mp-wrap">
+
+  <!-- HERO -->
+  <div class="mp-hero">
+    <div class="mp-avatar">{{ (user.full_name or 'U')[0]|upper }}</div>
+    <div class="mp-hero-text">
+      <div class="mp-hello">👋 Welcome back</div>
+      <div class="mp-name">{{ user.full_name or 'Staff member' }}</div>
+      <div class="mp-meta">
+        {% if user.role %}<span>👤 {{ user.role|replace('_', ' ')|title }}</span>{% endif %}
+        {% if user.dept_name %}<span>🏢 {{ user.dept_name }}</span>{% endif %}
+        {% if user.employee_code %}<span>🆔 {{ user.employee_code }}</span>{% endif %}
+        {% if user.email %}<span>✉ {{ user.email }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="mp-hero-actions">
+      <a href="/edit-profile" class="mp-edit-btn">✏ Edit profile</a>
+    </div>
+  </div>
+
+  <!-- NEXT ACTIONS (top — most important) -->
+  {% if next_actions %}
+  <div class="mp-card accent-info" style="margin-bottom:14px;">
+    <h3>⚡ Next steps for you</h3>
+    {% for a in next_actions %}
+    <a href="{{ a.url }}" class="mp-action {{ 'urgent' if a.urgent else '' }}">
+      <div class="mp-action-icon">{{ a.icon }}</div>
+      <div class="mp-action-text">
+        <div class="mp-action-title">{{ a.title }}</div>
+        <div class="mp-action-sub">{{ a.sub }}</div>
+      </div>
+      <div class="mp-action-arrow">→</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- STAT TILES -->
+  <div class="mp-grid mp-grid-stats">
+    <div class="mp-card {% if latest and latest.risk_level == 'low' %}accent-good{% elif latest and latest.risk_level == 'medium' %}accent-warn{% elif latest %}accent-bad{% endif %}">
+      <div class="mp-stat-label">Latest assessment</div>
+      <div class="mp-stat-num {% if latest and latest.risk_level == 'low' %}good{% elif latest and latest.risk_level == 'medium' %}warn{% elif latest %}bad{% else %}info{% endif %}">
+        {% if latest %}{{ '%.1f'|format(latest.overall_score or 0) }}<span style="font-size:14px;opacity:.6;">/5</span>{% else %}—{% endif %}
+      </div>
+      <div class="mp-stat-sub">
+        {% if latest %}
+          <span class="mp-pill {{ latest.risk_level }}">{{ latest.risk_level }}</span>
+          · {{ latest.created_at.strftime('%b %d') if latest.created_at }}
+        {% else %}
+          No assessment yet
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="mp-card accent-info">
+      <div class="mp-stat-label">Total submissions</div>
+      <div class="mp-stat-num info">{{ total_submissions }}</div>
+      <div class="mp-stat-sub">
+        {% if total_submissions > 0 %}<a href="/my-history" style="color:#a5b4fc;text-decoration:none;">View history →</a>{% else %}<span style="color:var(--w-text-mute);">No active submissions</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="mp-card accent-info">
+      <div class="mp-stat-label">Leave balance</div>
+      <div class="mp-stat-num info">{{ leave_balance }}</div>
+      <div class="mp-stat-sub">
+        days available
+        {% if pending_leaves %} · <span class="mp-pill warn-p">{{ pending_leaves }} pending</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="mp-card accent-info">
+      <div class="mp-stat-label">Trainings</div>
+      <div class="mp-stat-num info">{{ trainings|length }}</div>
+      <div class="mp-stat-sub">{% if trainings %}assigned{% else %}none assigned{% endif %}</div>
+    </div>
+  </div>
+
+  <!-- RADAR + TREND -->
+  <div class="mp-grid mp-grid-split">
+    <div class="mp-card">
+      <h3>🎯 Wellbeing radar — latest</h3>
+      {% if latest %}
+        <div class="mp-radar-wrap">
+          <canvas id="mpRadar"
+                  role="img"
+                  aria-label="Wellbeing dimensions radar for latest assessment"></canvas>
+        </div>
+      {% else %}
+        <div class="mp-empty">Take a self-assessment to see your wellbeing dimensions visualized here.</div>
+      {% endif %}
+    </div>
+
+    <div class="mp-card">
+      <h3>{% if trend|length > 0 %}📈 Score trend — last {{ trend|length }} assessment{{ '' if trend|length == 1 else 's' }}{% else %}📈 Score trend{% endif %}</h3>
+      {% if trend %}
+        <div class="mp-trend-wrap">
+          <canvas id="mpTrend"
+                  role="img"
+                  aria-label="Line chart of overall assessment scores over time"></canvas>
+        </div>
+      {% else %}
+        <div class="mp-empty">Your score history will appear here after a few submissions.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- HoD FEEDBACK (if any) -->
+  {% if hod_feedback %}
+  <div class="mp-card accent-info" style="margin-bottom:14px;">
+    <h3>💬 HoD feedback on your latest submission</h3>
+    <div style="display:flex;gap:14px;align-items:flex-start;">
+      <div>
+        <span class="mp-pill {{ 'ok' if hod_feedback.decision in ('agree','approve') else ('warn-p' if hod_feedback.decision == 'concerned' else 'muted') }}">
+          {{ hod_feedback.decision or 'reviewed' }}
+        </span>
+      </div>
+      <div style="flex:1;font-size:13px;line-height:1.55;">
+        {{ hod_feedback.notes or 'No additional notes provided.' }}
+        <div style="font-size:11px;color:var(--w-text-mute);margin-top:6px;">
+          {% if hod_feedback.reviewed_at %}{{ hod_feedback.reviewed_at.strftime('%b %d, %Y') }}{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- BOTTOM ROW -->
+  <div class="mp-grid mp-grid-3">
+
+    <!-- Recent documents -->
+    <div class="mp-card">
+      <div class="mp-card-head-row">
+        <h3>📎 Recent documents</h3>
+        <a href="/my-history" style="font-size:11px;color:var(--w-text-dim);text-decoration:none;">All →</a>
+      </div>
+      {% if recent_docs %}
+        {% for d in recent_docs %}
+        <div class="mp-doc">
+          <div class="mp-doc-icon">
+            {% if d.mime_type and 'image' in d.mime_type %}🖼
+            {% elif d.mime_type and 'pdf' in d.mime_type %}📄
+            {% else %}📁{% endif %}
+          </div>
+          <div class="mp-doc-name" title="{{ d.file_name }}">
+            {{ d.file_name }}
+            {% if d.verified %}<span class="mp-pill ok" style="margin-left:4px;font-size:9px;">✓</span>{% endif %}
+          </div>
+          <div class="mp-doc-date">
+            {% if d.uploaded_at %}{{ d.uploaded_at.strftime('%b %d') }}{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="mp-empty">No documents uploaded yet.</div>
+      {% endif %}
+    </div>
+
+    <!-- Notifications -->
+    <div class="mp-card">
+      <div class="mp-card-head-row">
+        <h3>🔔 Notifications
+          {% if unread_count %}<span class="mp-pill warn-p" style="margin-left:4px;">{{ unread_count }}</span>{% endif %}
+        </h3>
+      </div>
+      {% if notifications %}
+        {% for n in notifications %}
+        <div class="mp-li" style="flex-direction:column;align-items:flex-start;">
+          <strong style="{% if not n.is_read %}color:#a5b4fc;{% endif %}">{{ n.title or 'Notification' }}</strong>
+          <div class="mp-li-sub">{{ n.message[:80] if n.message }}{% if n.message and n.message|length > 80 %}…{% endif %}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="mp-empty">No new notifications.</div>
+      {% endif %}
+    </div>
+
+    <!-- Quick links -->
+    <div class="mp-card">
+      <h3>🚀 Quick actions</h3>
+      <a href="/self-assessment" class="mp-action">
+        <div class="mp-action-icon">📝</div>
+        <div class="mp-action-text">
+          <div class="mp-action-title">New self-assessment</div>
+          <div class="mp-action-sub">~5 minutes</div>
+        </div>
+        <div class="mp-action-arrow">→</div>
+      </a>
+      <a href="/my-attendance" class="mp-action">
+        <div class="mp-action-icon">⏱</div>
+        <div class="mp-action-text">
+          <div class="mp-action-title">Check in / out</div>
+          <div class="mp-action-sub">Today's attendance</div>
+        </div>
+        <div class="mp-action-arrow">→</div>
+      </a>
+      <a href="/my-history" class="mp-action">
+        <div class="mp-action-icon">📜</div>
+        <div class="mp-action-text">
+          <div class="mp-action-title">My history</div>
+          <div class="mp-action-sub">{{ total_submissions }} submission{{ '' if total_submissions == 1 else 's' }}</div>
+        </div>
+        <div class="mp-action-arrow">→</div>
+      </a>
+    </div>
+  </div>
+
+  <!-- COLLAPSIBLE: Trainings + Recognitions -->
+  <div class="mp-grid mp-grid-split" style="margin-top:14px;">
+    <div class="mp-card">
+      <details class="mp-collapsible">
+        <summary><h3 style="margin:0;">📚 My trainings ({{ trainings|length }})</h3></summary>
+        {% if trainings %}
+          {% for t in trainings %}
+          <div class="mp-li">
+            <div>
+              <strong>{{ t.name }}</strong>
+              <div class="mp-li-sub">{% if t.due %}Due {{ t.due }}{% endif %}</div>
+            </div>
+            <span class="mp-pill {{ 'warn-p' if t.status == 'in_progress' else 'muted' }}">{{ t.status }}</span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="mp-empty">No trainings assigned.</div>
+        {% endif %}
+      </details>
+    </div>
+
+    <div class="mp-card">
+      <details class="mp-collapsible">
+        <summary><h3 style="margin:0;">🏆 Recognitions ({{ recognitions|length }})</h3></summary>
+        {% if recognitions %}
+          {% for r in recognitions %}
+          <div class="mp-li">
+            <div>
+              <strong>{{ r.icon }} {{ r.title }}</strong>
+              <div class="mp-li-sub">{{ r.description[:80] if r.description }}</div>
+            </div>
+            <div class="mp-doc-date">{% if r.awarded_at %}{{ r.awarded_at.strftime('%b %d') }}{% endif %}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="mp-empty">No recognitions yet — keep up the great work!</div>
+        {% endif %}
+      </details>
+    </div>
+  </div>
+
+</div>
+
+
+<script>
+(function() {
+  if (typeof Chart === 'undefined') return;
+
+  // Radar chart
+  {% if latest %}
+  const radarEl = document.getElementById('mpRadar');
+  if (radarEl) {
+    new Chart(radarEl, {
+      type: 'radar',
+      data: {
+        labels: ['Purpose','Clarity','Growth','Empowerment','Connection','Wellbeing','Respect'],
+        datasets: [{
+          data: (function() {
+            const v2 = [
+              {{ latest.purpose_score or 0 }},
+              {{ latest.clarity_score or 0 }},
+              {{ latest.growth_score or 0 }},
+              {{ latest.empowerment_score or 0 }},
+              {{ latest.connection_score or 0 }},
+              {{ latest.wellbeing_score or 0 }},
+              {{ latest.respect_feedback_score or 0 }},
+            ];
+            const hasV2 = v2.some(x => x > 0);
+            if (hasV2) return v2;
+            return [
+              {{ latest.js_score  or 0 }},
+              {{ latest.em_score  or 0 }},
+              {{ latest.cg_score  or 0 }},
+              {{ latest.mgr_score or 0 }},
+              {{ latest.mgr_score or 0 }},
+              {{ latest.wlb_score or 0 }},
+              {{ latest.cf_score  or 0 }},
+            ];
+          })(),
+          backgroundColor: 'rgba(99,102,241,.2)',
+          borderColor: '#6366f1',
+          borderWidth: 2,
+          pointBackgroundColor: '#6366f1',
+          pointRadius: 3,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          r: {
+            min: 0, max: 5,
+            ticks: { display: false, stepSize: 1 },
+            grid: { color: 'rgba(148,163,184,.15)' },
+            angleLines: { color: 'rgba(148,163,184,.15)' },
+            pointLabels: { color: '#94a3b8', font: { size: 10 } }
+          }
+        }
+      }
+    });
+  }
+  {% endif %}
+
+  // Trend line chart
+  {% if trend %}
+  const trendEl = document.getElementById('mpTrend');
+  if (trendEl) {
+    new Chart(trendEl, {
+      type: 'line',
+      data: {
+        labels: [
+          {% for t in trend %}
+          '{{ t.date.strftime('%b %d') if t.date else "" }}'{% if not loop.last %},{% endif %}
+          {% endfor %}
+        ],
+        datasets: [{
+          label: 'Overall score',
+          data: [
+            {% for t in trend %}{{ t.score }}{% if not loop.last %},{% endif %}{% endfor %}
+          ],
+          borderColor: '#22c55e',
+          backgroundColor: 'rgba(34,197,94,.1)',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.3,
+          pointBackgroundColor: '#22c55e',
+          pointRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            min: 0, max: 5,
+            ticks: { color: '#94a3b8', stepSize: 1 },
+            grid: { color: 'rgba(148,163,184,.1)' }
+          },
+          x: {
+            ticks: { color: '#94a3b8', font: { size: 10 } },
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  }
+  {% endif %}
+})();
+</script>
+
+{% endblock %}

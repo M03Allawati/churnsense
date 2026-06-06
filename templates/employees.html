@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}Employee · ChurnSense{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">👥 Employee Directory</h1>
+  <div class="page-actions">
+    {% if employees and (role in ['super_admin','institution_manager','hr_head','dept_head'] or (role == 'hr_officer' and session.get('hr_officer_type') in ['operations','generalist'])) %}<a href="{{ url_for('employee_new') }}" class="btn btn-primary">➕ Add Employee</a>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="docs-filter">
+    <input type="text" id="emp-search" placeholder="Search by name or code..." class="search-input">
+    <select id="emp-filter-cat">
+      <option value="">All Categories</option>
+      <option value="academic">Academic</option>
+      <option value="administrative">Administrative</option>
+      <option value="support">Support</option>
+    </select>
+  </div>
+
+  {% if employees %}
+  <div class="tw">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Name</th>
+          <th>Department</th>
+          <th>Category</th>
+          <th>Role</th>
+          <th>Supervisor</th>
+          {% if is_super_admin %}<th>Institution</th>{% endif %}
+          <th>Years</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="emp-tbody">
+        {% for e in employees %}
+        <tr class="emp-row" data-cat="{{ e.job_category }}" data-search="{{ (e.full_name + ' ' + e.employee_code)|lower }}">
+          <td><code>{{ e.employee_code }}</code></td>
+          <td><strong>{{ e.full_name }}</strong></td>
+          <td>{{ e.department }}</td>
+          <td>
+            <span class="cat-pill cat-{{ e.job_category }}">{{ e.job_category|title }}</span>
+          </td>
+          <td>{{ e.job_subtype or '—' }}</td>
+          <td>{{ e.supervisor_name or '—' }}</td>
+          {% if is_super_admin %}<td>{{ e.institution_name }}</td>{% endif %}
+          <td>{{ e.years_at_company }}</td>
+          <td>
+            <a href="{{ url_for('employee_view', emp_id=e.id) }}" class="btn btn-sm">View</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">👥</div>
+    <div class="empty-title">No staff yet</div>
+    <div class="empty-sub">Add your first staff member to start tracking churn risk.</div>
+    <a href="{{ url_for('employee_new') }}" class="btn btn-primary" style="margin-top:1rem;">➕ Add Your First Employee</a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+const searchInput = document.getElementById('emp-search');
+const catFilter   = document.getElementById('emp-filter-cat');
+const rows        = document.querySelectorAll('.emp-row');
+
+function applyFilter() {
+  const q = searchInput.value.toLowerCase();
+  const cat = catFilter.value;
+  rows.forEach(r => {
+    const matchSearch = !q || r.dataset.search.includes(q);
+    const matchCat = !cat || r.dataset.cat === cat;
+    r.style.display = (matchSearch && matchCat) ? '' : 'none';
+  });
+}
+if (searchInput) searchInput.addEventListener('input', applyFilter);
+if (catFilter)   catFilter.addEventListener('change', applyFilter);
+</script>
+
+<style>
+.cat-pill {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border-radius: 11px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.cat-academic       { background: rgba(124,58,237,0.15); color: #c4b5fd; }
+.cat-administrative { background: rgba(59,130,246,0.15); color: #93c5fd; }
+.cat-support        { background: rgba(245,158,11,0.15); color: #fcd34d; }
+.empty-state { text-align:center; padding: 3rem 1rem; }
+.empty-icon  { font-size: 3rem; opacity: 0.3; margin-bottom: 1rem; }
+.empty-title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 0.4rem; }
+.empty-sub   { font-size: 0.85rem; color: var(--mut); }
+.page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem; }
+</style>
+{% endblock %}

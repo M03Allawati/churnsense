@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('📊', 'Market Benchmarks', 'Compare against market rates', '#eab308') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="background:linear-gradient(135deg, #eab30815, transparent); border-left:4px solid #eab308; border-radius:8px; padding:1rem 1.5rem; margin-bottom:1rem;">
+  <strong style="color:#fbbf24;">📊 Market Benchmarking:</strong>
+  <p style="margin:.4rem 0 0 0; font-size:.85rem; opacity:.85;">Compare your compensation against market rates to attract and retain talent. Data based on Oman labor market reports.</p>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:.7rem;">
+  {% for role, your_avg, market_avg in [
+    ('Entry Level', 400, 450),
+    ('Mid Level', 800, 900),
+    ('Senior', 1500, 1700),
+    ('Manager', 2200, 2500),
+    ('Director', 3500, 4000),
+    ('Executive', 5000, 6000)
+  ] %}
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:10px; padding:1.2rem;">
+    <strong style="color:#fbbf24;">{{ role }}</strong>
+    <div style="margin-top:.7rem; font-size:.85rem;">
+      <div style="display:flex; justify-content:space-between; margin-bottom:.3rem;">
+        <span>Your Avg</span>
+        <strong>{{ your_avg }} OMR</strong>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-bottom:.3rem;">
+        <span style="opacity:.7;">Market Avg</span>
+        <span style="opacity:.7;">{{ market_avg }} OMR</span>
+      </div>
+      {% set diff = ((your_avg - market_avg) / market_avg * 100) %}
+      <div style="margin-top:.5rem; padding-top:.5rem; border-top:1px solid var(--bd);">
+        {% if diff >= 0 %}<span style="color:#22c55e; font-weight:600;">+{{ "%.0f"|format(diff) }}% above</span>
+        {% else %}<span style="color:#ef4444; font-weight:600;">{{ "%.0f"|format(diff) }}% below</span>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block head_extra %}
+<style>
+.analyst-header { background: linear-gradient(135deg, #8b5cf615, transparent); border: 1px solid #8b5cf640; border-radius: 14px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; }
+.analyst-header h2 { margin: 0 0 .3rem 0; font-size: 1.3rem; color: #8b5cf6; }
+.analyst-header p { margin: 0; opacity: .8; font-size: .85rem; }
+.an-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+.an-kpi { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1rem 1.2rem; }
+.an-kpi-label { font-size: .7rem; opacity: .6; letter-spacing: 1px; text-transform: uppercase; margin-bottom: .3rem; }
+.an-kpi-value { font-size: 1.8rem; font-weight: 700; color: #8b5cf6; }
+.an-kpi-sub { font-size: .75rem; opacity: .65; margin-top: .2rem; }
+.an-card { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1.2rem; margin-bottom: 1rem; }
+.an-card h3 { margin: 0 0 .8rem 0; font-size: 1rem; color: #c4b5fd; }
+.an-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 900px) { .an-grid-2 { grid-template-columns: 1fr; } }
+.chart-container { position: relative; height: 280px; }
+.chart-container-lg { position: relative; height: 360px; }
+.feature-row { display: flex; align-items: center; padding: .6rem .8rem; border-bottom: 1px solid var(--bd); }
+.feature-row:last-child { border-bottom: none; }
+.feature-name { font-weight: 600; min-width: 200px; }
+.feature-bar { flex: 1; height: 18px; background: #8b5cf620; border-radius: 9px; overflow: hidden; margin: 0 1rem; }
+.feature-bar-fill { height: 100%; background: linear-gradient(90deg, #8b5cf6, #c4b5fd); border-radius: 9px; }
+.feature-pct { min-width: 60px; text-align: right; font-weight: 600; color: #8b5cf6; }
+.feature-cat { font-size: .7rem; opacity: .6; min-width: 110px; text-transform: uppercase; letter-spacing: .5px; }
+.export-card { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1.2rem; display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; transition: all .15s; }
+.export-card:hover { border-color: #8b5cf6; transform: translateX(4px); }
+.export-icon { font-size: 2rem; }
+.export-info { flex: 1; }
+.export-title { font-weight: 600; margin-bottom: .2rem; }
+.export-meta { font-size: .75rem; opacity: .65; }
+.export-btn { background: #8b5cf6; color: white; border: none; padding: .5rem 1.2rem; border-radius: 8px; cursor: pointer; font-weight: 600; text-decoration: none; }
+.export-btn:hover { background: #7c3aed; }
+.report-template { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1.2rem; cursor: pointer; transition: all .15s; }
+.report-template:hover { border-color: #8b5cf6; transform: translateY(-2px); }
+.report-template h4 { margin: 0 0 .5rem 0; color: #c4b5fd; }
+.report-template p { margin: 0 0 .5rem 0; font-size: .8rem; opacity: .75; }
+.report-template .meta { font-size: .7rem; opacity: .5; }
+.cm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; max-width: 400px; margin: 0 auto; }
+.cm-cell { background: var(--s2); border: 2px solid var(--bd); padding: 1.5rem 1rem; border-radius: 10px; text-align: center; }
+.cm-cell.tp { background: #22c55e15; border-color: #22c55e60; }
+.cm-cell.tn { background: #22c55e15; border-color: #22c55e60; }
+.cm-cell.fp { background: #ef444415; border-color: #ef444460; }
+.cm-cell.fn { background: #ef444415; border-color: #ef444460; }
+.cm-label { font-size: .7rem; opacity: .7; text-transform: uppercase; margin-bottom: .3rem; }
+.cm-value { font-size: 1.8rem; font-weight: 700; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="page-title">📁 Data Exports</h1></div>
+
+<div class="analyst-header">
+  <h2>One-Click CSV Downloads</h2>
+  <p>Export full datasets for external analysis, BI tools, or archival</p>
+</div>
+
+<div class="export-card">
+  <div class="export-icon">📊</div>
+  <div class="export-info">
+    <div class="export-title">Predictions Dataset</div>
+    <div class="export-meta">{{ exports_info.predictions.c or 0 }} records • Last: {{ exports_info.predictions.last.strftime('%Y-%m-%d %H:%M') if exports_info.predictions.last else 'Never' }}</div>
+    <div style="font-size:.75rem;opacity:.6;margin-top:.2rem;">Includes: employee, churn probability, risk level, prediction date</div>
+  </div>
+  <a href="{{ url_for('an_export_csv', dataset='predictions') }}" class="export-btn">⬇ Download CSV</a>
+</div>
+
+<div class="export-card">
+  <div class="export-icon">👥</div>
+  <div class="export-info">
+    <div class="export-title">Employee Dataset</div>
+    <div class="export-meta">{{ exports_info.employees.c or 0 }} records • Last: {{ exports_info.employees.last.strftime('%Y-%m-%d %H:%M') if exports_info.employees.last else 'Never' }}</div>
+    <div style="font-size:.75rem;opacity:.6;margin-top:.2rem;">Includes: code, name, email, department, role, tenure, salary, assessment scores</div>
+  </div>
+  <a href="{{ url_for('an_export_csv', dataset='employees') }}" class="export-btn">⬇ Download CSV</a>
+</div>
+
+<div class="export-card">
+  <div class="export-icon">💬</div>
+  <div class="export-info">
+    <div class="export-title">Self-Assessments Dataset</div>
+    <div class="export-meta">{{ exports_info.assessments.c or 0 }} records • Last: {{ exports_info.assessments.last.strftime('%Y-%m-%d %H:%M') if exports_info.assessments.last else 'Never' }}</div>
+    <div style="font-size:.75rem;opacity:.6;margin-top:.2rem;">Includes: employee, scores, risk level, assessment date</div>
+  </div>
+  <a href="{{ url_for('an_export_csv', dataset='assessments') }}" class="export-btn">⬇ Download CSV</a>
+</div>
+
+<div class="export-card">
+  <div class="export-icon">🎯</div>
+  <div class="export-info">
+    <div class="export-title">Interventions Dataset</div>
+    <div class="export-meta">{{ exports_info.interventions.c or 0 }} records • Last: {{ exports_info.interventions.last.strftime('%Y-%m-%d %H:%M') if exports_info.interventions.last else 'Never' }}</div>
+    <div style="font-size:.75rem;opacity:.6;margin-top:.2rem;">Includes: intervention type, status, description, dates</div>
+  </div>
+  <a href="{{ url_for('an_export_csv', dataset='interventions') }}" class="export-btn">⬇ Download CSV</a>
+</div>
+
+<div class="export-card">
+  <div class="export-icon">🏛️</div>
+  <div class="export-info">
+    <div class="export-title">Departments Dataset</div>
+    <div class="export-meta">{{ exports_info.departments.c or 0 }} records • Organizational structure</div>
+    <div style="font-size:.75rem;opacity:.6;margin-top:.2rem;">Includes: department name, code, category, manager info</div>
+  </div>
+  <a href="{{ url_for('an_export_csv', dataset='departments') }}" class="export-btn">⬇ Download CSV</a>
+</div>
+
+<div class="an-card" style="margin-top:1.5rem; background:#8b5cf610; border-color:#8b5cf640;">
+  <h3>🛡️ Data Privacy Note</h3>
+  <p style="font-size:.85rem; opacity:.8;">Exported data may contain sensitive employee information. Handle in accordance with your institution's data protection policies. PII (Personally Identifiable Information) is included by default. For anonymized exports, use the custom report builder.</p>
+</div>
+{% endblock %}

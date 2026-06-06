@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">🚨 Security Incidents</h1>
+</div>
+
+<div style="background:linear-gradient(135deg, #ef444415, transparent); border:1px solid #ef444440; border-radius:14px; padding:1.2rem; margin-bottom:1.2rem;">
+  <h3 style="margin:0 0 .3rem 0; color:#ef4444;">Security Event Log</h3>
+  <p style="margin:0; opacity:.85; font-size:.85rem;">
+    Automatic detection of: privilege escalation, cross-institution access, rapid submissions, identical patterns, frozen record tampering.
+  </p>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  <div class="card" style="border-left:4px solid #dc2626;">
+    <div style="font-size:.7rem; opacity:.6;">CRITICAL</div>
+    <div style="font-size:1.8rem; font-weight:700; color:#dc2626;">{{ stats.critical }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #ef4444;">
+    <div style="font-size:.7rem; opacity:.6;">HIGH</div>
+    <div style="font-size:1.8rem; font-weight:700; color:#ef4444;">{{ stats.high }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #f59e0b;">
+    <div style="font-size:.7rem; opacity:.6;">OPEN</div>
+    <div style="font-size:1.8rem; font-weight:700; color:#f59e0b;">{{ stats.open }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #3b82f6;">
+    <div style="font-size:.7rem; opacity:.6;">TOTAL</div>
+    <div style="font-size:1.8rem; font-weight:700;">{{ stats.total }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3 style="margin:0 0 .8rem 0; font-size:.95rem;">📋 Recent Incidents (last 100)</h3>
+  {% if incidents %}
+    {% for i in incidents %}
+    <div style="padding:.6rem; margin:.3rem 0; background:var(--s); border-radius:6px; border-left:3px solid 
+         {% if i.severity == 'critical' %}#dc2626
+         {% elif i.severity == 'high' %}#ef4444
+         {% elif i.severity == 'medium' %}#f59e0b
+         {% else %}#94a3b8{% endif %};">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:.4rem; align-items:flex-start;">
+        <div style="flex:1;">
+          <div>
+            <strong style="font-size:.85rem;">{{ i.incident_type|replace('_',' ')|title }}</strong>
+            <span style="padding:.1rem .4rem; border-radius:99px; font-size:.65rem; font-weight:600; margin-left:.3rem;
+                  background:{% if i.severity == 'critical' %}#dc262620; color:#dc2626
+                  {% elif i.severity == 'high' %}#ef444420; color:#ef4444
+                  {% else %}#f59e0b20; color:#f59e0b{% endif %};">{{ i.severity|upper }}</span>
+            <span style="padding:.1rem .4rem; border-radius:99px; font-size:.65rem; margin-left:.2rem;
+                  background:{% if i.status == 'open' %}#ef444420; color:#ef4444{% else %}#22c55e20; color:#22c55e{% endif %};">
+              {{ i.status|upper }}
+            </span>
+          </div>
+          <div style="font-size:.78rem; opacity:.8; margin-top:.2rem;">{{ i.description }}</div>
+          {% if i.actor_name %}
+          <div style="font-size:.7rem; opacity:.6; margin-top:.2rem;">
+            By: <strong>{{ i.actor_name }}</strong> ({{ i.actor_role }}) • IP: {{ i.ip_address or 'unknown' }}
+          </div>
+          {% endif %}
+        </div>
+        <div style="font-size:.7rem; opacity:.65; text-align:right;">
+          {{ i.created_at.strftime('%b %d, %Y %H:%M') }}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <p style="text-align:center; opacity:.6; padding:2rem;">No incidents recorded ✓</p>
+  {% endif %}
+</div>
+{% endblock %}

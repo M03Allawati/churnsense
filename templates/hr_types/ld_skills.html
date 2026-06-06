@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('🎓', 'Skills Tracker', 'Completed trainings & skills', '#06b6d4') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  {{ kpi_card('Skills Acquired', stats.completed, 'Completed trainings', '#06b6d4', '🎓') }}
+  {{ kpi_card('Categories', stats.categories, 'Skill areas', '#3b82f6', '📚') }}
+</div>
+
+<div style="display:grid; grid-template-columns:2fr 1fr; gap:1rem;">
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#06b6d4;">🎓 Recent Completions</h3>
+    {% if completed %}
+      {% for c in completed %}
+      <div style="padding:.6rem 0; border-bottom:1px solid var(--bd);">
+        <div style="display:flex; justify-content:space-between;">
+          <strong style="font-size:.9rem;">{{ c.employee_name or 'Employee' }}</strong>
+          <span style="font-size:.7rem; opacity:.6;">{{ c.completed_at.strftime('%b %d') if c.completed_at else '' }}</span>
+        </div>
+        <div style="font-size:.82rem; opacity:.85; margin-top:.2rem;">📚 {{ c.course_name }}</div>
+        <div style="font-size:.72rem; opacity:.6;">{{ c.course_category.replace('_',' ').title() if c.course_category else '' }} • {{ c.department or '' }}</div>
+      </div>
+      {% endfor %}
+    {% else %}{{ empty_state('🎓', 'No completed trainings yet', 'Skills will be tracked as employees complete courses.') }}{% endif %}
+  </div>
+  
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#06b6d4;">📊 By Category</h3>
+    {% if by_category %}
+      {% for cat, count in by_category.items() %}
+      <div style="padding:.6rem 0; border-bottom:1px solid var(--bd); display:flex; justify-content:space-between;">
+        <strong style="font-size:.85rem;">{{ cat.replace('_',' ').title() }}</strong>
+        <span style="color:#06b6d4; font-weight:700;">{{ count }}</span>
+      </div>
+      {% endfor %}
+    {% else %}<p style="opacity:.6; text-align:center; padding:1rem;">No data</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

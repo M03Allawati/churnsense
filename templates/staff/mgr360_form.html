@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% macro db_hint(db_value, label='Current DB value') %}
+  {% if db_value is not none and db_value|string|length > 0 %}
+    <div style="font-size:.65rem; opacity:.55; margin-top:.15rem;">📊 {{ label }}: <strong>{{ db_value }}</strong></div>
+  {% endif %}
+{% endmacro %}
+
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">📝 Manager 360° Input — {{ emp.full_name }}</h1>
+</div>
+
+<div style="background:linear-gradient(135deg, #8b5cf615, transparent); border:1px solid #8b5cf640; border-radius:14px; padding:1.2rem 1.5rem; margin-bottom:1rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.8rem;">
+    <div>
+      <h3 style="margin:0 0 .3rem 0; color:#8b5cf6;">{{ emp.full_name }}</h3>
+      <div style="font-size:.82rem; opacity:.8;">
+        {{ emp.role.replace('_',' ').title() if emp.role else '' }} • {{ emp.department or '—' }} • {{ emp.employee_code or '—' }}
+      </div>
+      <div style="font-size:.75rem; opacity:.65; margin-top:.2rem;">
+        {{ emp.years_at_company or 0 }} years tenure • {{ emp.email }}
+      </div>
+    </div>
+    {% if last %}
+    <div style="text-align:right; font-size:.78rem; opacity:.7;">
+      Last 360: <strong>{{ last.created_at.strftime('%b %d, %Y') }}</strong>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<form id="mgr360Form" onsubmit="event.preventDefault(); submitForm();">
+  <input type="hidden" name="employee_id" value="{{ emp.id }}">
+<div style="background:#06b6d415; border:1px solid #06b6d440; border-radius:8px; padding:.7rem 1rem; margin-bottom:1rem; font-size:.78rem;">
+  💡 <strong>Note:</strong> Fields below show "📊 Current DB value" beneath them. Your input <strong>overrides</strong> HR-recorded values. All changes are logged for audit.
+</div>
+
+  
+
+  <!-- SECTION A: Performance Metrics -->
+  <div class="card" style="border-left:3px solid #22c55e; margin-bottom:.8rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#22c55e; font-size:.95rem;">📊 A. Performance Metrics</h3>
+    
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:.7rem;">
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Quality of Work *</label>
+        <select name="quality_of_work" required style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+          <option value="5" {% if last and last.quality_of_work==5 %}selected{% endif %}>⭐⭐⭐⭐⭐ Excellent</option>
+          <option value="4" {% if last and last.quality_of_work==4 %}selected{% endif %}>⭐⭐⭐⭐ Very Good</option>
+          <option value="3" {% if not last or last.quality_of_work==3 %}selected{% endif %}>⭐⭐⭐ Meets Expectations</option>
+          <option value="2" {% if last and last.quality_of_work==2 %}selected{% endif %}>⭐⭐ Below Expectations</option>
+          <option value="1" {% if last and last.quality_of_work==1 %}selected{% endif %}>⭐ Poor</option>
+        </select>
+      </div>
+      
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Goal Achievement % *</label>
+        <input type="number" name="goal_achievement_pct" min="0" max="100" value="{{ last.goal_achievement_pct if last else 70 }}" required style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+      </div>
+      
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Skills Proficiency *</label>
+        <select name="skills_proficiency" required style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+          {% for i in range(5,0,-1) %}
+          <option value="{{ i }}" {% if (last and last.skills_proficiency==i) or (not last and i==3) %}selected{% endif %}>{{ i }}/5</option>
+          {% endfor %}
+        </select>
+      </div>
+      
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Initiative Shown *</label>
+        <select name="initiative_shown" required style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+          {% for i in range(5,0,-1) %}
+          <option value="{{ i }}" {% if (last and last.initiative_shown==i) or (not last and i==3) %}selected{% endif %}>{{ i }}/5</option>
+          {% endfor %}
+        </select>
+      </div>
+      
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Reliability *</label>
+        <select name="reliability_score" required style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+          {% for i in range(5,0,-1) %}
+          <option value="{{ i }}" {% if (last and last.reliability_score==i) or (not last and i==3) %}selected{% endif %}>{{ i }}/5</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION B: Behavioral Indicators -->
+  <div class="card" style="border-left:3px solid #f59e0b; margin-bottom:.8rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#f59e0b; font-size:.95rem;">⚡ B. Behavioral Indicators (Last 30 Days)</h3>
+    
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:.7rem;">
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Absences (days)</label>
+        <input type="number" name="absences_last_30d" min="0" max="30" value="{{ last.absences_last_30d if last else 0 }}" style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+      </div>
+      
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Late Arrivals</label>
+        <input type="number" name="late_arrivals_last_30d" min="0" max="30" value="{{ last.late_arrivals_last_30d if last else 0 }}" style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+      </div>
+      
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Sick Leave Pattern</label>
+        <select name="sick_leave_frequency" style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+          <option value="low" {% if last and last.sick_leave_frequency=='low' %}selected{% endif %}>Low (rare)</option>
+          <option value="normal" {% if not last or last.sick_leave_frequency=='normal' %}selected{% endif %}>Normal</option>
+          <option value="high" {% if last and last.sick_leave_frequency=='high' %}selected{% endif %}>High (frequent)</option>
+        </select>
+      </div>
+      
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Conflict Incidents</label>
+        <input type="number" name="conflict_incidents" min="0" max="20" value="{{ last.conflict_incidents if last else 0 }}" style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+      </div>
+    </div>
+    
+    <div style="margin-top:.7rem;">
+      <label style="display:flex; align-items:center; gap:.4rem; cursor:pointer; font-size:.85rem;">
+        <input type="checkbox" name="visible_disengagement" value="1" {% if last and last.visible_disengagement %}checked{% endif %}>
+        <strong style="color:#f59e0b;">⚠ Visible disengagement signs observed</strong>
+        <span style="font-size:.7rem; opacity:.6;">(reduced participation, withdrawn, etc.)</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- SECTION C: Compensation Context -->
+  <div class="card" style="border-left:3px solid #eab308; margin-bottom:.8rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#eab308; font-size:.95rem;">💰 C. Compensation Context</h3>
+    <p style="margin:0 0 .7rem 0; font-size:.72rem; opacity:.6; font-style:italic;">🔐 Sensitive data — bonus amounts visible only to HR roles</p>
+    
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:.7rem;">
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Months Since Last Raise</label>
+        <input type="number" name="months_since_last_raise_obs" min="0" max="240" value="{{ last.months_since_last_raise_obs if last else '' }}" placeholder="e.g., 18" style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+        {{ db_hint(db_values.months_since_last_raise_db, "Months Since Last Raise") }}
+      </div>
+      
+      {% if session.get('role') in ('hr_officer','hr_head','institution_manager','super_admin') %}
+        <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Last Bonus (OMR)</label>
+        <input type="number" name="last_bonus_amount" min="0" step="0.01" value="{{ last.last_bonus_amount if last else 0 }}" style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+      </div>
+        {% else %}
+        <div>
+          <label style="display:block; font-size:.78rem; opacity:.5; margin-bottom:.25rem;">Last Bonus (HR-only)</label>
+          <div style="padding:.5rem; background:var(--s); border:1px dashed var(--bd); color:var(--text); border-radius:6px; font-size:.78rem; opacity:.6; text-align:center;">🔒 Hidden — HR managed</div>
+        </div>
+        {% endif %}
+      
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Recognitions (last 6m)</label>
+        <input type="number" name="recognition_count_6m_obs" min="0" max="50" value="{{ last.recognition_count_6m_obs if last else 0 }}" style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+        {{ db_hint(db_values.recognition_count_db, "Recognitions (6m)") }}
+      </div>
+      
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Salary vs Market</label>
+        <select name="salary_vs_market" style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+          <option value="unknown" {% if not last or last.salary_vs_market=='unknown' %}selected{% endif %}>Unknown</option>
+          <option value="below" {% if last and last.salary_vs_market=='below' %}selected{% endif %}>Below market ⚠</option>
+          <option value="at" {% if last and last.salary_vs_market=='at' %}selected{% endif %}>At market ✓</option>
+          <option value="above" {% if last and last.salary_vs_market=='above' %}selected{% endif %}>Above market ⭐</option>
+        </select>
+        {{ db_hint(db_values.salary_market_db, "DB salary position") }}
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION D: Career Indicators -->
+  <div class="card" style="border-left:3px solid #06b6d4; margin-bottom:.8rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#06b6d4; font-size:.95rem;">🚀 D. Career Indicators</h3>
+    <p style="margin:0 0 .7rem 0; font-size:.75rem; opacity:.65; font-style:italic;">
+      💡 Workday 2025: Stalled career growth is the #1 reason top performers quit.
+    </p>
+    
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:.7rem;">
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Months Since Last Promotion</label>
+        <input type="number" name="months_since_last_promotion_obs" min="0" max="240" value="{{ last.months_since_last_promotion_obs if last else '' }}" placeholder="e.g., 24" style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+        {{ db_hint(db_values.months_since_last_promotion_db, "Months Since Last Promotion") }}
+      </div>
+      
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Training Hours (last year)</label>
+        <input type="number" name="training_hours_completed_obs" min="0" max="500" step="0.5" value="{{ last.training_hours_completed_obs if last else 0 }}" style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+        {{ db_hint(db_values.training_hours_db, "Training Hours") }}
+      </div>
+      
+      <div>
+        <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Internal Mobility Offered</label>
+        <input type="number" name="internal_mobility_offered" min="0" max="20" value="{{ last.internal_mobility_offered if last else 0 }}" placeholder="opportunities last year" style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem;">
+      </div>
+    </div>
+    
+    <div style="margin-top:.7rem;">
+      <label style="display:flex; align-items:center; gap:.4rem; cursor:pointer; font-size:.85rem; margin-bottom:.4rem;">
+        <input type="checkbox" name="skills_gap_identified" id="skillsGapCheck" value="1" {% if last and last.skills_gap_identified %}checked{% endif %} onchange="document.getElementById('skillsGapDiv').style.display = this.checked ? 'block' : 'none'">
+        <strong style="color:#06b6d4;">🎯 Skills gap identified</strong>
+      </label>
+      <div id="skillsGapDiv" style="display:{% if last and last.skills_gap_identified %}block{% else %}none{% endif %};">
+        <textarea name="skills_gap_notes" rows="2" placeholder="What skills need development?" style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.82rem; box-sizing:border-box; font-family:inherit;">{{ last.skills_gap_notes if last else '' }}</textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION E: Manager Recommendation -->
+  <div class="card" style="border-left:3px solid #8b5cf6; margin-bottom:1rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#8b5cf6; font-size:.95rem;">🎯 E. Manager Recommendation</h3>
+    
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:.5rem; margin-bottom:.8rem;">
+      {% set recs = [
+        ('retain_priority', '⭐ Retain - Priority', '#22c55e', 'Top performer, invest heavily'),
+        ('retain_standard', '✓ Retain - Standard', '#3b82f6', 'Solid performer, standard care'),
+        ('monitor', '👀 Monitor', '#f59e0b', 'Watch closely, identify issues'),
+        ('high_risk', '⚠ High Risk', '#ef4444', 'Immediate intervention needed'),
+        ('let_go', '🚪 Let Go', '#94a3b8', 'Performance management track')
+      ] %}
+      {% for val, label, color, desc in recs %}
+      <label style="cursor:pointer; padding:.7rem; background:var(--s); border:2px solid {% if (last and last.manager_recommendation==val) or (not last and val=='retain_standard') %}{{ color }}{% else %}var(--bd){% endif %}; border-radius:8px; display:block;">
+        <input type="radio" name="manager_recommendation" value="{{ val }}" {% if (last and last.manager_recommendation==val) or (not last and val=='retain_standard') %}checked{% endif %} style="margin-right:.4rem;">
+        <strong style="font-size:.82rem; color:{{ color }};">{{ label }}</strong>
+        <div style="font-size:.7rem; opacity:.65; margin-top:.2rem;">{{ desc }}</div>
+      </label>
+      {% endfor %}
+    </div>
+    
+    <div>
+      <label style="display:block; font-size:.78rem; opacity:.8; margin-bottom:.25rem;">Confidential Notes (HR-only)</label>
+      <textarea name="confidential_notes" rows="3" placeholder="Manager observations, retention concerns, action items..." style="width:100%; padding:.55rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-size:.85rem; box-sizing:border-box; font-family:inherit;">{{ last.confidential_notes if last else '' }}</textarea>
+    </div>
+  </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; padding:.5rem 0;">
+    <a href="{{ url_for('mgr360_hub') }}" style="padding:.55rem 1.1rem; background:var(--s); border:1px solid var(--bd); color:var(--text); text-decoration:none; border-radius:8px; font-size:.85rem;">← Back to Team</a>
+    <button type="submit" style="padding:.7rem 2rem; background:#8b5cf6; color:white; border:none; border-radius:8px; font-size:.9rem; font-weight:600; cursor:pointer;">
+      💾 Submit 360° Input
+    </button>
+  </div>
+</form>
+
+<script>
+async function submitForm() {
+  const fd = new FormData(document.getElementById('mgr360Form'));
+  // Convert checkbox values
+  fd.set('visible_disengagement', document.querySelector('[name=visible_disengagement]').checked ? '1' : '0');
+  fd.set('skills_gap_identified', document.getElementById('skillsGapCheck').checked ? '1' : '0');
+  
+  try {
+    const res = await fetch('/api/manager-360/submit', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+      alert('✓ 360° Input submitted for ' + '{{ emp.full_name }}');
+      location.href = '/manager-360';
+    } else {
+      alert(data.message || 'Error');
+    }
+  } catch (e) {
+    alert('Network error: ' + e.message);
+  }
+}
+</script>
+{% endblock %}

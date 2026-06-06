@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">🤖 Pending Predictions</h1>
+</div>
+
+<div style="background:linear-gradient(135deg, #06b6d415, transparent); border:1px solid #06b6d440; border-radius:14px; padding:1.5rem; margin-bottom:1.2rem;">
+  <h3 style="margin:0 0 .4rem 0; color:#06b6d4;">ML Prediction Queue</h3>
+  <p style="margin:0; opacity:.85; font-size:.9rem;">Assessments reviewed by department heads, ready for Random Forest + Neural Net ensemble prediction (97% accuracy).</p>
+</div>
+
+{% if pending %}
+<div style="display:grid; gap:.8rem;">
+{% for p in pending %}
+<div class="card" style="border-left:4px solid {% if p.flag_for_hr %}#dc2626{% else %}#06b6d4{% endif %};">
+  <div style="display:flex; justify-content:space-between; align-items:start; gap:1rem;">
+    <div style="flex:1;">
+      <div style="display:flex; align-items:center; gap:.5rem; margin-bottom:.25rem;">
+        <strong style="font-size:.95rem;">{{ p.employee_name }}</strong>
+        {% if p.flag_for_hr %}<span style="background:#dc262620; color:#dc2626; padding:.1rem .4rem; border-radius:99px; font-size:.65rem; font-weight:700;">🚩 FLAGGED</span>{% endif %}
+        <span style="padding:.1rem .4rem; border-radius:99px; font-size:.65rem; font-weight:700;
+          background:{% if p.risk_level=='critical' %}#dc262620; color:#dc2626
+          {% elif p.risk_level=='high' %}#ef444420; color:#ef4444
+          {% elif p.risk_level=='medium' %}#f59e0b20; color:#f59e0b
+          {% else %}#22c55e20; color:#22c55e{% endif %};">
+          {{ p.risk_level|upper }}
+        </span>
+      </div>
+      <div style="font-size:.75rem; opacity:.7; margin-bottom:.4rem;">{{ p.email }} • {{ p.department }} • {{ p.years or 0 }}y • {{ p.salary }} OMR</div>
+      
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:.4rem; margin-bottom:.4rem;">
+        <div style="background:var(--s); padding:.4rem; border-radius:5px; font-size:.75rem;">
+          <div style="opacity:.6;">Self Score</div>
+          <strong style="color:{% if (p.overall_score or 0) >= 4 %}#22c55e{% elif (p.overall_score or 0) >= 3 %}#f59e0b{% else %}#ef4444{% endif %};">{{ "%.1f"|format(p.overall_score or 0) }}/5</strong>
+        </div>
+        <div style="background:var(--s); padding:.4rem; border-radius:5px; font-size:.75rem;">
+          <div style="opacity:.6;">Mgr Rating</div>
+          <strong>{{ p.performance_rating or '—' }}/5</strong>
+        </div>
+        <div style="background:var(--s); padding:.4rem; border-radius:5px; font-size:.75rem;">
+          <div style="opacity:.6;">Submitted</div>
+          <strong>{{ p.created_at.strftime('%b %d') if p.created_at else '—' }}</strong>
+        </div>
+      </div>
+      
+      {% if p.manager_notes %}
+      <div style="background:var(--s); padding:.5rem; border-radius:5px; font-size:.72rem; border-left:2px solid #8b5cf6;">
+        <strong>Manager Notes:</strong> {{ p.manager_notes[:150] }}{% if p.manager_notes|length > 150 %}...{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    
+    <div style="display:flex; flex-direction:column; gap:.3rem;">
+      <button onclick="markPredicted({{ p.id }})" style="padding:.4rem .8rem; background:#06b6d4; color:white; border:none; border-radius:5px; font-size:.78rem; cursor:pointer; font-weight:600; white-space:nowrap;">
+        🤖 Run Prediction
+      </button>
+    </div>
+  </div>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align:center; padding:3rem 2rem;">
+  <div style="font-size:2.5rem; opacity:.5;">✨</div>
+  <h3 style="margin:.5rem 0;">All caught up!</h3>
+  <p style="opacity:.6; font-size:.85rem;">No assessments waiting for prediction.</p>
+</div>
+{% endif %}
+
+<script>
+async function markPredicted(assessmentId) {
+  if (!confirm('Mark as predicted? (Use after ML model runs)')) return;
+  const fd = new FormData();
+  fd.append('assessment_id', assessmentId);
+  try {
+    const res = await fetch('/api/workflow/predict', { method: 'POST', body: fd });
+    const data = await res.json();
+    alert(data.message);
+    if (data.success) location.reload();
+  } catch (e) {
+    alert('Error: ' + e.message);
+  }
+}
+</script>
+{% endblock %}

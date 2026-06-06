@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+{% block title %}Attendance — ChurnSense{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+
+{% block extra_styles %}
+
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444;
+}
+.ops-wrap{ max-width:1380px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+.ops-hero{
+  background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,197,94,.06));
+  border:1px solid rgba(99,102,241,.25); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+  display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;
+}
+.ops-hero h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 6px !important; color:var(--w-text); display:flex; align-items:center; gap:10px; }
+.ops-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:20px 0 12px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+.kpi-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:18px; }
+@media (max-width:900px){ .kpi-grid{ grid-template-columns:repeat(2, 1fr); } }
+.kpi-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:18px 20px; position:relative; overflow:hidden;
+}
+.kpi-card::before{ content:""; position:absolute; left:0; top:0; width:3px; height:100%; background:var(--w-accent); }
+.kpi-card.success::before{ background:var(--w-success); }
+.kpi-card.warn::before{ background:var(--w-warn); }
+.kpi-card.danger::before{ background:var(--w-danger); }
+.kpi-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:8px; }
+.kpi-value{ font-size:28px; font-weight:700; color:var(--w-accent-2); line-height:1; }
+.kpi-card.success .kpi-value{ color:#4ade80; }
+.kpi-card.warn .kpi-value{ color:#facc15; }
+.kpi-card.danger .kpi-value{ color:#fca5a5; }
+.kpi-sub{ font-size:11px; color:var(--w-text-mute); margin-top:6px; }
+.card{ background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px; padding:18px 22px; margin-bottom:14px; }
+.tbl{ width:100%; border-collapse:collapse; }
+.tbl thead th{ text-align:left; padding:11px 14px; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; font-weight:600; background:var(--w-panel-2); border-bottom:1px solid var(--w-border); }
+.tbl tbody td{ padding:12px 14px; font-size:13px; color:var(--w-text); border-bottom:1px solid rgba(148,163,184,.08); vertical-align:middle; }
+.tbl tbody tr:hover td{ background:rgba(99,102,241,.04); }
+.tbl tbody tr:last-child td{ border-bottom:none; }
+.staff-cell{ display:flex; align-items:center; gap:10px; }
+.staff-avatar{ width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#6366f1,#4f46e5); color:white; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; flex-shrink:0; }
+.staff-name{ font-weight:600; color:var(--w-text); }
+.staff-email{ font-size:11px; color:var(--w-text-mute); }
+.dim{ color:var(--w-text-dim); }
+.mute{ color:var(--w-text-mute); font-size:11px; }
+.empty-state{ text-align:center; padding:50px 20px; color:var(--w-text-dim); }
+.empty-icon{ font-size:42px; margin-bottom:12px; opacity:.5; }
+.btn-primary{ padding:10px 18px; background:linear-gradient(135deg, var(--w-accent), #4f46e5); color:white; border:none; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; text-transform:uppercase; letter-spacing:.04em; transition:all .15s; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+.btn-primary:hover{ transform:translateY(-1px); box-shadow:0 4px 12px rgba(99,102,241,.4); color:white; }
+.btn-secondary{ padding:10px 16px; background:var(--w-panel-2); color:var(--w-text); border:1px solid var(--w-border); border-radius:8px; font-size:12px; font-weight:600; text-decoration:none; cursor:pointer; }
+.btn-secondary:hover{ border-color:var(--w-border-hi); }
+
+.date-nav{ background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px; padding:16px 22px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+.date-nav-btn{ width:36px; height:36px; border-radius:8px; background:var(--w-panel-2); border:1px solid var(--w-border); color:var(--w-text); display:flex; align-items:center; justify-content:center; font-size:16px; text-decoration:none; cursor:pointer; }
+.date-nav-btn:hover{ border-color:var(--w-accent); }
+.date-display{ font-size:16px; font-weight:600; color:var(--w-text); display:flex; align-items:center; gap:10px; }
+.today-tag{ font-size:10px; padding:3px 9px; background:rgba(99,102,241,.15); color:var(--w-accent-2); border-radius:10px; font-weight:700; text-transform:uppercase; }
+.date-form{ display:flex; gap:10px; align-items:center; }
+.date-form input, .date-form select{ padding:8px 12px; background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:8px; color:var(--w-text); font-size:12px; font-family:inherit; }
+.quick-actions{ background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px; padding:16px 22px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+.quick-actions-label{ font-size:13px; font-weight:600; color:var(--w-text); display:flex; align-items:center; gap:8px; }
+.quick-actions-meta{ font-size:11px; color:var(--w-text-dim); }
+.quick-actions-buttons{ display:flex; gap:8px; flex-wrap:wrap; }
+.qa-btn{ padding:8px 14px; font-size:12px; font-weight:600; border-radius:8px; text-decoration:none; cursor:pointer; border:1px solid; }
+.qa-btn.success{ background:rgba(34,197,94,.10); border-color:rgba(34,197,94,.4); color:#4ade80; }
+.qa-btn.danger{ background:rgba(239,68,68,.10); border-color:rgba(239,68,68,.4); color:#fca5a5; }
+.qa-btn.accent{ background:rgba(99,102,241,.10); border-color:rgba(99,102,241,.4); color:var(--w-accent-2); }
+.qa-btn:hover{ transform:translateY(-1px); }
+.att-layout{ display:grid; grid-template-columns:1fr 320px; gap:18px; }
+@media (max-width:1100px){ .att-layout{ grid-template-columns:1fr; } }
+.status-pill{ display:inline-block; font-size:10px; padding:3px 9px; border-radius:10px; text-transform:uppercase; letter-spacing:.05em; font-weight:700; }
+.status-present{ background:rgba(34,197,94,.15); color:#4ade80; border:1px solid rgba(34,197,94,.3); }
+.status-leave{ background:rgba(99,102,241,.15); color:var(--w-accent-2); border:1px solid rgba(99,102,241,.3); }
+.status-absent{ background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.3); }
+.status-pending{ background:rgba(234,179,8,.15); color:#facc15; border:1px solid rgba(234,179,8,.3); }
+.dept-item{ padding:10px 0; border-bottom:1px solid var(--w-border); }
+.dept-item:last-child{ border-bottom:none; }
+.dept-name{ font-size:12px; font-weight:600; color:var(--w-text); margin-bottom:6px; display:flex; justify-content:space-between; }
+.dept-bar{ height:6px; background:var(--w-panel-2); border-radius:3px; overflow:hidden; display:flex; }
+.dept-fill-p{ height:100%; background:#22c55e; }
+.dept-fill-l{ height:100%; background:#6366f1; }
+.dept-fill-a{ height:100%; background:#ef4444; }
+.dept-legend{ font-size:10px; color:var(--w-text-dim); margin-top:4px; display:flex; gap:10px; }
+.dot{ display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:3px; vertical-align:middle; }
+.edit-btn{ width:28px; height:28px; border-radius:6px; background:var(--w-panel-2); border:1px solid var(--w-border); color:var(--w-text-dim); display:inline-flex; align-items:center; justify-content:center; font-size:13px; text-decoration:none; }
+.edit-btn:hover{ color:var(--w-accent-2); border-color:var(--w-accent); }
+
+.modal-backdrop{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:999; align-items:center; justify-content:center; padding:20px; }
+.modal-backdrop.show{ display:flex; }
+.modal-box{ background:var(--w-panel); border:1px solid var(--w-border-hi); border-radius:14px; padding:24px; max-width:520px; width:100%; max-height:90vh; overflow-y:auto; }
+.modal-box h3{ font-size:16px; font-weight:600; color:var(--w-text); margin:0 0 16px; padding-bottom:12px; border-bottom:1px solid var(--w-border); display:flex; align-items:center; gap:8px; }
+.modal-box .form-group{ margin-bottom:14px; }
+.modal-box label{ display:block; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:6px; }
+.modal-box label .req{ color:#fca5a5; }
+.modal-box input, .modal-box select, .modal-box textarea{ width:100%; padding:10px 12px; background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:8px; color:var(--w-text); font-size:13px; font-family:inherit; box-sizing:border-box; }
+.modal-box textarea{ min-height:80px; resize:vertical; }
+.modal-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:18px; }
+.btn-cancel{ padding:10px 16px; background:var(--w-panel-2); color:var(--w-text); border:1px solid var(--w-border); border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; }
+.toast{ position:fixed; top:80px; right:20px; padding:14px 20px; border-radius:10px; font-size:13px; font-weight:600; z-index:1000; opacity:0; transform:translateX(20px); transition:all .25s; max-width:380px; }
+.toast.show{ opacity:1; transform:translateX(0); }
+.toast.success{ background:rgba(34,197,94,.15); border:1px solid rgba(34,197,94,.4); color:#4ade80; }
+.toast.error{ background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.4); color:#fca5a5; }
+
+{% endblock %}
+
+{% block content %}
+<div class="ops-wrap">
+
+  <div class="ops-hero">
+    <div>
+      <h1>⏰ Attendance Tracker</h1>
+      <p>Monitor daily attendance for all staff</p>
+    </div>
+  </div>
+
+  <!-- Date navigation -->
+  <div class="date-nav">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <a href="{{ url_for('ops_attendance', date=stats.prev_date, dept=dept_filter) }}" class="date-nav-btn">◀</a>
+      <div class="date-display">
+        {{ stats.date_display }}
+        {% if stats.is_today %}<span class="today-tag">⏰ Today</span>{% endif %}
+      </div>
+      <a href="{{ url_for('ops_attendance', date=stats.next_date, dept=dept_filter) }}" class="date-nav-btn">▶</a>
+    </div>
+    <form method="GET" action="{{ url_for('ops_attendance') }}" class="date-form">
+      <input type="date" name="date" value="{{ stats.date_str }}" onchange="this.form.submit()">
+      <select name="dept" onchange="this.form.submit()">
+        <option value="">All Depts</option>
+        {% for d in departments %}
+        <option value="{{ d.department }}" {% if d.department == dept_filter %}selected{% endif %}>{{ d.department }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <!-- KPIs -->
+  <div class="section-title">Overview</div>
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">👥 Total Employee</div><div class="kpi-value">{{ stats.total }}</div><div class="kpi-sub">Active workforce</div></div>
+    <div class="kpi-card success"><div class="kpi-label">✓ Present</div><div class="kpi-value">{{ stats.present }}</div><div class="kpi-sub">{{ stats.attendance_rate }}% attendance rate</div></div>
+    <div class="kpi-card"><div class="kpi-label">🏖 On Leave</div><div class="kpi-value">{{ stats.on_leave }}</div><div class="kpi-sub">Approved leave</div></div>
+    <div class="kpi-card danger"><div class="kpi-label">✕ Absent</div><div class="kpi-value">{{ stats.absent }}</div><div class="kpi-sub">No record</div></div>
+  </div>
+
+  <!-- Quick actions -->
+  {% if stats.is_today %}
+  <div class="quick-actions">
+    <div>
+      <div class="quick-actions-label">⚡ Quick Actions</div>
+      <div class="quick-actions-meta">Today — actions available</div>
+    </div>
+    <div class="quick-actions-buttons">
+      <button type="button" onclick="checkIn()" class="qa-btn success">✓ My Check-In</button>
+      <button type="button" onclick="checkOut()" class="qa-btn danger">✕ My Check-Out</button>
+      <button type="button" onclick="markAllPresent()" class="qa-btn accent">⚡ Mark All Present</button>
+      <button type="button" onclick="openMarkModal()" class="qa-btn accent">+ Mark Employee</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="att-layout">
+    <!-- Employee table -->
+    <div>
+      <div class="section-title">Employee Attendance — {{ employees|length }} {{ 'employee' if employees|length == 1 else 'employees' }}</div>
+      <div class="card" style="padding:0; overflow:hidden;">
+        {% if employees and employees|length > 0 %}
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Check-in</th>
+                <th>Check-out</th>
+                <th>Hours</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for e in employees %}
+              <tr>
+                <td>
+                  <div class="staff-cell">
+                    <div class="staff-avatar">{{ (e.full_name or '?')[:1]|upper }}</div>
+                    <div>
+                      <div class="staff-name">{{ e.full_name }}</div>
+                      <div class="staff-email">{{ e.employee_code or e.email }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="dim">{{ e.department or '—' }}</span></td>
+                <td><span class="dim">{{ e.check_in.strftime('%H:%M') if e.check_in else '—' }}</span></td>
+                <td><span class="dim">{{ e.check_out.strftime('%H:%M') if e.check_out else '—' }}</span></td>
+                <td><span class="dim">{{ "%.1f"|format(e.hours_worked) if e.hours_worked else '—' }}</span></td>
+                <td>
+                  {% if e.derived_status in ['present','remote'] %}<span class="status-pill status-present">✓ Present</span>
+                  {% elif e.derived_status == 'leave' %}<span class="status-pill status-leave">🏖 On Leave</span>
+                  {% elif e.derived_status == 'absent_today' %}<span class="status-pill status-pending">⏳ Not yet</span>
+                  {% else %}<span class="status-pill status-absent">✕ Absent</span>{% endif %}
+                </td>
+                <td><button type="button" class="edit-btn" onclick="openMarkModal({{ e.id }})" title="Edit">✎</button></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <div style="font-size:14px; color:var(--w-text); font-weight:600;">No staff</div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Department sidebar -->
+    <div>
+      <div class="section-title">By Department</div>
+      <div class="card">
+        {% if dept_summary %}
+          {% for d in dept_summary %}
+          <div class="dept-item">
+            <div class="dept-name">
+              <span>{{ d.name }}</span>
+              <span class="dim" style="font-size:10px;">{{ d.total }} total</span>
+            </div>
+            {% set p_pct = (d.present / d.total * 100) if d.total else 0 %}
+            {% set l_pct = (d.leave / d.total * 100) if d.total else 0 %}
+            {% set a_pct = (d.absent / d.total * 100) if d.total else 0 %}
+            <div class="dept-bar">
+              <div class="dept-fill-p" style="width:{{ p_pct }}%;"></div>
+              <div class="dept-fill-l" style="width:{{ l_pct }}%;"></div>
+              <div class="dept-fill-a" style="width:{{ a_pct }}%;"></div>
+            </div>
+            <div class="dept-legend">
+              <span><span class="dot" style="background:#22c55e;"></span>{{ d.present }}</span>
+              <span><span class="dot" style="background:#6366f1;"></span>{{ d.leave }}</span>
+              <span><span class="dot" style="background:#ef4444;"></span>{{ d.absent }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state"><div style="font-size:12px;">No department data</div></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Mark Employee Modal -->
+<div id="markModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h3>📝 Mark Attendance</h3>
+    <form id="markForm">
+      <input type="hidden" name="date" value="{{ stats.date_str }}">
+      <div class="form-group">
+        <label>Employee <span class="req">*</span></label>
+        <select name="employee_id" id="markEmpSelect" required>
+          <option value="">-- Choose Employee --</option>
+          {% for e in employees %}
+          <option value="{{ e.id }}">{{ e.full_name }} ({{ e.department or 'No dept' }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Status <span class="req">*</span></label>
+        <select name="status" required>
+          <option value="present">✓ Present</option>
+          <option value="remote">🏠 Remote</option>
+          <option value="absent">✕ Absent</option>
+          <option value="late">⏰ Late</option>
+        </select>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="form-group">
+          <label>Check-in</label>
+          <input type="time" name="check_in">
+        </div>
+        <div class="form-group">
+          <label>Check-out</label>
+          <input type="time" name="check_out">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea name="notes" placeholder="Optional notes…"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="closeMarkModal()">Cancel</button>
+        <button type="submit" class="btn-primary">💾 Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+
+function showToast(msg, type){
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type || 'success');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.classList.add('show'), 10);
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(), 300); }, 3500);
+}
+async function apiPost(url, formData){
+  try{
+    const r = await fetch(url, { method:'POST', body: formData, credentials:'same-origin' });
+    const data = await r.json().catch(()=>({success:false, message:'Invalid response'}));
+    return data;
+  } catch(e) { return { success:false, message:e.message }; }
+}
+
+
+async function checkIn(){
+  if(!confirm('Check in for today?')) return;
+  const fd = new FormData();
+  const data = await apiPost('/api/attendance/checkin', fd);
+  showToast(data.message || (data.success?'Checked in':'Failed'), data.success?'success':'error');
+  if(data.success) setTimeout(()=>location.reload(), 800);
+}
+
+async function checkOut(){
+  if(!confirm('Check out for today?')) return;
+  const fd = new FormData();
+  const data = await apiPost('/api/attendance/checkout', fd);
+  showToast(data.message || (data.success?'Checked out':'Failed'), data.success?'success':'error');
+  if(data.success) setTimeout(()=>location.reload(), 800);
+}
+
+async function markAllPresent(){
+  if(!confirm('Mark ALL active staff as present?')) return;
+  const fd = new FormData();
+  fd.append('date', '{{ stats.date_str }}');
+  const data = await apiPost('/api/attendance/bulk-mark-present', fd);
+  showToast(data.message || (data.success?'All marked':'Failed'), data.success?'success':'error');
+  if(data.success) setTimeout(()=>location.reload(), 1000);
+}
+
+function openMarkModal(empId){
+  document.getElementById('markModal').classList.add('show');
+  if(empId){
+    document.getElementById('markEmpSelect').value = empId;
+  } else {
+    document.getElementById('markEmpSelect').value = '';
+  }
+}
+function closeMarkModal(){ document.getElementById('markModal').classList.remove('show'); }
+
+document.addEventListener('DOMContentLoaded', function(){
+  const f = document.getElementById('markForm');
+  if(f){
+    f.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const data = await apiPost('/api/attendance/mark', fd);
+      showToast(data.message || (data.success?'Saved':'Failed'), data.success?'success':'error');
+      if(data.success){
+        closeMarkModal();
+        setTimeout(()=>location.reload(), 800);
+      }
+    });
+  }
+  const mm = document.getElementById('markModal');
+  if(mm){
+    mm.addEventListener('click', (e)=>{ if(e.target.id === 'markModal') closeMarkModal(); });
+  }
+});
+</script>
+
+{% endblock %}

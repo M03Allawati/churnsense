@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('⚖️', 'Pay Equity Analysis', 'Fair compensation review', '#eab308') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="background:linear-gradient(135deg, #eab30815, transparent); border-left:4px solid #eab308; border-radius:8px; padding:1rem 1.5rem; margin-bottom:1rem;">
+  <strong style="color:#fbbf24;">⚖️ Pay Equity:</strong>
+  <p style="margin:.4rem 0 0 0; font-size:.85rem; opacity:.85;">Ensure fair compensation across genders, departments, and tenure levels. Investigate significant gaps to maintain trust and compliance.</p>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#eab308;">📊 By Department</h3>
+    {% if by_dept %}
+      {% for d in by_dept %}
+      <div style="padding:.7rem 0; border-bottom:1px solid var(--bd);">
+        <div style="display:flex; justify-content:space-between; margin-bottom:.3rem;">
+          <strong style="font-size:.85rem;">{{ d.department or 'Unassigned' }}</strong>
+          <span style="color:#fbbf24; font-weight:700;">{{ "%.0f"|format(d.avg_salary or 0) }} OMR</span>
+        </div>
+        <div style="font-size:.75rem; opacity:.6;">{{ d.emp_count }} staff</div>
+      </div>
+      {% endfor %}
+    {% else %}<p style="opacity:.6; text-align:center; padding:1rem;">No salary data</p>{% endif %}
+  </div>
+  
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#eab308;">👥 By Gender</h3>
+    {% if by_gender %}
+      {% for g in by_gender %}
+      <div style="padding:.7rem 0; border-bottom:1px solid var(--bd);">
+        <div style="display:flex; justify-content:space-between; margin-bottom:.3rem;">
+          <strong style="font-size:.85rem;">{{ (g.gender or 'Not specified')|title }}</strong>
+          <span style="color:#fbbf24; font-weight:700;">{{ "%.0f"|format(g.avg_salary or 0) }} OMR</span>
+        </div>
+        <div style="font-size:.75rem; opacity:.6;">{{ g.emp_count }} staff</div>
+      </div>
+      {% endfor %}
+    {% else %}<p style="opacity:.6; text-align:center; padding:1rem;">No gender data</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block head_extra %}
+<style>
+/* Container - prevents overflow */
+.rep-container { width: 100%; max-width: 100%; overflow-x: hidden; box-sizing: border-box; }
+
+/* Header - fully responsive */
+.rep-header { background: linear-gradient(135deg, #8b5cf615, transparent); border: 1px solid #8b5cf640; border-radius: 14px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; box-sizing: border-box; }
+.rep-header > div:first-child { flex: 1; min-width: 250px; }
+.rep-header h1 { margin: 0 0 .3rem 0; font-size: 1.4rem; color: #8b5cf6; }
+.rep-header .subtitle { font-size: .85rem; opacity: .8; line-height: 1.4; }
+.rep-header .meta { font-size: .75rem; opacity: .65; margin-top: .5rem; }
+.rep-actions { display: flex; gap: .5rem; flex-shrink: 0; flex-wrap: wrap; }
+.rep-btn { background: #8b5cf6; color: white; border: none; padding: .55rem 1.1rem; border-radius: 8px; cursor: pointer; font-weight: 600; text-decoration: none; font-size: .82rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .35rem; }
+.rep-btn:hover { background: #7c3aed; }
+.rep-btn-secondary { background: var(--s2); color: var(--text); border: 1px solid var(--bd); }
+
+/* KPI Grid - auto-fit with proper min-width */
+.rep-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; margin-bottom: 1.2rem; }
+.rep-kpi { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: .9rem 1.1rem; min-width: 0; box-sizing: border-box; overflow: hidden; }
+.rep-kpi-label { font-size: .65rem; opacity: .6; letter-spacing: .8px; text-transform: uppercase; margin-bottom: .3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rep-kpi-value { font-size: 1.6rem; font-weight: 700; color: #8b5cf6; word-wrap: break-word; }
+.rep-kpi-sub { font-size: .7rem; opacity: .65; margin-top: .15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Section cards */
+.rep-section { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1.1rem 1.3rem; margin-bottom: 1rem; min-width: 0; overflow: hidden; box-sizing: border-box; }
+.rep-section h2 { margin: 0 0 .4rem 0; font-size: 1rem; color: #c4b5fd; }
+.rep-section .section-sub { font-size: .78rem; opacity: .7; margin: 0 0 .9rem 0; }
+
+/* Grid 2 columns - stacks on mobile */
+.rep-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+@media (max-width: 768px) { .rep-grid-2 { grid-template-columns: 1fr; } }
+
+/* Charts - fully responsive */
+.rep-chart, .rep-chart-lg { position: relative; width: 100%; }
+.rep-chart { height: 260px; }
+.rep-chart-lg { height: 320px; }
+
+/* Tables - scroll horizontally if needed */
+.rep-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rep-table { width: 100%; border-collapse: collapse; font-size: .82rem; min-width: 500px; }
+.rep-table th { text-align: left; padding: .55rem .7rem; border-bottom: 2px solid #8b5cf640; color: #c4b5fd; font-weight: 600; white-space: nowrap; }
+.rep-table td { padding: .5rem .7rem; border-bottom: 1px solid var(--bd); }
+.rep-table tr:hover { background: var(--s); }
+
+/* Badges */
+.rep-badge { padding: .15rem .55rem; border-radius: 99px; font-size: .68rem; font-weight: 600; white-space: nowrap; display: inline-block; }
+.rep-badge.critical { background: #ef444420; color: #ef4444; }
+.rep-badge.high { background: #fb923c20; color: #fb923c; }
+.rep-badge.medium { background: #fcd34d20; color: #fcd34d; }
+.rep-badge.low { background: #22c55e20; color: #22c55e; }
+
+/* Insights */
+.rep-insight { background: linear-gradient(135deg, #8b5cf610, transparent); border-left: 4px solid #8b5cf6; padding: .8rem 1.1rem; border-radius: 8px; margin-bottom: .7rem; font-size: .85rem; line-height: 1.5; }
+.rep-insight strong { color: #c4b5fd; }
+
+.rep-footer { text-align: center; padding: 1rem; opacity: .5; font-size: .75rem; margin-top: 1.5rem; }
+
+/* Print styles */
+@media print {
+  body { background: white !important; color: black !important; }
+  .sidebar, .topbar, .rep-actions, .chat-widget, .nav { display: none !important; }
+}
+</style>
+
+
+
+
+
+
+{% endblock %}
+{% block content %}
+
+<div class="rep-header">
+  <div>
+    <h1>💬 Employee Engagement Report</h1>
+    <div class="subtitle">Self-assessment results across 6 key engagement categories</div>
+    <div class="meta">{{ institution_name }} • Generated: {{ generated_at.strftime('%B %d, %Y at %H:%M') }}</div>
+  </div>
+  <div class="rep-actions">
+    <a href="{{ url_for('an_report_engagement_print') }}" target="_blank" class="rep-btn">📄 Export as PDF</a>
+    <a href="{{ url_for('an_reports') }}" class="rep-btn rep-btn-secondary">← Back</a>
+  </div>
+</div>
+
+
+<div class="rep-kpi-grid">
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Total Assessments</div>
+    <div class="rep-kpi-value">{{ total_assessments }}</div>
+    <div class="rep-kpi-sub">Submitted</div>
+  </div>
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Avg Overall Score</div>
+    <div class="rep-kpi-value">{{ "%.2f"|format(avg_scores.overall or 0) }}<span style="font-size:1rem;opacity:.5;">/5</span></div>
+    <div class="rep-kpi-sub">Self-reported</div>
+  </div>
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Critical Risk</div>
+    <div class="rep-kpi-value" style="color:#ef4444;">{{ risk_dist.critical or 0 }}</div>
+    <div class="rep-kpi-sub">Need intervention</div>
+  </div>
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Low Risk</div>
+    <div class="rep-kpi-value" style="color:#22c55e;">{{ risk_dist.low or 0 }}</div>
+    <div class="rep-kpi-sub">Engaged staff</div>
+  </div>
+</div>
+
+<div class="rep-section">
+  <h2>📊 Average Scores by Category</h2>
+  <p class="section-sub">Each category rated on 1-5 scale; higher is better</p>
+  <div class="rep-chart-lg">
+    <canvas id="categoryRadar"></canvas>
+  </div>
+</div>
+
+<div class="rep-grid-2">
+  <div class="rep-section">
+    <h2>🎯 Risk Level Distribution</h2>
+    <div class="rep-chart">
+      <canvas id="riskChart"></canvas>
+    </div>
+  </div>
+  <div class="rep-section">
+    <h2>💡 Key Insights</h2>
+    {% set scores = [
+      ('Job Satisfaction', avg_scores.js or 0),
+      ('Work-Life Balance', avg_scores.wlb or 0),
+      ('Manager Relationship', avg_scores.mgr or 0),
+      ('Career Growth', avg_scores.cg or 0),
+      ('Compensation Fairness', avg_scores.cf or 0),
+      ('Engagement', avg_scores.em or 0)
+    ] %}
+    {% set sorted_scores = scores|sort(attribute=1) %}
+    {% if sorted_scores|length > 0 %}
+    <div class="rep-insight">
+      <strong>Weakest Area:</strong> {{ sorted_scores[0][0] }} ({{ "%.2f"|format(sorted_scores[0][1]) }}/5) — needs urgent attention.
+    </div>
+    <div class="rep-insight" style="border-left-color:#22c55e;">
+      <strong>Strongest Area:</strong> {{ sorted_scores[-1][0] }} ({{ "%.2f"|format(sorted_scores[-1][1]) }}/5) — keep building on this.
+    </div>
+    {% endif %}
+    <div class="rep-insight">
+      <strong>Response Rate:</strong> {{ total_assessments }} staff completed self-assessments.
+    </div>
+  </div>
+</div>
+
+<div class="rep-section">
+  <h2>📋 Recent Assessments</h2>
+  {% if recent %}
+  <div class="rep-table-wrap"><table class="rep-table">
+    <thead>
+      <tr><th>Employee</th><th>Department</th><th>Score</th><th>Risk Level</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+    {% for r in recent %}
+      <tr>
+        <td><strong>{{ r.full_name or '—' }}</strong></td>
+        <td>{{ r.department or '—' }}</td>
+        <td>{{ "%.2f"|format(r.overall_score or 0) }}/5</td>
+        <td><span class="rep-badge {{ r.risk_level }}">{{ r.risk_level|upper }}</span></td>
+        <td>{{ r.created_at.strftime('%Y-%m-%d') if r.created_at else '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p style="text-align:center;opacity:.6;padding:1.5rem;">No assessments submitted yet.</p>
+  {% endif %}
+</div>
+
+<div class="rep-footer">ChurnSense Engagement Analytics</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const s = {{ avg_scores|tojson }};
+new Chart(document.getElementById('categoryRadar'), {
+  type: 'radar',
+  data: { labels: ['Job Satisfaction','Work-Life Balance','Manager Relationship','Career Growth','Compensation Fairness','Engagement'],
+    datasets: [{ label: 'Average Score', data: [s.js || 0, s.wlb || 0, s.mgr || 0, s.cg || 0, s.cf || 0, s.em || 0], backgroundColor: '#8b5cf640', borderColor: '#8b5cf6', borderWidth: 2 }] },
+  options: { responsive: true, maintainAspectRatio: false,
+    plugins: { legend: {labels:{color:'#ddd'}} },
+    scales: { r: { min: 0, max: 5, ticks:{color:'#888', backdropColor:'transparent'}, grid:{color:'#33333366'}, pointLabels: {color:'#ddd'} } } }
+});
+
+const rd = {{ risk_dist|tojson }};
+new Chart(document.getElementById('riskChart'), {
+  type: 'doughnut',
+  data: { labels: ['Critical','High','Medium','Low'], datasets: [{ data: [rd.critical || 0, rd.high || 0, rd.medium || 0, rd.low || 0], backgroundColor: ['#ef4444','#fb923c','#fcd34d','#22c55e'], borderWidth: 2, borderColor: '#0f172a' }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position:'bottom', labels:{color:'#ddd'} } } }
+});
+</script>
+{% endblock %}

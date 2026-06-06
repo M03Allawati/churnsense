@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">⚡ Quick Approvals</h1>
+</div>
+
+<div style="background:linear-gradient(135deg, #3b82f615, transparent); border:1px solid #3b82f640; border-radius:14px; padding:1.3rem; margin-bottom:1.2rem;">
+  <h3 style="margin:0 0 .4rem 0; color:#3b82f6;">Self-Assessment Quick Review</h3>
+  <p style="margin:0; opacity:.85; font-size:.85rem;">
+    Review staff self-assessments quickly. For deep analysis use <strong>Manager 360°</strong> (quarterly).
+  </p>
+  <div style="display:flex; gap:1rem; margin-top:.7rem; font-size:.75rem; opacity:.7; flex-wrap:wrap;">
+    <span>✅ <strong>Agree:</strong> Self-rating matches reality</span>
+    <span>⚠️ <strong>Concerned:</strong> Some misalignment</span>
+    <span>❌ <strong>Disagree:</strong> Triggers Deep 360° (mandatory)</span>
+  </div>
+</div>
+
+<!-- Stats -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  <div class="card" style="border-left:4px solid #3b82f6;">
+    <div style="font-size:.7rem; opacity:.6; text-transform:uppercase;">PENDING REVIEWS</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem;">{{ stats.pending }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #f59e0b;">
+    <div style="font-size:.7rem; opacity:.6; text-transform:uppercase;">NEED DEEP 360°</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem; color:#f59e0b;">{{ stats.need_360 }}</div>
+    <div style="font-size:.7rem; opacity:.55;">no 360 in 90 days OR critical risk</div>
+  </div>
+  <div class="card" style="border-left:4px solid #ef4444;">
+    <div style="font-size:.7rem; opacity:.6; text-transform:uppercase;">FLAGGED ANOMALIES</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem; color:#ef4444;">{{ stats.anomalies }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #22c55e;">
+    <div style="font-size:.7rem; opacity:.6; text-transform:uppercase;">REVIEWED THIS WEEK</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem; color:#22c55e;">{{ stats.reviewed_week }}</div>
+  </div>
+</div>
+
+<!-- Submissions list -->
+<div class="card">
+  <h3 style="margin:0 0 .8rem 0; font-size:.95rem;">📋 Submissions Awaiting Review</h3>
+  
+  {% if submissions %}
+    {% for s in submissions %}
+    <div class="card" style="margin:.6rem 0; border-left:4px solid {% if s.self_risk == 'critical' %}#dc2626{% elif s.self_risk == 'high' %}#ef4444{% elif s.self_risk == 'medium' %}#f59e0b{% else %}#22c55e{% endif %}; background:var(--s2);">
+      
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap;">
+        <div style="flex:1; min-width:200px;">
+          <strong style="font-size:.95rem;">{{ s.full_name }}</strong>
+          <span style="margin-left:.5rem; padding:.15rem .5rem; border-radius:99px; font-size:.7rem; font-weight:600;
+                background:{% if s.self_risk == 'critical' %}#dc262620; color:#dc2626
+                {% elif s.self_risk == 'high' %}#ef444420; color:#ef4444
+                {% elif s.self_risk == 'medium' %}#f59e0b20; color:#f59e0b
+                {% else %}#22c55e20; color:#22c55e{% endif %};">
+            {{ s.self_risk|upper if s.self_risk else 'N/A' }} • {{ '%.2f'|format(s.overall_score or 0) }}/5
+          </span>
+          
+          {% if s.anomaly_score and s.anomaly_score >= 0.4 %}
+          <span style="margin-left:.4rem; padding:.15rem .5rem; border-radius:99px; font-size:.7rem; font-weight:600; background:#dc262620; color:#dc2626;">
+            ⚠ ANOMALY {{ '%.0f'|format(s.anomaly_score * 100) }}%
+          </span>
+          {% endif %}
+          
+          <div style="font-size:.72rem; opacity:.6; margin-top:.2rem;">
+            {{ s.department or '—' }} • {{ s.employee_code or s.email[:25] }}
+          </div>
+          <div style="font-size:.72rem; opacity:.55; margin-top:.2rem;">
+            Submitted: {{ s.created_at.strftime('%b %d, %Y at %H:%M') }}
+            {% if s.last_360_days is not none %}
+              • Last 360°: 
+              {% if s.last_360_days <= 90 %}
+                <span style="color:#22c55e;">{{ s.last_360_days }}d ago ✓</span>
+              {% else %}
+                <span style="color:#f59e0b;">{{ s.last_360_days }}d ago ⚠</span>
+              {% endif %}
+            {% else %}
+              • <span style="color:#ef4444;">No 360° ever</span>
+            {% endif %}
+          </div>
+        </div>
+        
+        <div style="display:flex; gap:.4rem; flex-wrap:wrap; align-items:center;">
+          
+          {# Smart suggestion: Force Deep 360 if needed #}
+          {% if s.force_deep_360 %}
+          <div style="padding:.5rem .8rem; background:#ef444420; border:2px solid #ef4444; border-radius:6px; font-size:.8rem; color:#ef4444; font-weight:600;">
+            🔬 Deep 360° Required
+          </div>
+          <a href="{{ url_for('mgr360_form', employee_id=s.user_id) }}?from_quick={{ s.id }}" 
+             style="padding:.5rem 1rem; background:#ef4444; color:white; text-decoration:none; border-radius:6px; font-size:.82rem; font-weight:600;">
+            Open Deep 360° →
+          </a>
+          {% else %}
+          
+          <button onclick="quickApprove({{ s.id }}, 'agree')" 
+                  style="padding:.5rem .9rem; background:#22c55e; color:white; border:none; border-radius:6px; font-size:.8rem; font-weight:600; cursor:pointer;">
+            ✅ Agree
+          </button>
+          <button onclick="quickApprove({{ s.id }}, 'concerned')" 
+                  style="padding:.5rem .9rem; background:#f59e0b; color:white; border:none; border-radius:6px; font-size:.8rem; font-weight:600; cursor:pointer;">
+            ⚠ Concerned
+          </button>
+          <button onclick="quickApprove({{ s.id }}, 'disagree')" 
+                  style="padding:.5rem .9rem; background:#ef4444; color:white; border:none; border-radius:6px; font-size:.8rem; font-weight:600; cursor:pointer;">
+            ❌ Disagree
+          </button>
+          
+          <a href="{{ url_for('mgr360_form', employee_id=s.user_id) }}?from_quick={{ s.id }}" 
+             style="padding:.5rem .8rem; background:transparent; color:#8b5cf6; text-decoration:none; border:1px solid #8b5cf6; border-radius:6px; font-size:.78rem;">
+            🔬 Deep 360°
+          </a>
+          {% endif %}
+          
+        </div>
+      </div>
+      
+      {# Show top dimension scores #}
+      {% if s.dimension_summary %}
+      <div style="margin-top:.6rem; padding-top:.5rem; border-top:1px dashed var(--bd); font-size:.72rem; opacity:.75;">
+        {{ s.dimension_summary|safe }}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+  <p style="text-align:center; opacity:.6; padding:2rem;">No pending submissions to review.</p>
+  {% endif %}
+</div>
+
+<script>
+async function quickApprove(assessmentId, decision) {
+  // Open modal for notes (concerned/disagree require notes)
+  let notes = '';
+  if (decision === 'concerned' || decision === 'disagree') {
+    notes = prompt(decision === 'disagree' 
+      ? '❌ DISAGREE — This will trigger a mandatory Deep 360°.\n\nPlease provide a reason:' 
+      : '⚠ CONCERNED — Please provide context:');
+    if (notes === null) return;
+    if (notes.trim().length < 10) {
+      alert('Notes must be at least 10 characters explaining your concern.');
+      return;
+    }
+  }
+  
+  const fd = new FormData();
+  fd.append('assessment_id', assessmentId);
+  fd.append('decision', decision);
+  fd.append('notes', notes);
+  
+  try {
+    const res = await fetch('/api/quick-approval/submit', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+      if (data.redirect_to_360) {
+        if (confirm('✓ Recorded.\n\nDisagree decision triggers a mandatory Deep 360°. Open now?')) {
+          location.href = data.redirect_to_360;
+          return;
+        }
+      } else {
+        alert('✓ ' + (data.message || 'Recorded'));
+      }
+      location.reload();
+    } else {
+      alert('❌ ' + (data.message || 'Error'));
+    }
+  } catch (e) {
+    alert('Network error: ' + e.message);
+  }
+}
+</script>
+{% endblock %}

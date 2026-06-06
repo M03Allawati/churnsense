@@ -1,0 +1,452 @@
+{% extends 'base.html' %}
+{% block title %}My Insights — ChurnSense{% endblock %}
+{% block content %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<style>
+  .mi-wrap * { box-sizing: border-box; }
+  .mi-wrap {
+    --w-panel: #0f172a;
+    --w-panel-2: #111c33;
+    --w-border: rgba(148,163,184,.15);
+    --w-border-hi: rgba(148,163,184,.30);
+    --w-text: #e2e8f0;
+    --w-text-dim: #94a3b8;
+    --w-text-mute: #64748b;
+    --w-accent: #6366f1;
+    --w-success: #22c55e;
+    --w-warn: #eab308;
+    --w-danger: #ef4444;
+    color: var(--w-text);
+    max-width: 1280px; margin: 0 auto;
+    padding: 24px 28px 80px;
+    font-family: inherit;
+  }
+  .mi-head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 18px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--w-border);
+  }
+  .mi-head h1 {
+    margin: 0; font-size: 22px; font-weight: 500;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .mi-head-sub { font-size: 12px; color: var(--w-text-dim); }
+
+  .mi-grid { display: grid; gap: 14px; margin-bottom: 14px; }
+  .mi-grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .mi-grid-2 { grid-template-columns: 1fr 1fr; }
+  .mi-grid-asym { grid-template-columns: 2fr 1fr; }
+  @media (max-width: 1000px) {
+    .mi-grid-3, .mi-grid-2, .mi-grid-asym { grid-template-columns: 1fr; }
+  }
+
+  .mi-card {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .mi-card h3 {
+    margin: 0 0 14px;
+    font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* Insight cards */
+  .mi-insight {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 14px;
+    background: var(--w-panel-2);
+    border: 1px solid var(--w-border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+  .mi-insight.positive { border-left: 3px solid var(--w-success); }
+  .mi-insight.warning  { border-left: 3px solid var(--w-warn); }
+  .mi-insight.info     { border-left: 3px solid var(--w-accent); }
+  .mi-insight-icon {
+    width: 32px; height: 32px; border-radius: 7px;
+    background: var(--w-panel); border: 1px solid var(--w-border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .mi-insight-text { flex: 1; }
+  .mi-insight-title { font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .mi-insight-sub { font-size: 11px; color: var(--w-text-dim); margin-top: 3px; }
+
+  /* Chart wrappers */
+  .mi-chart-wrap { position: relative; width: 100%; height: 260px; }
+  .mi-chart-wrap.tall { height: 320px; }
+
+  /* Empty state */
+  .mi-empty {
+    text-align: center; padding: 36px 20px;
+    color: var(--w-text-mute); font-size: 13px;
+  }
+  .mi-empty-icon { font-size: 36px; margin-bottom: 10px; opacity: .5; }
+
+  /* Comparison bars */
+  .mi-bars { display: flex; flex-direction: column; gap: 9px; }
+  .mi-bar-row { font-size: 12px; }
+  .mi-bar-row-head {
+    display: flex; justify-content: space-between; margin-bottom: 4px;
+    color: var(--w-text-dim);
+  }
+  .mi-bar-row-head strong { color: var(--w-text); font-weight: 500; }
+  .mi-bar-track {
+    height: 8px; background: var(--w-panel-2);
+    border-radius: 4px; overflow: hidden; position: relative;
+  }
+  .mi-bar-fill { height: 100%; border-radius: 4px; transition: width .4s ease; }
+  .mi-bar-fill.you { background: linear-gradient(90deg, #6366f1, #22c55e); }
+  .mi-bar-fill.peer { background: rgba(148,163,184,.4); }
+  .mi-bar-overlay {
+    position: absolute; top: 0; left: 0; height: 100%;
+    border-right: 2px dashed rgba(234,179,8,.7);
+  }
+
+  /* ML pred card */
+  .mi-ml {
+    background: linear-gradient(135deg, rgba(99,102,241,.06), rgba(34,197,94,.04));
+    border: 1px solid rgba(99,102,241,.25);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .mi-ml-num {
+    font-size: 36px; font-weight: 500; line-height: 1;
+  }
+  .mi-ml-num.churn { color: #fca5a5; }
+  .mi-ml-num.stay  { color: #4ade80; }
+  .mi-ml-meta { flex: 1; }
+  .mi-ml-label {
+    font-size: 10px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .mi-ml-title { font-size: 14px; font-weight: 500; margin: 4px 0; }
+  .mi-ml-sub { font-size: 11px; color: var(--w-text-mute); }
+
+  /* Pills */
+  .mi-pill {
+    font-size: 10px; padding: 3px 9px; border-radius: 10px;
+    text-transform: uppercase; letter-spacing: .04em;
+    border: 1px solid transparent; font-weight: 500;
+  }
+  .mi-pill.low      { background: rgba(34,197,94,.12);  color: #4ade80; border-color: rgba(34,197,94,.3); }
+  .mi-pill.medium   { background: rgba(234,179,8,.12);  color: #facc15; border-color: rgba(234,179,8,.3); }
+  .mi-pill.high     { background: rgba(239,68,68,.12);  color: #fca5a5; border-color: rgba(239,68,68,.3); }
+  .mi-pill.critical { background: rgba(220,38,38,.18);  color: #fca5a5; border-color: rgba(220,38,38,.4); }
+
+  /* Heatmap grid */
+  .mi-heat {
+    display: grid; grid-template-columns: 80px repeat(auto-fit, minmax(40px, 1fr));
+    gap: 4px; font-size: 11px;
+  }
+  .mi-heat-label {
+    color: var(--w-text-dim); font-size: 10px;
+    padding: 4px; text-align: right; align-self: center;
+  }
+  .mi-heat-cell {
+    aspect-ratio: 1 / 1;
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 500;
+    color: rgba(255,255,255,.95);
+    border: 1px solid rgba(255,255,255,.04);
+  }
+  .mi-heat-date {
+    color: var(--w-text-mute); font-size: 9px;
+    text-align: center; padding: 4px 0;
+    writing-mode: vertical-rl; transform: rotate(180deg);
+  }
+</style>
+
+<div class="mi-wrap">
+  <div class="mi-head">
+    <h1>📊 My insights</h1>
+    <div class="mi-head-sub">
+      Deep analytics · {{ assessments|length }} assessment{{ '' if assessments|length == 1 else 's' }}
+    </div>
+  </div>
+
+  {% if not assessments %}
+    <div class="mi-card">
+      <div class="mi-empty">
+        <div class="mi-empty-icon">📊</div>
+        <strong>No data yet</strong><br>
+        Complete a self-assessment to see analytics here.<br><br>
+        <a href="/self-assessment" style="color:#a5b4fc;text-decoration:none;font-size:13px;">→ Start your first assessment</a>
+      </div>
+    </div>
+  {% else %}
+
+    <!-- Smart insights -->
+    {% if insights %}
+    <div class="mi-card">
+      <h3>💡 Smart insights</h3>
+      {% for ins in insights %}
+      <div class="mi-insight {{ ins.type }}">
+        <div class="mi-insight-icon">{{ ins.icon }}</div>
+        <div class="mi-insight-text">
+          <div class="mi-insight-title">{{ ins.title }}</div>
+          <div class="mi-insight-sub">{{ ins.sub }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ML Prediction -->
+    {% if ml_pred %}
+    <div class="mi-card">
+      <h3>🤖 ML prediction</h3>
+      <div class="mi-ml">
+        <div class="mi-ml-num {{ 'churn' if ml_pred.result == 'Yes' else 'stay' }}">
+          {{ (ml_pred.probability * 100)|int }}%
+        </div>
+        <div class="mi-ml-meta">
+          <div class="mi-ml-label">Predicted outcome</div>
+          <div class="mi-ml-title">
+            {% if ml_pred.result == 'Yes' %}Likely to churn{% else %}Likely to stay{% endif %}
+            {% if ml_pred.risk %}<span class="mi-pill {{ ml_pred.risk|lower }}">{{ ml_pred.risk }}</span>{% endif %}
+          </div>
+          <div class="mi-ml-sub">
+            Based on your assessment + performance data
+            {% if ml_pred.date %} · {{ ml_pred.date.strftime('%b %d, %Y') }}{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Trend chart -->
+    <div class="mi-card">
+      <h3>📈 Overall score evolution</h3>
+      <div class="mi-chart-wrap tall">
+        <canvas id="miTrend" role="img" aria-label="Line chart of overall scores over time"></canvas>
+      </div>
+    </div>
+
+    <!-- Dimension heatmap + Department comparison -->
+    <div class="mi-grid mi-grid-asym">
+      <div class="mi-card">
+        <h3>🔥 Dimension heatmap — over time</h3>
+        <div class="mi-chart-wrap tall">
+          <canvas id="miHeat" role="img" aria-label="Heatmap of dimension scores across assessments"></canvas>
+        </div>
+      </div>
+
+      <div class="mi-card">
+        <h3>🏢 Vs department</h3>
+        {% if dept_avg %}
+          {% set you_score = assessments[-1].overall %}
+          <div class="mi-bars">
+            <div class="mi-bar-row">
+              <div class="mi-bar-row-head"><strong>You</strong><span>{{ '%.2f'|format(you_score) }}</span></div>
+              <div class="mi-bar-track"><div class="mi-bar-fill you" style="width: {{ (you_score/5*100)|round(0) }}%;"></div></div>
+            </div>
+            <div class="mi-bar-row">
+              <div class="mi-bar-row-head"><strong>Dept avg</strong><span>{{ '%.2f'|format(dept_avg) }}</span></div>
+              <div class="mi-bar-track"><div class="mi-bar-fill peer" style="width: {{ (dept_avg/5*100)|round(0) }}%;"></div></div>
+            </div>
+          </div>
+          <div style="font-size:11px;color:var(--w-text-mute);margin-top:14px;text-align:center;line-height:1.5;">
+            Based on {{ dept_count }} peer{{ '' if dept_count == 1 else 's' }} in your department<br>
+            <span style="opacity:.7;">Anonymized · individual answers private</span>
+          </div>
+        {% else %}
+          <div class="mi-empty" style="padding:20px 8px;">
+            <div class="mi-empty-icon">🏢</div>
+            No peer data available yet.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Wellbeing vs Performance correlation -->
+    {% if perf_correlation %}
+    <div class="mi-card">
+      <h3>🔗 Wellbeing vs performance correlation</h3>
+      <div class="mi-chart-wrap">
+        <canvas id="miCorr" role="img" aria-label="Wellbeing and tasks completed over time"></canvas>
+      </div>
+      <div style="font-size:11px;color:var(--w-text-mute);text-align:center;margin-top:10px;">
+        See how your wellbeing score moves alongside your task completion
+      </div>
+    </div>
+    {% endif %}
+
+  {% endif %}
+</div>
+
+<script>
+(function() {
+  if (typeof Chart === 'undefined') {
+    console.warn('Chart.js not loaded');
+    return;
+  }
+
+  {% if assessments %}
+  const dates = [
+    {% for a in assessments %}'{{ a.date.strftime('%b %d') if a.date else "" }}'{% if not loop.last %},{% endif %}{% endfor %}
+  ];
+  const overalls = [
+    {% for a in assessments %}{{ a.overall }}{% if not loop.last %},{% endif %}{% endfor %}
+  ];
+
+  // ── Trend chart ──────────────────────────────────────
+  const trendEl = document.getElementById('miTrend');
+  if (trendEl) {
+    new Chart(trendEl, {
+      type: 'line',
+      data: {
+        labels: dates,
+        datasets: [{
+          label: 'Overall score',
+          data: overalls,
+          borderColor: '#6366f1',
+          backgroundColor: 'rgba(99,102,241,.12)',
+          borderWidth: 2.5,
+          fill: true,
+          tension: 0.35,
+          pointBackgroundColor: '#6366f1',
+          pointBorderColor: '#fff',
+          pointBorderWidth: 1,
+          pointRadius: 5,
+          pointHoverRadius: 7,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            min: 0, max: 5,
+            ticks: { color: '#94a3b8', stepSize: 1 },
+            grid: { color: 'rgba(148,163,184,.1)' }
+          },
+          x: {
+            ticks: { color: '#94a3b8', font: { size: 11 } },
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  }
+
+  // ── Heatmap (multi-line per dimension) ──────────────
+  const heatEl = document.getElementById('miHeat');
+  if (heatEl) {
+    const dimLabels = ['Purpose','Clarity','Growth','Empowerment','Connection','Wellbeing','Respect'];
+    const dimColors = ['#a855f7','#3b82f6','#f59e0b','#06b6d4','#ec4899','#22c55e','#facc15'];
+    const dimsByAsmt = [
+      {% for a in assessments %}[{{ a.dims|join(',') }}]{% if not loop.last %},{% endif %}{% endfor %}
+    ];
+    const datasets = dimLabels.map((lbl, i) => ({
+      label: lbl,
+      data: dimsByAsmt.map(arr => arr[i]),
+      borderColor: dimColors[i],
+      backgroundColor: dimColors[i] + '20',
+      borderWidth: 1.8,
+      tension: 0.3,
+      pointRadius: 2,
+      pointHoverRadius: 4,
+    }));
+    new Chart(heatEl, {
+      type: 'line',
+      data: { labels: dates, datasets: datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            display: true, position: 'bottom',
+            labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10, padding: 8 }
+          }
+        },
+        scales: {
+          y: {
+            min: 0, max: 5,
+            ticks: { color: '#94a3b8', stepSize: 1, font: { size: 10 } },
+            grid: { color: 'rgba(148,163,184,.08)' }
+          },
+          x: {
+            ticks: { color: '#94a3b8', font: { size: 10 } },
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  }
+  {% endif %}
+
+  // ── Correlation chart ───────────────────────────────
+  {% if perf_correlation %}
+  const corrEl = document.getElementById('miCorr');
+  if (corrEl) {
+    const cDates = [
+      {% for p in perf_correlation %}'{{ p.date.strftime('%b %d') if p.date else "" }}'{% if not loop.last %},{% endif %}{% endfor %}
+    ];
+    const cWell = [
+      {% for p in perf_correlation %}{{ p.wellbeing }}{% if not loop.last %},{% endif %}{% endfor %}
+    ];
+    const cTasks = [
+      {% for p in perf_correlation %}{{ p.tasks }}{% if not loop.last %},{% endif %}{% endfor %}
+    ];
+    new Chart(corrEl, {
+      type: 'line',
+      data: {
+        labels: cDates,
+        datasets: [
+          {
+            label: 'Wellbeing (×20)',
+            data: cWell.map(v => v * 20),
+            borderColor: '#22c55e',
+            backgroundColor: 'rgba(34,197,94,.1)',
+            borderWidth: 2,
+            tension: 0.3,
+            yAxisID: 'y',
+            fill: false,
+          },
+          {
+            label: 'Tasks completed',
+            data: cTasks,
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245,158,11,.1)',
+            borderWidth: 2,
+            tension: 0.3,
+            yAxisID: 'y',
+            fill: false,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            display: true, position: 'bottom',
+            labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 14, padding: 10 }
+          }
+        },
+        scales: {
+          y: {
+            min: 0,
+            ticks: { color: '#94a3b8' },
+            grid: { color: 'rgba(148,163,184,.1)' }
+          },
+          x: {
+            ticks: { color: '#94a3b8', font: { size: 10 } },
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  }
+  {% endif %}
+})();
+</script>
+
+{% endblock %}

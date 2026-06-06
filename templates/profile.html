@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}My Profile — ChurnSense{% endblock %}
+{% block nav_profile %}active{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+
+{% block extra_styles %}
+input{width:100%;}
+input:focus{box-shadow:0 0 0 3px rgba(59,130,246,.18);}
+input:disabled{opacity:.5;cursor:not-allowed;}
+.avatar-big{width:64px;height:64px;border-radius:16px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:1.4rem;font-weight:800;color:#fff;margin-bottom:1rem;}
+.role-badge{display:inline-block;font-size:.68rem;padding:.2rem .7rem;border-radius:99px;font-weight:600;background:rgba(59,130,246,.12);color:#93c5fd;}
+.hint{font-size:.65rem;color:var(--muted);margin-top:.2rem;}
+.recovery-card{background:var(--s1);border:1px solid rgba(59,130,246,.25);border-radius:var(--r);padding:1.2rem 1.4rem;margin-bottom:1rem;}
+.recovery-badge{display:inline-flex;align-items:center;gap:.4rem;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);border-radius:99px;padding:.2rem .7rem;font-size:.68rem;color:#4ade80;margin-bottom:.8rem;}
+.no-recovery-badge{display:inline-flex;align-items:center;gap:.4rem;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:99px;padding:.2rem .7rem;font-size:.68rem;color:#f87171;margin-bottom:.8rem;}
+.id-card{background:linear-gradient(135deg,rgba(59,130,246,.08),rgba(139,92,246,.08));border:1px solid rgba(59,130,246,.2);border-radius:12px;padding:1rem 1.2rem;margin-bottom:1rem;display:flex;align-items:center;gap:.9rem;}
+.id-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;}
+.id-label{font-size:.65rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:.2rem;}
+.id-value{font-family:monospace;font-size:.95rem;font-weight:700;letter-spacing:.08em;}
+{% endblock %}
+
+{% block content %}
+<div style="max-width:560px;">
+
+  {% if success %}<div class="success-msg">✅ {{ success }}</div>{% endif %}
+  {% if error %}<div class="error-msg">⚠️ {{ error }}</div>{% endif %}
+
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.2rem;">
+      <div class="avatar-big">{{ user.full_name[:2].upper() }}</div>
+      <div>
+        <div style="font-family:var(--fh);font-size:1.1rem;font-weight:700;">{{ user.full_name }}</div>
+        <div style="font-size:.8rem;color:var(--muted);margin:.2rem 0;">{{ user.email }}</div>
+        <span class="role-badge">{{ user.role.replace('_',' ').title() }}</span>
+      </div>
+    </div>
+
+    <!-- ── ID Card حسب الدور ── -->
+    {% if user.employee_id %}
+      {% if user.role == 'hr_head' %}
+      <div class="id-card">
+        <div class="id-icon" style="background:rgba(234,179,8,.15);">👑</div>
+        <div>
+          <div class="id-label">HR Head ID</div>
+          <div class="id-value" style="color:#fde047;">{{ user.employee_id }}</div>
+        </div>
+      </div>
+      {% elif user.role == 'institution_manager' %}
+      <div class="id-card">
+        <div class="id-icon" style="background:rgba(59,130,246,.15);">🏛️</div>
+        <div>
+          <div class="id-label">Manager ID</div>
+          <div class="id-value" style="color:#93c5fd;">{{ user.employee_id }}</div>
+        </div>
+      </div>
+      {% elif user.role == 'hr_officer' %}
+      <div class="id-card">
+        <div class="id-icon" style="background:rgba(34,197,94,.15);">👤</div>
+        <div>
+          <div class="id-label">Employee ID</div>
+          <div class="id-value" style="color:#4ade80;">{{ user.employee_id }}</div>
+        </div>
+      </div>
+      {% endif %}
+    {% endif %}
+
+    <div class="card-title">Update Profile</div>
+    <form method="POST">
+      <input type="hidden" name="action" value="update_profile"/>
+      <div class="fg">
+        <label>Full Name</label>
+        <input type="text" name="full_name" value="{{ user.full_name }}" required/>
+      </div>
+      <div class="fg">
+        <label>Email (Login)</label>
+        <input type="email" value="{{ user.email }}" disabled/>
+      </div>
+      <div class="fg">
+        <label>Department</label>
+        <input type="text" name="department" value="{{ user.department or '' }}" placeholder="Your department"/>
+      </div>
+      <div class="fg">
+        <label>Role</label>
+        <input value="{{ user.role.replace('_',' ').title() }}" disabled/>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">💾 Save Changes</button>
+    </form>
+  </div>
+
+  <div class="recovery-card">
+    <div class="card-title">🔑 Recovery Email</div>
+    {% if user.recovery_email %}
+    <div class="recovery-badge">✅ Recovery email set</div>
+    {% else %}
+    <div class="no-recovery-badge">⚠️ No recovery email set</div>
+    {% endif %}
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:1rem;line-height:1.6;">
+      Set a real email address to receive password reset links.
+    </p>
+    <form method="POST">
+      <input type="hidden" name="action" value="update_recovery"/>
+      <div class="fg">
+        <label>Recovery Email</label>
+        <input type="email" name="recovery_email" placeholder="your.real@gmail.com" value="{{ user.recovery_email or '' }}"/>
+        <span class="hint">📧 Password reset links will be sent here</span>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">💾 Save Recovery Email</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Change Password</div>
+    <form method="POST">
+      <input type="hidden" name="action" value="change_password"/>
+      <div class="fg">
+        <label>Current Password</label>
+        <input type="password" name="old_password" placeholder="Your current password" required/>
+      </div>
+      <div class="fg">
+        <label>New Password</label>
+        <input type="password" name="new_password" placeholder="Min 8 characters" required/>
+      </div>
+      <div class="fg">
+        <label>Confirm New Password</label>
+        <input type="password" name="new_password2" placeholder="Repeat new password" required/>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">🔒 Change Password</button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

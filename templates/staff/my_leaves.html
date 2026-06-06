@@ -1,0 +1,363 @@
+{% extends 'base.html' %}
+{% block title %}My Leaves — ChurnSense{% endblock %}
+{% block content %}
+
+<style>
+  .ml-wrap * { box-sizing: border-box; }
+  .ml-wrap {
+    --w-panel: #0f172a;
+    --w-panel-2: #111c33;
+    --w-border: rgba(148,163,184,.15);
+    --w-border-hi: rgba(148,163,184,.30);
+    --w-text: #e2e8f0;
+    --w-text-dim: #94a3b8;
+    --w-text-mute: #64748b;
+    --w-accent: #6366f1;
+    --w-success: #22c55e;
+    --w-warn: #eab308;
+    --w-danger: #ef4444;
+    color: var(--w-text);
+    max-width: 1280px; margin: 0 auto;
+    padding: 24px 28px 80px;
+    font-family: inherit;
+  }
+  .ml-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 18px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--w-border);
+  }
+  .ml-head h1 {
+    margin: 0; font-size: 22px; font-weight: 500;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .ml-new-btn {
+    padding: 9px 18px;
+    background: var(--w-accent); border: 1px solid var(--w-accent);
+    color: white; border-radius: 8px;
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: inherit;
+  }
+  .ml-new-btn:hover { background: #4f46e5; }
+
+  .ml-grid { display: grid; gap: 14px; margin-bottom: 14px; }
+  .ml-grid-stats { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 900px) { .ml-grid-stats { grid-template-columns: repeat(2, 1fr); } }
+
+  .ml-card {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .ml-card.accent-good { border-left: 3px solid var(--w-success); }
+  .ml-card.accent-info { border-left: 3px solid var(--w-accent); }
+  .ml-card.accent-warn { border-left: 3px solid var(--w-warn); }
+  .ml-card.accent-danger { border-left: 3px solid var(--w-danger); }
+  .ml-card h3 {
+    margin: 0 0 12px;
+    font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .ml-stat-num {
+    font-size: 26px; font-weight: 500; line-height: 1; margin-bottom: 4px;
+  }
+  .ml-stat-num.good { color: #4ade80; }
+  .ml-stat-num.warn { color: #facc15; }
+  .ml-stat-num.info { color: #a5b4fc; }
+  .ml-stat-num.danger { color: #fca5a5; }
+  .ml-stat-label {
+    font-size: 10px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .ml-stat-sub { font-size: 11px; color: var(--w-text-mute); margin-top: 6px; }
+
+  /* Leave row */
+  .ml-row {
+    background: var(--w-panel-2);
+    border: 1px solid var(--w-border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .ml-row-icon {
+    width: 40px; height: 40px; border-radius: 8px;
+    background: var(--w-panel); border: 1px solid var(--w-border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .ml-row-body { flex: 1; min-width: 0; }
+  .ml-row-title {
+    font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .ml-row-meta {
+    font-size: 11px; color: var(--w-text-dim);
+    margin-top: 3px;
+  }
+  .ml-row-reason {
+    font-size: 11px; color: var(--w-text-mute);
+    margin-top: 4px; font-style: italic;
+  }
+
+  .ml-pill {
+    font-size: 10px; padding: 3px 9px; border-radius: 10px;
+    text-transform: uppercase; letter-spacing: .04em;
+    border: 1px solid transparent; font-weight: 500;
+  }
+  .ml-pill.pending  { background: rgba(234,179,8,.12); color: #facc15; border-color: rgba(234,179,8,.3); }
+  .ml-pill.approved { background: rgba(34,197,94,.12); color: #4ade80; border-color: rgba(34,197,94,.3); }
+  .ml-pill.rejected { background: rgba(239,68,68,.12); color: #fca5a5; border-color: rgba(239,68,68,.3); }
+  .ml-pill.muted    { background: var(--w-panel-2); color: var(--w-text-dim); border-color: var(--w-border); }
+
+  .ml-empty {
+    text-align: center; padding: 40px 20px;
+    color: var(--w-text-mute); font-size: 13px;
+  }
+  .ml-empty-icon { font-size: 40px; margin-bottom: 10px; opacity: .5; }
+
+  /* Modal */
+  #leaveModal.ml-modal {
+    display: none !important;
+    position: fixed !important;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.85) !important;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 99999 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 20px;
+  }
+  #leaveModal.ml-modal.show { display: flex !important; }
+  #leaveModal .ml-modal-body {
+    background: #0f172a !important;
+    border: 1px solid rgba(148,163,184,.4) !important;
+    border-radius: 12px;
+    padding: 24px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    color: #e2e8f0;
+  }
+  .ml-modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 18px;
+  }
+  .ml-modal-head h3 { margin: 0; font-size: 16px; font-weight: 500; }
+  .ml-modal-close {
+    background: none; border: none; color: var(--w-text); cursor: pointer;
+    font-size: 20px; padding: 0 6px;
+  }
+  .ml-fg { margin-bottom: 14px; }
+  .ml-fg label {
+    display: block; font-size: 11px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-bottom: 6px; font-weight: 500;
+  }
+  #leaveModal .ml-fg input,
+  #leaveModal .ml-fg select,
+  #leaveModal .ml-fg textarea {
+    width: 100%;
+    padding: 10px 12px;
+    background: #111c33 !important;
+    border: 1px solid rgba(148,163,184,.25) !important;
+    border-radius: 7px;
+    color: #e2e8f0 !important;
+    font-size: 13px;
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  #leaveModal .ml-fg select option {
+    background: #0f172a;
+    color: #e2e8f0;
+  }
+  #leaveModal .ml-fg textarea {
+    resize: vertical;
+    min-height: 70px;
+  }
+  .ml-fg input:focus, .ml-fg select:focus, .ml-fg textarea:focus {
+    outline: none; border-color: rgba(99,102,241,.5);
+  }
+  .ml-fg input[type="date"] { color-scheme: dark; }
+  .ml-fg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ml-modal-foot {
+    display: flex; justify-content: flex-end; gap: 10px;
+    margin-top: 18px; padding-top: 14px;
+    border-top: 1px solid var(--w-border);
+  }
+  #leaveModal .ml-btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid rgba(148,163,184,.3) !important;
+    background: #111c33 !important;
+    color: #e2e8f0 !important;
+    font-family: inherit;
+  }
+  #leaveModal .ml-btn.primary {
+    background: #6366f1 !important;
+    border-color: #6366f1 !important;
+    color: white !important;
+  }
+  #leaveModal .ml-btn.primary:hover { background: #4f46e5 !important; }
+  #leaveModal .ml-btn:hover:not(.primary) {
+    border-color: rgba(148,163,184,.5) !important;
+  }
+
+  #leaveModal .ml-info {
+    background: rgba(99,102,241,.12) !important;
+    border: 1px solid rgba(99,102,241,.35) !important;
+    border-radius: 7px;
+    padding: 10px 12px;
+    font-size: 11px;
+    color: #cbd5e1 !important;
+    margin-bottom: 16px;
+    line-height: 1.55;
+  }
+  #leaveModal .ml-modal-head h3 {
+    color: #e2e8f0 !important;
+  }
+  #leaveModal .ml-modal-close {
+    color: #94a3b8 !important;
+  }
+  #leaveModal .ml-modal-close:hover { color: #e2e8f0 !important; }
+  #leaveModal .ml-fg label {
+    color: #94a3b8 !important;
+  }
+  #leaveModal .ml-modal-foot {
+    border-top: 1px solid rgba(148,163,184,.15) !important;
+  }
+</style>
+
+<div class="ml-wrap">
+  <div class="ml-head">
+    <h1>🏖 My leaves</h1>
+    <button type="button" class="ml-new-btn" onclick="document.getElementById('leaveModal').classList.add('show')">
+      ➕ Request leave
+    </button>
+  </div>
+
+  <!-- STAT TILES -->
+  <div class="ml-grid ml-grid-stats">
+    <div class="ml-card accent-good">
+      <div class="ml-stat-label">Available</div>
+      <div class="ml-stat-num good">{{ balance }}</div>
+      <div class="ml-stat-sub">days remaining</div>
+    </div>
+    <div class="ml-card accent-info">
+      <div class="ml-stat-label">Used</div>
+      <div class="ml-stat-num info">{{ used_days }}</div>
+      <div class="ml-stat-sub">approved days</div>
+    </div>
+    <div class="ml-card accent-warn">
+      <div class="ml-stat-label">Pending</div>
+      <div class="ml-stat-num warn">{{ pending }}</div>
+      <div class="ml-stat-sub">awaiting HoD</div>
+    </div>
+    <div class="ml-card accent-info">
+      <div class="ml-stat-label">Approved</div>
+      <div class="ml-stat-num info">{{ approved }}</div>
+      <div class="ml-stat-sub">total requests</div>
+    </div>
+  </div>
+
+  <!-- LEAVES LIST -->
+  <div class="ml-card">
+    <h3>📜 Recent requests</h3>
+    {% if leaves %}
+      {% for l in leaves %}
+      <div class="ml-row">
+        <div class="ml-row-icon">
+          {% if l.type == 'sick' %}🤒
+          {% elif l.type == 'annual' %}🏖
+          {% elif l.type == 'emergency' %}🚨
+          {% elif l.type == 'maternity' %}👶
+          {% else %}📅{% endif %}
+        </div>
+        <div class="ml-row-body">
+          <div class="ml-row-title">
+            {{ l.type|title }} leave — {{ l.days }} day{{ '' if l.days == 1 else 's' }}
+            <span class="ml-pill {{ l.status }}">{{ l.status }}</span>
+          </div>
+          <div class="ml-row-meta">
+            {% if l.start_date %}{{ l.start_date }}{% endif %}
+            {% if l.end_date and l.end_date != l.start_date %} → {{ l.end_date }}{% endif %}
+            {% if l.created_at %} · Requested {{ l.created_at.strftime('%b %d') }}{% endif %}
+          </div>
+          {% if l.reason %}<div class="ml-row-reason">"{{ l.reason }}"</div>{% endif %}
+          {% if l.rejection_reason %}
+          <div class="ml-row-reason" style="color:#fca5a5;">
+            ✗ {{ l.rejection_reason }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="ml-empty">
+        <div class="ml-empty-icon">🏖</div>
+        No leave requests yet.<br>
+        <a href="#" onclick="document.getElementById('leaveModal').classList.add('show');return false;" style="color:#a5b4fc;text-decoration:none;font-size:12px;">
+          → Submit your first request
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- REQUEST MODAL -->
+<div id="leaveModal" class="ml-modal">
+  <div class="ml-modal-body">
+    <div class="ml-modal-head">
+      <h3>🏖 New leave request</h3>
+      <button type="button" class="ml-modal-close" onclick="document.getElementById('leaveModal').classList.remove('show')">×</button>
+    </div>
+    <div class="ml-info">
+      🔔 Your HoD will receive a notification immediately after submission.
+    </div>
+    <form method="POST" action="/my-leaves/request">
+      <div class="ml-fg">
+        <label>Leave type</label>
+        <select name="leave_type" required>
+          <option value="annual">🏖 Annual</option>
+          <option value="sick">🤒 Sick</option>
+          <option value="emergency">🚨 Emergency</option>
+          <option value="maternity">👶 Maternity</option>
+          <option value="other">📅 Other</option>
+        </select>
+      </div>
+      <div class="ml-fg ml-fg-row">
+        <div>
+          <label>Start date</label>
+          <input type="date" name="start_date" required>
+        </div>
+        <div>
+          <label>End date</label>
+          <input type="date" name="end_date" required>
+        </div>
+      </div>
+      <div class="ml-fg">
+        <label>Reason (optional)</label>
+        <textarea name="reason" rows="3" placeholder="Brief reason for your request…"></textarea>
+      </div>
+      <div class="ml-modal-foot">
+        <button type="button" class="ml-btn" onclick="document.getElementById('leaveModal').classList.remove('show')">Cancel</button>
+        <button type="submit" class="ml-btn primary">Submit request</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.getElementById('leaveModal').addEventListener('click', function(e) {
+  if (e.target.id === 'leaveModal') this.classList.remove('show');
+});
+</script>
+
+{% endblock %}

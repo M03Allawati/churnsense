@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">🔍 HR Audits</h1>
+</div>
+
+<div style="background:linear-gradient(135deg, #8b5cf615, transparent); border:1px solid #8b5cf640; border-radius:14px; padding:1.2rem; margin-bottom:1.2rem;">
+  <h3 style="margin:0 0 .3rem 0; color:#8b5cf6;">HR Officer Validation Queue</h3>
+  <p style="margin:0; opacity:.85; font-size:.85rem;">
+    Audit ML predictions for accuracy, fairness, and completeness. Validate ✓, Send Back 🔄, or Flag Urgent ⚠.
+  </p>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  <div class="card" style="border-left:4px solid #f59e0b;">
+    <div style="font-size:.7rem; opacity:.6;">PENDING AUDIT</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem;">{{ stats.pending }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #ef4444;">
+    <div style="font-size:.7rem; opacity:.6;">HIGH RISK</div>
+    <div style="font-size:1.8rem; font-weight:700; color:#ef4444; margin-top:.3rem;">{{ stats.high_risk }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #dc2626;">
+    <div style="font-size:.7rem; opacity:.6;">LET_GO REC</div>
+    <div style="font-size:1.8rem; font-weight:700; color:#dc2626; margin-top:.3rem;">{{ stats.let_go }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #22c55e;">
+    <div style="font-size:.7rem; opacity:.6;">VALIDATED THIS WEEK</div>
+    <div style="font-size:1.8rem; font-weight:700; color:#22c55e; margin-top:.3rem;">{{ stats.validated_week }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3 style="margin:0 0 .8rem 0; font-size:.95rem;">📋 Pending Audits</h3>
+  
+  {% if audits %}
+    {% for a in audits %}
+    <div style="padding:.7rem; margin:.4rem 0; background:var(--s2); border-radius:8px; border-left:3px solid {% if a.risk_level == 'critical' %}#dc2626{% elif a.risk_level == 'high' %}#ef4444{% elif a.risk_level == 'medium' %}#f59e0b{% else %}#22c55e{% endif %};">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:.7rem; align-items:flex-start;">
+        <div style="flex:1; min-width:220px;">
+          <strong style="font-size:.9rem;">{{ a.full_name }}</strong>
+          <span style="margin-left:.5rem; padding:.15rem .5rem; border-radius:99px; font-size:.7rem; font-weight:600;
+                background:{% if a.risk_level == 'critical' %}#dc262620; color:#dc2626
+                {% elif a.risk_level == 'high' %}#ef444420; color:#ef4444
+                {% elif a.risk_level == 'medium' %}#f59e0b20; color:#f59e0b
+                {% else %}#22c55e20; color:#22c55e{% endif %};">
+            {{ a.risk_level|upper if a.risk_level else 'N/A' }} • {{ '%.0f'|format((a.churn_pct or 0)) }}%
+          </span>
+          {% if a.has_overrides %}
+          <span style="margin-left:.3rem; padding:.15rem .5rem; border-radius:99px; font-size:.7rem; background:#f59e0b20; color:#f59e0b;">⚠ overrides</span>
+          {% endif %}
+          {% if a.manager_rec == 'let_go' %}
+          <span style="margin-left:.3rem; padding:.15rem .5rem; border-radius:99px; font-size:.7rem; font-weight:600; background:#dc262620; color:#dc2626;">🔴 LET_GO</span>
+          {% endif %}
+          <div style="font-size:.72rem; opacity:.6; margin-top:.2rem;">
+            {{ a.department or '—' }} • Predicted {{ a.prediction_locked_at.strftime('%b %d, %H:%M') if a.prediction_locked_at else '—' }}
+          </div>
+        </div>
+        <a href="{{ url_for('hr_officer_audit_page', assessment_id=a.id) }}" 
+           style="padding:.5rem 1rem; background:#8b5cf6; color:white; text-decoration:none; border-radius:6px; font-size:.82rem; font-weight:600;">
+          🔍 Audit →
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <p style="text-align:center; opacity:.6; padding:2rem;">No pending audits ✓</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('⚠️', 'Training Gaps', 'Overdue and pending courses', '#06b6d4') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="background:linear-gradient(135deg, #ef444415, transparent); border-left:4px solid #ef4444; border-radius:8px; padding:1rem 1.5rem; margin-bottom:1rem;">
+  <strong style="color:#fca5a5;">⚠️ Training Gaps:</strong>
+  <p style="margin:.4rem 0 0 0; font-size:.85rem; opacity:.85;">Overdue and pending training assignments. Address these to keep your workforce skills current.</p>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#ef4444;">🚨 Overdue ({{ overdue|length }})</h3>
+    {% if overdue %}
+      {% for o in overdue %}
+      <div style="padding:.6rem 0; border-bottom:1px solid var(--bd); display:flex; justify-content:space-between;">
+        <div>
+          <strong style="font-size:.85rem;">{{ o.employee_name }}</strong>
+          <div style="font-size:.75rem; opacity:.7;">📚 {{ o.course_name }}</div>
+        </div>
+        <span style="color:#ef4444; font-weight:700; font-size:.85rem;">{{ o.days_overdue }}d late</span>
+      </div>
+      {% endfor %}
+    {% else %}<p style="opacity:.6; text-align:center; padding:1rem;">✨ No overdue training!</p>{% endif %}
+  </div>
+  
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#f59e0b;">⏳ Pending Start ({{ pending|length }})</h3>
+    {% if pending %}
+      {% for p in pending %}
+      <div style="padding:.6rem 0; border-bottom:1px solid var(--bd);">
+        <strong style="font-size:.85rem;">{{ p.employee_name }}</strong>
+        <div style="font-size:.75rem; opacity:.7;">📚 {{ p.course_name }}</div>
+        {% if p.deadline %}<div style="font-size:.7rem; color:#fbbf24;">Due: {{ p.deadline.strftime('%b %d') }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    {% else %}<p style="opacity:.6; text-align:center; padding:1rem;">No pending</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

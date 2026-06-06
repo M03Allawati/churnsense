@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .pp-wrap { padding: 14px 0; }
+  .pp-header { 
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 14px; margin-bottom: 18px;
+    border-bottom: 1px solid var(--bd);
+  }
+  .pp-title { font-size: 1.1rem; font-weight: 600; margin: 0; }
+  .pp-subtitle { font-size: .78rem; opacity: .65; margin-top: 3px; }
+  .pp-count {
+    padding: 4px 10px; background: var(--s2);
+    border-radius: 12px; font-size: .8rem; font-weight: 600;
+  }
+  .pp-table {
+    width: 100%; border-collapse: collapse;
+    font-size: .85rem;
+  }
+  .pp-table th {
+    text-align: left; padding: 10px 12px;
+    font-size: .68rem; opacity: .55;
+    text-transform: uppercase; letter-spacing: .04em;
+    border-bottom: 1px solid var(--bd);
+    font-weight: 600;
+  }
+  .pp-table td {
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--bd);
+  }
+  .pp-table tr:hover { background: var(--s2); }
+  .pp-name { font-weight: 600; }
+  .pp-meta { font-size: .72rem; opacity: .6; margin-top: 2px; }
+  .pp-risk {
+    display: inline-block; padding: 2px 7px;
+    border-radius: 4px; font-size: .68rem; font-weight: 600;
+    text-transform: uppercase;
+  }
+  .pp-rec { font-size: .72rem; padding: 2px 7px; border-radius: 4px; }
+  .pp-btn {
+    padding: 6px 12px; background: #3b82f6; color: white;
+    border-radius: 5px; font-size: .75rem; font-weight: 600;
+    text-decoration: none; display: inline-block;
+    transition: background .15s;
+  }
+  .pp-btn:hover { background: #2563eb; color: white; }
+  .pp-empty {
+    text-align: center; padding: 50px 20px;
+    opacity: .55; font-size: .9rem;
+  }
+</style>
+
+<div class="pp-wrap">
+  <div class="pp-header">
+    <div>
+      <h1 class="pp-title">🧠 Pending Predictions</h1>
+      <div class="pp-subtitle">Assessments ready for ML prediction (reviewed by dept head)</div>
+    </div>
+    <span class="pp-count">{{ assessments|length }} pending</span>
+  </div>
+
+  {% if assessments %}
+  <table class="pp-table">
+    <thead>
+      <tr>
+        <th>Staff</th>
+        <th>Self Score</th>
+        <th>Mgr Recommendation</th>
+        <th>Risk</th>
+        <th>Reviewed</th>
+        <th style="text-align:right;">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in assessments %}
+      <tr>
+        <td>
+          <div class="pp-name">{{ a.full_name }}</div>
+          <div class="pp-meta">{{ a.department or 'N/A' }} · {{ a.email }}</div>
+        </td>
+        <td><strong>{{ a.overall_score or '—' }}</strong> / 5</td>
+        <td>
+          {% set rec = a.manager_recommendation or 'pending' %}
+          {% set color = '#22c55e' if 'retain' in rec else '#f59e0b' if rec == 'monitor' else '#ef4444' if rec in ['let_go','high_risk'] else '#888' %}
+          <span class="pp-rec" style="background:{{ color }}20; color:{{ color }};">
+            {{ rec.replace('_',' ').title() }}
+          </span>
+        </td>
+        <td>
+          {% set rcolor = '#dc2626' if a.risk_level == 'critical' else '#ef4444' if a.risk_level == 'high' else '#f59e0b' if a.risk_level == 'medium' else '#22c55e' %}
+          <span class="pp-risk" style="background:{{ rcolor }}25; color:{{ rcolor }};">
+            {{ a.risk_level or 'N/A' }}
+          </span>
+        </td>
+        <td style="font-size:.72rem; opacity:.7;">
+          {{ a.mgr_reviewed_at.strftime('%b %d, %H:%M') if a.mgr_reviewed_at else '—' }}
+        </td>
+        <td style="text-align:right;">
+          <a href="{{ url_for('predict') }}?assessment_id={{ a.id }}" class="pp-btn">
+            Run Prediction →
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="pp-empty">
+    <div style="font-size:2rem; margin-bottom:10px;">📋</div>
+    <div>No pending assessments. Complete a department review first.</div>
+    <a href="{{ url_for('dept_review_pending_list') if 'dept_review_pending_list' in url_for|attr('__globals__')|default({}) else '#' }}" 
+       style="display:inline-block; margin-top:14px; color:#3b82f6; font-size:.85rem;">
+      <a href="{{ url_for('reviews_list') }}" style="color:#3b82f6; text-decoration:none; font-weight:600;">→ Go to Reviews to Complete</a>
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

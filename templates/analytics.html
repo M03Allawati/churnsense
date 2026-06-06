@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Analytics — ChurnSense{% endblock %}
+{% block content %}
+<style>
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444;
+}
+.an-wrap{ max-width:1340px; margin:0 auto; padding:24px 28px 80px; color:var(--w-text); }
+.an-hero{
+  background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,197,94,.06));
+  border:1px solid rgba(99,102,241,.25); border-radius:16px;
+  padding:26px 30px; margin-bottom:22px;
+}
+.an-hero h1{ font-size:24px; font-weight:600; margin:0 0 6px; color:var(--w-text); }
+.an-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.kpi-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:22px; }
+.kpi-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px; padding:20px 22px;
+  position:relative; overflow:hidden; transition:all .2s;
+}
+.kpi-card::before{
+  content:""; position:absolute; left:0; top:0; width:3px; height:100%;
+  background:var(--w-accent);
+}
+.kpi-card.danger::before{ background:var(--w-danger); }
+.kpi-card.warn::before{ background:var(--w-warn); }
+.kpi-card.success::before{ background:var(--w-success); }
+.kpi-card:hover{ border-color:var(--w-border-hi); transform:translateY(-2px); }
+.kpi-label{
+  font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  font-weight:600; margin-bottom:8px; display:flex; align-items:center; gap:6px;
+}
+.kpi-value{ font-size:32px; font-weight:700; color:var(--w-accent-2); line-height:1; letter-spacing:-.02em; }
+.kpi-card.danger .kpi-value{ color:#fca5a5; }
+.kpi-card.warn .kpi-value{ color:#facc15; }
+.kpi-card.success .kpi-value{ color:#4ade80; }
+.kpi-sub{ font-size:11px; color:var(--w-text-mute); margin-top:6px; }
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:24px 0 12px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+.chart-panel{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:22px 24px; margin-bottom:16px;
+}
+.chart-panel h2{
+  font-size:14px; font-weight:600; color:var(--w-text); margin:0 0 16px;
+  display:flex; align-items:center; gap:8px;
+}
+.chart-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+@media (max-width:980px){ .chart-grid{ grid-template-columns:1fr; } }
+.chart-canvas-wrap{ position:relative; height:300px; }
+canvas{ max-width:100%; }
+.empty-chart{
+  text-align:center; padding:40px 20px; color:var(--w-text-dim);
+  background:var(--w-panel-2); border:1px dashed var(--w-border-hi); border-radius:10px;
+}
+
+/* Balanced spacing polish */
+.an-wrap{ padding:24px 28px 70px !important; }
+.an-hero{ padding:22px 28px !important; margin-bottom:18px !important; }
+.an-hero h1{ font-size:22px !important; }
+.kpi-card{ padding:18px 20px !important; }
+.kpi-value{ font-size:28px !important; }
+.section-title{ margin:18px 0 10px !important; }
+.chart-panel{ padding:20px 22px !important; margin-bottom:14px !important; }
+.chart-panel h2{ font-size:13px !important; margin:0 0 14px !important; }
+
+</style>
+<div class="an-wrap">
+  <div class="an-hero">
+    <h1>📊 Trend Analytics</h1>
+    <p>Department-wide churn trends, risk distribution, and health scores over time.</p>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">📈 Total Predictions</div>
+      <div class="kpi-value">{{ summary.total or 0 }}</div>
+      <div class="kpi-sub">All time</div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-label">⚠️ Total Churned</div>
+      <div class="kpi-value">{{ summary.churned or 0 }}</div>
+      <div class="kpi-sub">Likely to leave</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">🔄 Churn Rate</div>
+      <div class="kpi-value">{{ summary.churn_rate or 0 }}%</div>
+      <div class="kpi-sub">Overall average</div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-label">🚨 Critical Risk</div>
+      <div class="kpi-value">{{ summary.critical or 0 }}</div>
+      <div class="kpi-sub">Need action now</div>
+    </div>
+  </div>
+  <div class="section-title">Trend visualizations</div>
+  <div class="chart-panel">
+    <h2>📈 Monthly Churn Trend</h2>
+    <div class="chart-canvas-wrap"><canvas id="monthlyChart"></canvas></div>
+  </div>
+  <div class="chart-grid">
+    <div class="chart-panel">
+      <h2>�� Risk Level Trend</h2>
+      <div class="chart-canvas-wrap"><canvas id="riskChart"></canvas></div>
+    </div>
+    <div class="chart-panel">
+      <h2>🏛️ Churn Rate by Department</h2>
+      <div class="chart-canvas-wrap"><canvas id="deptChart"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-panel">
+    <h2>💚 Health Score Trend</h2>
+    <div class="chart-canvas-wrap"><canvas id="healthChart"></canvas></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const COLORS = { text:'#e2e8f0', dim:'#94a3b8', grid:'rgba(148,163,184,.1)',
+                 indigo:'#6366f1', red:'#ef4444', green:'#22c55e', yellow:'#eab308', orange:'#f97316' };
+Chart.defaults.color = COLORS.dim;
+Chart.defaults.font.family = 'inherit';
+
+const monthlyData = {{ monthly_trend|tojson if monthly_trend else '[]'|safe }};
+if(monthlyData.length){
+  new Chart(document.getElementById('monthlyChart'),{
+    type:'line',
+    data:{
+      labels: monthlyData.map(d=>d.month),
+      datasets:[
+        {label:'Likely to Churn', data:monthlyData.map(d=>d.churned), borderColor:COLORS.red, backgroundColor:'rgba(239,68,68,.1)', tension:.3, fill:true},
+        {label:'Likely to Stay', data:monthlyData.map(d=>d.stayed), borderColor:COLORS.green, backgroundColor:'rgba(34,197,94,.1)', tension:.3, fill:true},
+        {label:'Total', data:monthlyData.map(d=>d.total), borderColor:COLORS.indigo, backgroundColor:'transparent', borderDash:[5,5], tension:.3}
+      ]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'top'}}, scales:{ x:{grid:{color:COLORS.grid}}, y:{grid:{color:COLORS.grid}, beginAtZero:true} } }
+  });
+}
+
+const riskData = {{ risk_trend|tojson if risk_trend else '[]'|safe }};
+if(riskData.length){
+  new Chart(document.getElementById('riskChart'),{
+    type:'bar',
+    data:{
+      labels: riskData.map(d=>d.month||d.label),
+      datasets:[
+        {label:'Low', data:riskData.map(d=>d.low||0), backgroundColor:COLORS.green},
+        {label:'Medium', data:riskData.map(d=>d.medium||0), backgroundColor:COLORS.yellow},
+        {label:'High', data:riskData.map(d=>d.high||0), backgroundColor:COLORS.orange},
+        {label:'Critical', data:riskData.map(d=>d.critical||0), backgroundColor:COLORS.red}
+      ]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'top'}}, scales:{ x:{stacked:true, grid:{color:COLORS.grid}}, y:{stacked:true, grid:{color:COLORS.grid}, beginAtZero:true} } }
+  });
+}
+
+const deptData = {{ dept_churn|tojson if dept_churn else '[]'|safe }};
+if(deptData.length){
+  new Chart(document.getElementById('deptChart'),{
+    type:'bar',
+    data:{ labels: deptData.map(d=>d.dept||d.label), datasets:[{label:'Churn Rate %', data:deptData.map(d=>d.churn_rate||d.value||0), backgroundColor:COLORS.indigo, borderRadius:6}] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false}}, y:{grid:{color:COLORS.grid}, beginAtZero:true} } }
+  });
+}
+
+const healthData = {{ health_trend|tojson if health_trend else '[]'|safe }};
+if(healthData.length){
+  new Chart(document.getElementById('healthChart'),{
+    type:'line',
+    data:{ labels: healthData.map(d=>d.month||d.label), datasets:[{label:'Avg Health Score', data:healthData.map(d=>d.avg_health||d.value||0), borderColor:COLORS.green, backgroundColor:'rgba(34,197,94,.15)', tension:.3, fill:true, pointRadius:5, pointBackgroundColor:COLORS.green}] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{color:COLORS.grid}}, y:{grid:{color:COLORS.grid}, beginAtZero:true, max:100} } }
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block head_extra %}
+<style>
+/* Container - prevents overflow */
+.rep-container { width: 100%; max-width: 100%; overflow-x: hidden; box-sizing: border-box; }
+
+/* Header - fully responsive */
+.rep-header { background: linear-gradient(135deg, #8b5cf615, transparent); border: 1px solid #8b5cf640; border-radius: 14px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; box-sizing: border-box; }
+.rep-header > div:first-child { flex: 1; min-width: 250px; }
+.rep-header h1 { margin: 0 0 .3rem 0; font-size: 1.4rem; color: #8b5cf6; }
+.rep-header .subtitle { font-size: .85rem; opacity: .8; line-height: 1.4; }
+.rep-header .meta { font-size: .75rem; opacity: .65; margin-top: .5rem; }
+.rep-actions { display: flex; gap: .5rem; flex-shrink: 0; flex-wrap: wrap; }
+.rep-btn { background: #8b5cf6; color: white; border: none; padding: .55rem 1.1rem; border-radius: 8px; cursor: pointer; font-weight: 600; text-decoration: none; font-size: .82rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .35rem; }
+.rep-btn:hover { background: #7c3aed; }
+.rep-btn-secondary { background: var(--s2); color: var(--text); border: 1px solid var(--bd); }
+
+/* KPI Grid - auto-fit with proper min-width */
+.rep-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; margin-bottom: 1.2rem; }
+.rep-kpi { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: .9rem 1.1rem; min-width: 0; box-sizing: border-box; overflow: hidden; }
+.rep-kpi-label { font-size: .65rem; opacity: .6; letter-spacing: .8px; text-transform: uppercase; margin-bottom: .3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rep-kpi-value { font-size: 1.6rem; font-weight: 700; color: #8b5cf6; word-wrap: break-word; }
+.rep-kpi-sub { font-size: .7rem; opacity: .65; margin-top: .15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Section cards */
+.rep-section { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1.1rem 1.3rem; margin-bottom: 1rem; min-width: 0; overflow: hidden; box-sizing: border-box; }
+.rep-section h2 { margin: 0 0 .4rem 0; font-size: 1rem; color: #c4b5fd; }
+.rep-section .section-sub { font-size: .78rem; opacity: .7; margin: 0 0 .9rem 0; }
+
+/* Grid 2 columns - stacks on mobile */
+.rep-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+@media (max-width: 768px) { .rep-grid-2 { grid-template-columns: 1fr; } }
+
+/* Charts - fully responsive */
+.rep-chart, .rep-chart-lg { position: relative; width: 100%; }
+.rep-chart { height: 260px; }
+.rep-chart-lg { height: 320px; }
+
+/* Tables - scroll horizontally if needed */
+.rep-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rep-table { width: 100%; border-collapse: collapse; font-size: .82rem; min-width: 500px; }
+.rep-table th { text-align: left; padding: .55rem .7rem; border-bottom: 2px solid #8b5cf640; color: #c4b5fd; font-weight: 600; white-space: nowrap; }
+.rep-table td { padding: .5rem .7rem; border-bottom: 1px solid var(--bd); }
+.rep-table tr:hover { background: var(--s); }
+
+/* Badges */
+.rep-badge { padding: .15rem .55rem; border-radius: 99px; font-size: .68rem; font-weight: 600; white-space: nowrap; display: inline-block; }
+.rep-badge.critical { background: #ef444420; color: #ef4444; }
+.rep-badge.high { background: #fb923c20; color: #fb923c; }
+.rep-badge.medium { background: #fcd34d20; color: #fcd34d; }
+.rep-badge.low { background: #22c55e20; color: #22c55e; }
+
+/* Insights */
+.rep-insight { background: linear-gradient(135deg, #8b5cf610, transparent); border-left: 4px solid #8b5cf6; padding: .8rem 1.1rem; border-radius: 8px; margin-bottom: .7rem; font-size: .85rem; line-height: 1.5; }
+.rep-insight strong { color: #c4b5fd; }
+
+.rep-footer { text-align: center; padding: 1rem; opacity: .5; font-size: .75rem; margin-top: 1.5rem; }
+
+/* Print styles */
+@media print {
+  body { background: white !important; color: black !important; }
+  .sidebar, .topbar, .rep-actions, .chat-widget, .nav { display: none !important; }
+}
+</style>
+
+
+
+
+
+
+{% endblock %}
+{% block content %}
+
+<div class="rep-header">
+  <div>
+    <h1>👥 Workforce Demographics</h1>
+    <div class="subtitle">Comprehensive breakdown of your employee base</div>
+    <div class="meta">{{ institution_name }} • Generated: {{ generated_at.strftime('%B %d, %Y at %H:%M') }}</div>
+  </div>
+  <div class="rep-actions">
+    <a href="{{ url_for('an_report_workforce_print') }}" target="_blank" class="rep-btn">📄 Export as PDF</a>
+    <a href="{{ url_for('an_reports') }}" class="rep-btn rep-btn-secondary">← Back</a>
+  </div>
+</div>
+
+
+<div class="rep-kpi-grid">
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Total Employee</div>
+    <div class="rep-kpi-value">{{ total_employees }}</div>
+    <div class="rep-kpi-sub">Active staff</div>
+  </div>
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Gender Diversity</div>
+    <div class="rep-kpi-value" style="font-size:1.4rem;">
+      {{ ((gender.female or 0) / total_employees * 100)|round(0)|int if total_employees else 0 }}% F / {{ ((gender.male or 0) / total_employees * 100)|round(0)|int if total_employees else 0 }}% M
+    </div>
+    <div class="rep-kpi-sub">Female / Male ratio</div>
+  </div>
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Avg Tenure</div>
+    <div class="rep-kpi-value">{{ avg_tenure }}</div>
+    <div class="rep-kpi-sub">Years (estimated)</div>
+  </div>
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Departments</div>
+    <div class="rep-kpi-value">{{ dept_count|length }}</div>
+    <div class="rep-kpi-sub">Org units</div>
+  </div>
+</div>
+
+<div class="rep-grid-2">
+  <div class="rep-section">
+    <h2>⚧ Gender Distribution</h2>
+    <div class="rep-chart">
+      <canvas id="genderChart"></canvas>
+    </div>
+  </div>
+  <div class="rep-section">
+    <h2>📅 Age Distribution</h2>
+    <div class="rep-chart">
+      <canvas id="ageChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="rep-grid-2">
+  <div class="rep-section">
+    <h2>⏱️ Tenure Breakdown</h2>
+    <div class="rep-chart">
+      <canvas id="tenureChart"></canvas>
+    </div>
+  </div>
+  <div class="rep-section">
+    <h2>🏛️ Department Headcount (Top 10)</h2>
+    <div class="rep-chart">
+      <canvas id="deptChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="rep-section">
+  <h2>📋 Department Details</h2>
+  {% if dept_count %}
+  <div class="rep-table-wrap"><table class="rep-table">
+    <thead>
+      <tr><th>Department</th><th>Employee</th><th>% of Total</th></tr>
+    </thead>
+    <tbody>
+    {% for d in dept_count %}
+      <tr>
+        <td><strong>{{ d.dept }}</strong></td>
+        <td>{{ d.c }}</td>
+        <td>{{ ((d.c / total_employees * 100)|round(1)) if total_employees else 0 }}%</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p style="text-align:center;opacity:.6;padding:1.5rem;">No department data available.</p>
+  {% endif %}
+</div>
+
+<div class="rep-footer">ChurnSense Workforce Analytics</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const g = {{ gender|tojson }};
+new Chart(document.getElementById('genderChart'), {
+  type: 'pie',
+  data: { labels: ['Female','Male','Other/Unspecified'], datasets: [{ data: [g.female || 0, g.male || 0, g.other || 0], backgroundColor: ['#ec4899','#3b82f6','#94a3b8'] }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position:'bottom', labels:{color:'#ddd'} } } }
+});
+
+const a = {{ age_dist|tojson }};
+new Chart(document.getElementById('ageChart'), {
+  type: 'bar',
+  data: { labels: ['<25','25-34','35-44','45-54','55+'], datasets: [{ data: [a.under_25 || 0, a.a25_34 || 0, a.a35_44 || 0, a.a45_54 || 0, a.over_55 || 0], backgroundColor: '#8b5cf6', borderRadius: 6 }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: {display: false} }, scales: { y: { beginAtZero: true, ticks:{color:'#888'} }, x: { ticks:{color:'#888'} } } }
+});
+
+const t = {{ tenure|tojson }};
+new Chart(document.getElementById('tenureChart'), {
+  type: 'doughnut',
+  data: { labels: ['<1 yr','1-3 yrs','3-5 yrs','5-10 yrs','10+ yrs'], datasets: [{ data: [t.lt_1 || 0, t.y_1_3 || 0, t.y_3_5 || 0, t.y_5_10 || 0, t.gt_10 || 0], backgroundColor: ['#fca5a5','#fcd34d','#86efac','#7dd3fc','#c4b5fd'], borderWidth: 2, borderColor: '#0f172a' }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position:'bottom', labels:{color:'#ddd'} } } }
+});
+
+const dc = {{ dept_count|tojson }};
+new Chart(document.getElementById('deptChart'), {
+  type: 'bar', data: { labels: dc.map(d => d.dept), datasets: [{ data: dc.map(d => d.c), backgroundColor: '#8b5cf6', borderRadius: 6 }] },
+  options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: {display: false} }, scales: { x: { beginAtZero: true, ticks:{color:'#888'} }, y: { ticks:{color:'#888'} } } }
+});
+</script>
+{% endblock %}

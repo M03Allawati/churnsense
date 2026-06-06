@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% block title %}{{ emp.full_name }} · Employee · ChurnSense{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">👤 {{ emp.full_name }}</h1>
+  <a href="{{ url_for('employees_list') }}" class="btn btn-sm">← Back to list</a>
+</div>
+
+<div class="profile-head card">
+  <div class="profile-avatar">{{ emp.full_name[0]|upper }}</div>
+  <div class="profile-info">
+    <h2>{{ emp.full_name }}</h2>
+    <div class="profile-meta">
+      <span><code>{{ emp.employee_code }}</code></span>
+      <span class="cat-pill cat-{{ emp.job_category }}">{{ emp.job_category|title }}</span>
+      <span>{{ emp.department }}</span>
+      {% if emp.job_subtype %}<span>· {{ emp.job_subtype }}</span>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card" style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;padding:0.9rem 1.1rem;">
+  <a href="{{ url_for('employee_predict', emp_id=emp.id) }}" class="btn btn-primary">🔮 Run Prediction</a>
+  <a href="{{ url_for('review_new') }}?employee_id={{ emp.id }}" class="btn" style="background:rgba(202,138,4,0.15);color:#fcd34d;border:1px solid rgba(202,138,4,0.3);">📋 Create Review</a>
+  
+  <a href="{{ url_for('employee_edit', emp_id=emp.id) }}" class="btn">✏️ Edit</a>
+  <a href="{{ url_for('log_intervention', emp_id=emp.id) }}" class="btn" style="background:rgba(34,197,94,0.1);color:#86efac;border:1px solid rgba(34,197,94,0.3);">📋 Log Intervention</a>
+  <a href="{{ url_for('employee_interventions', emp_id=emp.id) }}" class="btn">📊 View History</a>
+  <form method="POST" action="{{ url_for('employee_delete', emp_id=emp.id) }}" style="display:inline;" onsubmit="return confirm('Deactivate this staff member? (soft delete — data is preserved)');">
+    <button type="submit" class="btn" style="background:rgba(239,68,68,0.1);color:#fca5a5;border:1px solid rgba(239,68,68,0.3);">🗑️ Deactivate</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-title">📋 Profile Details</div>
+  <div class="kv-grid">
+    <div class="kv"><div class="k">Email</div>
+
+{# STAGE 5: Employee Health Score Card #}
+{% if health_score %}
+<div class="card health-card health-{{ health_score.zone }}">
+  <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+    <span>🎯 Employee Health Score</span>
+    <span class="health-trend trend-{{ health_score.trend }}">
+      {% if health_score.trend == 'up' %}▲ Improving
+      {% elif health_score.trend == 'down' %}▼ Declining
+      {% else %}● Stable{% endif %}
+    </span>
+  </div>
+  <div class="health-main">
+    <div class="health-score-big">{{ health_score.score }}</div>
+    <div class="health-score-label">/ 100</div>
+    <div class="health-zone-label zone-{{ health_score.zone }}">
+      {% if health_score.zone == 'green' %}🟢 Healthy
+      {% elif health_score.zone == 'yellow' %}🟡 Watch
+      {% elif health_score.zone == 'orange' %}🟠 At Risk
+      {% else %}🔴 Critical{% endif %}
+    </div>
+  </div>
+  <div class="health-bar">
+    <div class="health-bar-fill zone-{{ health_score.zone }}" style="width:{{ health_score.score }}%;"></div>
+  </div>
+  <div class="health-components">
+    <div class="hc-row"><span class="hc-label">🧠 ML:</span><span class="hc-val">{{ health_score.ml_component }}</span></div>
+    <div class="hc-row"><span class="hc-label">📋 Review:</span><span class="hc-val">{{ health_score.review_component }}</span></div>
+    <div class="hc-row"><span class="hc-label">📊 Activity:</span><span class="hc-val">{{ health_score.activity_component }}</span></div>
+    <div class="hc-row"><span class="hc-label">💬 Trend:</span><span class="hc-val">{{ health_score.sentiment_component }}</span></div>
+    <div class="hc-row"><span class="hc-label">⏰ Tenure:</span><span class="hc-val">{{ health_score.tenure_component }}</span></div>
+  </div>
+</div>
+<style>
+.health-card { padding:1rem 1.2rem; }
+.health-green { border-left:4px solid #16a34a; }
+.health-yellow { border-left:4px solid #ca8a04; }
+.health-orange { border-left:4px solid #ea580c; }
+.health-red { border-left:4px solid #dc2626; }
+.health-main { display:flex; align-items:baseline; gap:0.5rem; margin:0.7rem 0; flex-wrap:wrap; }
+.health-score-big { font-size:3rem; font-weight:800; color:var(--text); line-height:1; }
+.health-score-label { font-size:1rem; color:var(--mut); }
+.health-zone-label { margin-left:auto; font-size:0.85rem; font-weight:600; padding:0.3rem 0.7rem; border-radius:6px; }
+.zone-green { background:rgba(34,197,94,0.15); color:#86efac; }
+.zone-yellow { background:rgba(202,138,4,0.15); color:#fcd34d; }
+.zone-orange { background:rgba(234,88,12,0.15); color:#fdba74; }
+.zone-red { background:rgba(220,38,38,0.15); color:#fca5a5; }
+.health-bar { height:8px; background:var(--s2); border-radius:4px; overflow:hidden; margin-bottom:1rem; }
+.health-bar-fill { height:100%; border-radius:4px; transition:width 0.5s; }
+.health-bar-fill.zone-green { background:#16a34a; }
+.health-bar-fill.zone-yellow { background:#ca8a04; }
+.health-bar-fill.zone-orange { background:#ea580c; }
+.health-bar-fill.zone-red { background:#dc2626; }
+.health-components { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:0.4rem; }
+.hc-row { display:flex; justify-content:space-between; padding:0.3rem 0.5rem; background:var(--s1); border-radius:4px; font-size:0.72rem; }
+.hc-label { color:var(--mut); }
+.hc-val { font-weight:600; color:var(--text); }
+.health-trend { font-size:0.75rem; padding:0.2rem 0.5rem; border-radius:4px; }
+.trend-up { background:rgba(34,197,94,0.15); color:#86efac; }
+.trend-down { background:rgba(239,68,68,0.15); color:#fca5a5; }
+.trend-stable { background:var(--s2); color:var(--mut); }
+</style>
+{% endif %}
+<div class="v">{{ emp.email or '—' }}</div></div>
+    <div class="kv"><div class="k">Phone</div><div class="v">{{ emp.phone or '—' }}</div></div>
+    <div class="kv"><div class="k">Date of Employment</div><div class="v">{{ emp.date_of_employment or '—' }}</div></div>
+    <div class="kv"><div class="k">Years at Company</div><div class="v">{{ emp.years_at_company }}</div></div>
+    <div class="kv"><div class="k">Salary</div><div class="v">{% if emp.salary %}{{ "%.2f"|format(emp.salary) }} OMR{% else %}—{% endif %}</div></div>
+    <div class="kv"><div class="k">Age</div><div class="v">{{ emp.age or '—' }}</div></div>
+    <div class="kv"><div class="k">Supervisor</div><div class="v">{{ emp.supervisor_name or 'Not assigned' }}</div></div>
+    {% if is_super_admin %}
+    <div class="kv"><div class="k">Institution</div><div class="v">{{ emp.institution_name }}</div></div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">📊 Prediction History ({{ predictions|length }})</div>
+  {% if predictions %}
+  <div class="tw">
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Risk</th><th>Probability</th><th>Churn</th></tr>
+      </thead>
+      <tbody>
+        {% for p in predictions %}
+        <tr>
+          <td>{{ p.created_at }}</td>
+          <td><span class="rp risk-{{ p.risk_level|lower }}">{{ p.risk_level }}</span></td>
+          <td>{{ p.probability }}%</td>
+          <td>{{ p.churn_result }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No predictions yet for this staff member.</p>
+  {% endif %}
+</div>
+
+<style>
+.profile-head { display: flex; align-items: center; gap: 1.2rem; padding: 1.3rem; }
+.profile-avatar {
+  width: 70px; height: 70px;
+  background: linear-gradient(135deg, var(--ac), #1e40af);
+  color: white; font-size: 1.8rem; font-weight: 700;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.profile-info h2 { font-size: 1.2rem; margin: 0 0 0.3rem 0; }
+.profile-meta { display: flex; gap: 0.55rem; font-size: 0.8rem; color: var(--mut); flex-wrap: wrap; align-items: center; }
+.profile-meta code { background: var(--s2); padding: 0.1rem 0.45rem; border-radius: 5px; font-size: 0.75rem; }
+.cat-pill {
+  display: inline-block; padding: 0.18rem 0.55rem;
+  border-radius: 11px; font-size: 0.7rem; font-weight: 600;
+}
+.cat-academic       { background: rgba(124,58,237,0.15); color: #c4b5fd; }
+.cat-administrative { background: rgba(59,130,246,0.15); color: #93c5fd; }
+.cat-support        { background: rgba(245,158,11,0.15); color: #fcd34d; }
+.kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+@media (max-width: 600px) { .kv-grid { grid-template-columns: 1fr; } }
+.kv { padding: 0.55rem 0.7rem; background: var(--s1); border-radius: 8px; border: 1px solid var(--bd); }
+.k { font-size: 0.68rem; color: var(--mut); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.2rem; }
+.v { font-size: 0.85rem; font-weight: 500; color: var(--text); }
+.page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem; }
+</style>
+{% endblock %}

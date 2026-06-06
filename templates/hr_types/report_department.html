@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block head_extra %}
+<style>
+/* Container - prevents overflow */
+.rep-container { width: 100%; max-width: 100%; overflow-x: hidden; box-sizing: border-box; }
+
+/* Header - fully responsive */
+.rep-header { background: linear-gradient(135deg, #8b5cf615, transparent); border: 1px solid #8b5cf640; border-radius: 14px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; box-sizing: border-box; }
+.rep-header > div:first-child { flex: 1; min-width: 250px; }
+.rep-header h1 { margin: 0 0 .3rem 0; font-size: 1.4rem; color: #8b5cf6; }
+.rep-header .subtitle { font-size: .85rem; opacity: .8; line-height: 1.4; }
+.rep-header .meta { font-size: .75rem; opacity: .65; margin-top: .5rem; }
+.rep-actions { display: flex; gap: .5rem; flex-shrink: 0; flex-wrap: wrap; }
+.rep-btn { background: #8b5cf6; color: white; border: none; padding: .55rem 1.1rem; border-radius: 8px; cursor: pointer; font-weight: 600; text-decoration: none; font-size: .82rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .35rem; }
+.rep-btn:hover { background: #7c3aed; }
+.rep-btn-secondary { background: var(--s2); color: var(--text); border: 1px solid var(--bd); }
+
+/* KPI Grid - auto-fit with proper min-width */
+.rep-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; margin-bottom: 1.2rem; }
+.rep-kpi { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: .9rem 1.1rem; min-width: 0; box-sizing: border-box; overflow: hidden; }
+.rep-kpi-label { font-size: .65rem; opacity: .6; letter-spacing: .8px; text-transform: uppercase; margin-bottom: .3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rep-kpi-value { font-size: 1.6rem; font-weight: 700; color: #8b5cf6; word-wrap: break-word; }
+.rep-kpi-sub { font-size: .7rem; opacity: .65; margin-top: .15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Section cards */
+.rep-section { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1.1rem 1.3rem; margin-bottom: 1rem; min-width: 0; overflow: hidden; box-sizing: border-box; }
+.rep-section h2 { margin: 0 0 .4rem 0; font-size: 1rem; color: #c4b5fd; }
+.rep-section .section-sub { font-size: .78rem; opacity: .7; margin: 0 0 .9rem 0; }
+
+/* Grid 2 columns - stacks on mobile */
+.rep-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+@media (max-width: 768px) { .rep-grid-2 { grid-template-columns: 1fr; } }
+
+/* Charts - fully responsive */
+.rep-chart, .rep-chart-lg { position: relative; width: 100%; }
+.rep-chart { height: 260px; }
+.rep-chart-lg { height: 320px; }
+
+/* Tables - scroll horizontally if needed */
+.rep-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rep-table { width: 100%; border-collapse: collapse; font-size: .82rem; min-width: 500px; }
+.rep-table th { text-align: left; padding: .55rem .7rem; border-bottom: 2px solid #8b5cf640; color: #c4b5fd; font-weight: 600; white-space: nowrap; }
+.rep-table td { padding: .5rem .7rem; border-bottom: 1px solid var(--bd); }
+.rep-table tr:hover { background: var(--s); }
+
+/* Badges */
+.rep-badge { padding: .15rem .55rem; border-radius: 99px; font-size: .68rem; font-weight: 600; white-space: nowrap; display: inline-block; }
+.rep-badge.critical { background: #ef444420; color: #ef4444; }
+.rep-badge.high { background: #fb923c20; color: #fb923c; }
+.rep-badge.medium { background: #fcd34d20; color: #fcd34d; }
+.rep-badge.low { background: #22c55e20; color: #22c55e; }
+
+/* Insights */
+.rep-insight { background: linear-gradient(135deg, #8b5cf610, transparent); border-left: 4px solid #8b5cf6; padding: .8rem 1.1rem; border-radius: 8px; margin-bottom: .7rem; font-size: .85rem; line-height: 1.5; }
+.rep-insight strong { color: #c4b5fd; }
+
+.rep-footer { text-align: center; padding: 1rem; opacity: .5; font-size: .75rem; margin-top: 1.5rem; }
+
+/* Print styles */
+@media print {
+  body { background: white !important; color: black !important; }
+  .sidebar, .topbar, .rep-actions, .chat-widget, .nav { display: none !important; }
+}
+</style>
+
+
+
+
+
+
+{% endblock %}
+{% block content %}
+
+<div class="rep-header">
+  <div>
+    <h1>🏛️ Department Snapshot</h1>
+    <div class="subtitle">Comprehensive view of all departments with health metrics</div>
+    <div class="meta">{{ institution_name }} • Generated: {{ generated_at.strftime('%B %d, %Y at %H:%M') }}</div>
+  </div>
+  <div class="rep-actions">
+    <a href="{{ url_for('an_report_department_print') }}" target="_blank" class="rep-btn">📄 Export as PDF</a>
+    <a href="{{ url_for('an_reports') }}" class="rep-btn rep-btn-secondary">← Back</a>
+  </div>
+</div>
+
+
+<div class="rep-kpi-grid">
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Total Departments</div>
+    <div class="rep-kpi-value">{{ total_departments }}</div>
+    <div class="rep-kpi-sub">Org units</div>
+  </div>
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Total Employee</div>
+    <div class="rep-kpi-value">{{ total_employees }}</div>
+    <div class="rep-kpi-sub">All departments</div>
+  </div>
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">At Risk</div>
+    <div class="rep-kpi-value" style="color:#ef4444;">{{ total_at_risk }}</div>
+    <div class="rep-kpi-sub">Cross-org</div>
+  </div>
+  <div class="rep-kpi">
+    <div class="rep-kpi-label">Health Rate</div>
+    <div class="rep-kpi-value" style="color:#22c55e;">
+      {{ ((1 - total_at_risk/total_employees)*100)|round(1) if total_employees else 100 }}%
+    </div>
+    <div class="rep-kpi-sub">Stable staff</div>
+  </div>
+</div>
+
+<div class="rep-section">
+  <h2>📊 Department Health Comparison</h2>
+  <div class="rep-chart-lg">
+    <canvas id="deptHealthChart"></canvas>
+  </div>
+</div>
+
+<div class="rep-section">
+  <h2>📋 All Departments Detail</h2>
+  {% if departments %}
+  <div class="rep-table-wrap"><table class="rep-table">
+    <thead>
+      <tr><th>Department</th><th>Code</th><th>Category</th><th>Employee</th><th>At Risk</th><th>Avg Risk Score</th><th>Health</th></tr>
+    </thead>
+    <tbody>
+    {% for d in departments %}
+      {% set risk_pct = ((d.at_risk_count or 0) / (d.employee_count or 1) * 100) if d.employee_count else 0 %}
+      <tr>
+        <td><strong>{{ d.name }}</strong></td>
+        <td><code style="font-size:.75rem;">{{ d.code or '—' }}</code></td>
+        <td>{{ (d.category or 'general')|upper }}</td>
+        <td>{{ d.employee_count or 0 }}</td>
+        <td style="color:{{ '#ef4444' if (d.at_risk_count or 0) > 0 else '#22c55e' }};font-weight:600;">{{ d.at_risk_count or 0 }}</td>
+        <td>{{ "%.2f"|format(d.avg_risk or 0) }}</td>
+        <td>
+          {% if risk_pct < 20 %}<span class="rep-badge low">EXCELLENT</span>
+          {% elif risk_pct < 40 %}<span class="rep-badge medium">GOOD</span>
+          {% elif risk_pct < 60 %}<span class="rep-badge high">CAUTION</span>
+          {% else %}<span class="rep-badge critical">URGENT</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p style="text-align:center;opacity:.6;padding:1.5rem;">No departments configured.</p>
+  {% endif %}
+</div>
+
+<div class="rep-footer">ChurnSense Department Analytics</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const depts = {{ departments|tojson }};
+new Chart(document.getElementById('deptHealthChart'), {
+  type: 'bar',
+  data: { labels: depts.map(d => d.name),
+    datasets: [
+      { label: 'Total Employees', data: depts.map(d => d.employee_count || 0), backgroundColor: '#8b5cf6', borderRadius: 6 },
+      { label: 'At Risk', data: depts.map(d => d.at_risk_count || 0), backgroundColor: '#ef4444', borderRadius: 6 }
+    ] },
+  options: { responsive: true, maintainAspectRatio: false,
+    plugins: { legend: {labels:{color:'#ddd'}} },
+    scales: { y: { beginAtZero: true, ticks:{color:'#888'} }, x: { ticks:{color:'#888'} } } }
+});
+</script>
+{% endblock %}

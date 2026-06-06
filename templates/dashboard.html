@@ -1,0 +1,441 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ChurnSense{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block extra_styles %}
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444;
+}
+.dash-wrap{ max-width:1380px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+
+/* Recovery alert */
+.recovery-alert{
+  background:linear-gradient(135deg, rgba(234,179,8,.10), rgba(234,179,8,.05));
+  border:1px solid rgba(234,179,8,.30); border-radius:12px;
+  padding:14px 20px; margin-bottom:16px;
+  display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+}
+.recovery-alert-text{ font-size:13px; color:#fde047; }
+.recovery-alert-text strong{ color:#fbbf24; }
+.recovery-alert-text a{ color:#facc15; font-weight:600; text-decoration:none; margin-left:6px; }
+.recovery-alert-close{ cursor:pointer; color:#94a3b8; font-size:12px; white-space:nowrap; }
+.recovery-alert-close:hover{ color:#e2e8f0; }
+
+/* Hero */
+.dash-hero{
+  background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,197,94,.06));
+  border:1px solid rgba(99,102,241,.25); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+  display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;
+}
+.dash-hero-left h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 4px !important; color:var(--w-text) !important; letter-spacing:-.01em; }
+.dash-hero-left p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.dash-hero-badge{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:8px 14px; background:rgba(99,102,241,.15); border:1px solid rgba(99,102,241,.35);
+  border-radius:20px; font-size:11px; color:var(--w-accent-2); font-weight:600;
+  text-transform:uppercase; letter-spacing:.05em;
+}
+
+/* Section title */
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:18px 0 10px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+
+/* KPI grid */
+.kpi-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:18px; }
+@media (max-width:1100px){ .kpi-grid{ grid-template-columns:repeat(3, 1fr); } }
+@media (max-width:680px){ .kpi-grid{ grid-template-columns:repeat(2, 1fr); } }
+.kpi-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:18px 20px; position:relative; overflow:hidden; transition:all .2s;
+}
+.kpi-card::before{
+  content:""; position:absolute; left:0; top:0; width:3px; height:100%;
+  background:var(--w-accent);
+}
+.kpi-card.danger::before{ background:var(--w-danger); }
+.kpi-card.warn::before{ background:var(--w-warn); }
+.kpi-card.success::before{ background:var(--w-success); }
+.kpi-card.purple::before{ background:#a855f7; }
+.kpi-card:hover{ border-color:var(--w-border-hi); transform:translateY(-2px); }
+.kpi-label{
+  font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em;
+  font-weight:600; margin-bottom:8px;
+}
+.kpi-value{ font-size:28px; font-weight:700; color:var(--w-accent-2); line-height:1; letter-spacing:-.02em; }
+.kpi-card.danger .kpi-value{ color:#fca5a5; }
+.kpi-card.warn .kpi-value{ color:#facc15; }
+.kpi-card.success .kpi-value{ color:#4ade80; }
+.kpi-card.purple .kpi-value{ color:#c084fc; }
+.kpi-sub{ font-size:11px; color:var(--w-text-mute); margin-top:6px; }
+
+/* Charts grid */
+.charts-grid{
+  display:grid; grid-template-columns:1fr 1.6fr; gap:14px; margin-bottom:14px;
+}
+@media (max-width:980px){ .charts-grid{ grid-template-columns:1fr; } }
+.chart-panel{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:20px 22px;
+}
+.chart-panel-title{
+  font-size:13px; font-weight:600; color:var(--w-text); margin:0 0 14px;
+  display:flex; align-items:center; gap:8px;
+}
+.chart-canvas-wrap{ position:relative; height:260px; max-height:260px; }
+
+/* Recent table */
+.recent-panel{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:20px 22px;
+}
+.recent-header{
+  display:flex; justify-content:space-between; align-items:center; gap:14px;
+  margin-bottom:14px; flex-wrap:wrap;
+}
+.recent-header h3{
+  font-size:13px; font-weight:600; color:var(--w-text); margin:0;
+  display:flex; align-items:center; gap:8px;
+}
+.recent-actions{ display:flex; gap:8px; }
+.recent-btn{
+  padding:7px 13px; background:var(--w-panel-2); border:1px solid var(--w-border);
+  color:var(--w-text); border-radius:7px; font-size:12px; font-weight:600;
+  text-decoration:none; transition:all .15s;
+  display:inline-flex; align-items:center; gap:5px;
+}
+.recent-btn:hover{ border-color:var(--w-border-hi); }
+.recent-btn.primary{
+  background:linear-gradient(135deg, #6366f1, #4f46e5); border:none; color:white;
+  box-shadow:0 3px 10px rgba(99,102,241,.35);
+}
+
+.tbl{ width:100%; border-collapse:collapse; }
+.tbl thead th{
+  text-align:left; padding:11px 14px; font-size:10px; color:var(--w-text-dim);
+  text-transform:uppercase; letter-spacing:.05em; font-weight:600;
+  background:var(--w-panel-2); border-bottom:1px solid var(--w-border);
+}
+.tbl thead th:first-child{ border-radius:8px 0 0 0; }
+.tbl thead th:last-child{ border-radius:0 8px 0 0; }
+.tbl tbody td{
+  padding:12px 14px; font-size:13px; color:var(--w-text);
+  border-bottom:1px solid rgba(148,163,184,.08);
+  vertical-align:middle;
+}
+.tbl tbody tr:hover td{ background:rgba(99,102,241,.04); }
+.tbl tbody tr:last-child td{ border-bottom:none; }
+
+.emp-cell{ display:flex; align-items:center; gap:10px; }
+.emp-avatar{
+  width:30px; height:30px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, #6366f1, #4f46e5); color:white;
+  font-size:11px; font-weight:600;
+}
+.emp-name{ font-weight:600; color:var(--w-text); }
+
+.rp{
+  display:inline-block; font-size:10px; padding:3px 9px; border-radius:10px;
+  text-transform:uppercase; letter-spacing:.05em; font-weight:700;
+}
+.rp-low, .rp-LOW{ background:rgba(34,197,94,.15); color:#4ade80; border:1px solid rgba(34,197,94,.3); }
+.rp-medium, .rp-MEDIUM{ background:rgba(234,179,8,.15); color:#facc15; border:1px solid rgba(234,179,8,.3); }
+.rp-high, .rp-HIGH{ background:rgba(249,115,22,.15); color:#fb923c; border:1px solid rgba(249,115,22,.3); }
+.rp-critical, .rp-CRITICAL{ background:rgba(239,68,68,.18); color:#fca5a5; border:1px solid rgba(239,68,68,.4); }
+
+.result-yes{ color:#fca5a5; font-weight:700; }
+.result-no{ color:#4ade80; font-weight:700; }
+
+.hs-wrap{ display:flex; align-items:center; gap:8px; }
+.hs-bar{ width:50px; height:5px; background:var(--w-panel-2); border-radius:3px; overflow:hidden; }
+.hs-fill{ height:100%; border-radius:3px; }
+.hs-num{ font-weight:700; font-size:13px; min-width:22px; }
+.hs-label{ font-size:10px; color:var(--w-text-mute); text-transform:uppercase; }
+
+.empty-state{
+  text-align:center; padding:50px 20px; color:var(--w-text-dim);
+}
+.empty-icon{ font-size:40px; margin-bottom:12px; opacity:.5; }
+.empty-title{ font-size:14px; color:var(--w-text); font-weight:600; margin-bottom:6px; }
+.empty-text{ font-size:12px; }
+
+.dim{ color:var(--w-text-dim); }
+.mute{ color:var(--w-text-mute); font-size:11px; }
+
+/* Fix chart sizing - prevent overflow */
+.chart-panel canvas{ max-height:260px !important; }
+.chart-panel{ min-height:320px; }
+
+{% endblock %}
+
+{% block content %}
+<div class="dash-wrap">
+
+  {% if current_user and not current_user.recovery_email %}
+  <div class="recovery-alert" id="recoveryAlert">
+    <div class="recovery-alert-text">
+      ⚠️ <strong>No recovery email set.</strong> Add one to your profile so you can reset your password if you forget it.
+      <a href="{{ url_for('profile') }}">→ Add Now</a>
+    </div>
+    <span class="recovery-alert-close" onclick="document.getElementById('recoveryAlert').style.display='none'">✕ Dismiss</span>
+  </div>
+  {% endif %}
+
+  <!-- Hero -->
+  <div class="dash-hero">
+    <div class="dash-hero-left">
+      <h1>📊 Dashboard</h1>
+      <p>
+        {% if session.get('role') == 'dept_head' %}
+          Your department's churn analytics and recent predictions
+        {% elif session.get('role') == 'super_admin' %}
+          Platform-wide churn analytics across all institutions
+        {% else %}
+          Institution-wide churn analytics and recent predictions
+        {% endif %}
+      </p>
+    </div>
+    <div class="dash-hero-badge">
+      {% if session.get('role') == 'dept_head' %}🎓 Department View
+      {% elif session.get('role') == 'super_admin' %}✨ Platform View
+      {% elif session.get('role') == 'hr_head' %}◆ HR Head View
+      {% elif session.get('role') == 'institution_manager' %}★ Manager View
+      {% else %}🏛️ Institution View
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- KPI tiles -->
+  <div class="section-title">Key metrics</div>
+  <div class="kpi-grid">
+    {% if session.get('role') == 'dept_head' %}
+    <div class="kpi-card success">
+      <div class="kpi-label">👥 Team Size</div>
+      <div class="kpi-value">{{ stats.team_size or 0 }}</div>
+      <div class="kpi-sub">Active staff</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">📋 Pending Reviews</div>
+      <div class="kpi-value">{{ stats.pending_reviews or 0 }}</div>
+      <div class="kpi-sub">
+        {% if (stats.pending_reviews or 0) > 0 %}
+          Awaiting your action
+        {% else %}
+          All caught up
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+    <div class="kpi-card">
+      <div class="kpi-label">📈 Total Predictions</div>
+      <div class="kpi-value">{{ stats.total or 0 }}</div>
+      <div class="kpi-sub">All time</div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-label">⚠️ Likely to Churn</div>
+      <div class="kpi-value">{{ stats.churn_yes or 0 }}</div>
+      <div class="kpi-sub">
+        {% if stats.total and stats.total > 0 %}
+          {{ ((stats.churn_yes or 0) * 100 // stats.total) }}% of total
+        {% else %}No data yet{% endif %}
+      </div>
+    </div>
+    <div class="kpi-card {% if (stats.critical or 0) > 0 %}warn{% else %}success{% endif %}">
+      <div class="kpi-label">🚨 Critical Risk</div>
+      <div class="kpi-value">{{ stats.critical or 0 }}</div>
+      <div class="kpi-sub">
+        {% if (stats.critical or 0) > 0 %}
+          Needs immediate action
+        {% else %}
+          All clear ✓
+        {% endif %}
+      </div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">💚 Avg Health Score</div>
+      <div class="kpi-value">{{ avg_health_score or 0 }}</div>
+      <div class="kpi-sub">
+        {% if avg_health_score >= 75 %}Excellent
+        {% elif avg_health_score >= 60 %}Good
+        {% elif avg_health_score >= 40 %}Fair
+        {% elif avg_health_score > 0 %}Needs attention
+        {% else %}No data yet
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="section-title">Analytics overview</div>
+  <div class="charts-grid">
+    <div class="chart-panel">
+      <h3 class="chart-panel-title">🎯 Risk Distribution</h3>
+      <div class="chart-canvas-wrap"><canvas id="riskChart"></canvas></div>
+    </div>
+    <div class="chart-panel">
+      <h3 class="chart-panel-title">{% if session.get('role') == 'dept_head' %}🎯 Employee by Risk Level{% else %}🏛️ Churn by Department{% endif %}</h3>
+      <div class="chart-canvas-wrap"><canvas id="deptChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Recent predictions -->
+  <div class="section-title">Recent activity</div>
+  <div class="recent-panel">
+    <div class="recent-header">
+      <h3>📋 Recent Predictions</h3>
+      <div class="recent-actions">
+        <a href="{{ url_for('predict') }}" class="recent-btn primary">➕ New Prediction</a>
+        <a href="{{ url_for('history') }}" class="recent-btn">📊 View All</a>
+      </div>
+    </div>
+    {% if recent and recent|length > 0 %}
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Department</th>
+            <th>Result</th>
+            <th>Risk</th>
+            <th>Probability</th>
+            <th>Health</th>
+            <th>By</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent %}
+          <tr>
+            <td>
+              <div class="emp-cell">
+                <div class="emp-avatar">{{ (r.employee_name or '?')[:1]|upper }}</div>
+                <div class="emp-name">{{ r.employee_name or '—' }}</div>
+              </div>
+            </td>
+            <td><span class="dim">{{ r.department or '—' }}</span></td>
+            <td>
+              {% if r.churn_result == 'Yes' %}<span class="result-yes">⚠️ Yes</span>
+              {% elif r.churn_result == 'No' %}<span class="result-no">✓ No</span>
+              {% else %}<span class="dim">—</span>{% endif %}
+            </td>
+            <td><span class="rp rp-{{ r.risk_level }}">{{ r.risk_level }}</span></td>
+            <td><strong>{{ "%.1f"|format((r.probability or 0) * 100) }}%</strong></td>
+            <td>
+              <div class="hs-wrap">
+                <div class="hs-bar"><div class="hs-fill" style="width:{{ r.health_score }}%;background:{{ r.health_color }};"></div></div>
+                <span class="hs-num" style="color:{{ r.health_color }};">{{ r.health_score }}</span>
+                <span class="hs-label">{{ r.health_label }}</span>
+              </div>
+            </td>
+            <td><span class="dim">{{ r.created_by_name }}</span></td>
+            <td><span class="mute">{{ r.created_at.strftime('%d %b %Y') if r.created_at else '' }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <div class="empty-title">No predictions yet</div>
+        <div class="empty-text">Start your first churn prediction to see results here.</div>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+const COLORS = {
+  indigo:'#6366f1', red:'#ef4444', green:'#22c55e',
+  yellow:'#eab308', orange:'#f97316', purple:'#a855f7',
+  dim:'#94a3b8', grid:'rgba(148,163,184,.1)', text:'#e2e8f0'
+};
+Chart.defaults.color = COLORS.dim;
+Chart.defaults.font.family = 'inherit';
+
+// Risk Distribution (donut)
+const riskData = {{ risk_dist|tojson if risk_dist else '[]'|safe }};
+if (riskData && riskData.length) {
+  const labels = riskData.map(d => (d.risk_level || 'unknown').toUpperCase());
+  const counts = riskData.map(d => d.cnt || 0);
+  const colorMap = { 'LOW':COLORS.green, 'MEDIUM':COLORS.yellow, 'HIGH':COLORS.orange, 'CRITICAL':COLORS.red };
+  const bgColors = labels.map(l => colorMap[l] || COLORS.dim);
+  new Chart(document.getElementById('riskChart'), {
+    type:'doughnut',
+    data:{ labels:labels, datasets:[{ data:counts, backgroundColor:bgColors, borderColor:'#0f172a', borderWidth:3 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      cutout:'62%',
+      plugins:{
+        legend:{ position:'bottom', labels:{ padding:14, usePointStyle:true, font:{size:11} } },
+        tooltip:{ backgroundColor:'#0f172a', borderColor:'#94a3b8', borderWidth:1, padding:12,
+                  titleFont:{size:12, weight:'600'}, bodyFont:{size:13} }
+      }
+    }
+  });
+}
+
+// Department/Status chart (or Risk Levels for HoD with single dept)
+const deptData = {{ dept_dist|tojson if dept_dist else '[]'|safe }};
+const riskDataForBar = {{ risk_dist|tojson if risk_dist else '[]'|safe }};
+const isHoD = {{ 'true' if session.get('role') == 'dept_head' else 'false' }};
+
+if (isHoD && riskDataForBar && riskDataForBar.length) {
+  // HoD: show Risk Level breakdown as a clean bar
+  const labels = riskDataForBar.map(d => (d.risk_level || 'unknown').toUpperCase());
+  const counts = riskDataForBar.map(d => d.cnt || 0);
+  const colorMap = { 'LOW':COLORS.green, 'MEDIUM':COLORS.yellow, 'HIGH':COLORS.orange, 'CRITICAL':COLORS.red };
+  const bgColors = labels.map(l => colorMap[l] || COLORS.dim);
+  new Chart(document.getElementById('deptChart'), {
+    type:'bar',
+    data:{ labels:labels, datasets:[{ label:'Employee Count', data:counts, backgroundColor:bgColors, borderRadius:8, barThickness:50 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ display:false },
+        tooltip:{ backgroundColor:'#0f172a', borderColor:'#94a3b8', borderWidth:1, padding:12 }
+      },
+      scales:{
+        x:{ grid:{ display:false }, ticks:{ font:{size:11, weight:'600'} } },
+        y:{ grid:{ color:COLORS.grid }, beginAtZero:true, ticks:{ stepSize:1, precision:0 } }
+      }
+    }
+  });
+} else if (deptData && deptData.length) {
+  // Non-HoD: full department comparison
+  const labels = deptData.map(d => d.department || 'Unknown');
+  const churnYes = deptData.map(d => parseInt(d.churn_yes) || 0);
+  const churnNo = deptData.map(d => parseInt(d.churn_no) || 0);
+  new Chart(document.getElementById('deptChart'), {
+    type:'bar',
+    data:{
+      labels:labels,
+      datasets:[
+        { label:'Churn Yes', data:churnYes, backgroundColor:COLORS.red, borderRadius:6, barThickness:30 },
+        { label:'Churn No', data:churnNo, backgroundColor:COLORS.green, borderRadius:6, barThickness:30 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ position:'top', labels:{ padding:14, usePointStyle:true, font:{size:11} } },
+        tooltip:{ backgroundColor:'#0f172a', borderColor:'#94a3b8', borderWidth:1, padding:12 }
+      },
+      scales:{ x:{ grid:{ display:false } }, y:{ grid:{ color:COLORS.grid }, beginAtZero:true, ticks:{ stepSize:1, precision:0 } } }
+    }
+  });
+}
+</script>
+{% endblock %}

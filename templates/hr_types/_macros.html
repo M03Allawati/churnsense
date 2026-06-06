@@ -1,0 +1,76 @@
+{# ════════════════════════════════════════════════════════════════════
+   Reusable HR Type macros — wizard design system
+   Used by all hr_types/*.html templates (Recruiter, BP, Analyst, etc.)
+   Applies same design as assessment/performance pages
+   ════════════════════════════════════════════════════════════════════ #}
+
+{% macro hr_page_header(icon, title, mission, color='#6366f1') %}
+<div class="wzd-hero" style="--hero-color: {{ color }};">
+  <div class="wzd-hero-content">
+    <h1 class="wzd-hero-title">{{ icon }} {{ title }}</h1>
+    <p class="wzd-hero-desc">{{ mission }}</p>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro kpi_card(label, value, sub='', color='#6366f1', icon='') %}
+<div class="wzd-kpi" style="--kpi-color: {{ color }};">
+  <div class="wzd-kpi-label">{{ icon }} {{ label }}</div>
+  <div class="wzd-kpi-value">{{ value }}</div>
+  {% if sub %}<div class="wzd-kpi-sub">{{ sub }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro kpi_grid(kpis) %}
+<div class="wzd-kpi-grid">
+  {% for k in kpis %}
+  {{ kpi_card(k.label, k.value, k.get('sub',''), k.get('color','#6366f1'), k.get('icon','')) }}
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro section_card(title, content, color='#6366f1') %}
+<div class="wzd-section-title" style="--sec-color: {{ color }};">{{ title }}</div>
+<div class="wzd-card">
+  {{ content|safe }}
+</div>
+{% endmacro %}
+
+{% macro badge(text, level='medium') %}
+{% set colors = {
+  'critical': ('rgba(239,68,68,.15)', '#fca5a5', 'rgba(239,68,68,.3)'),
+  'high':     ('rgba(249,115,22,.15)', '#fb923c', 'rgba(249,115,22,.3)'),
+  'medium':   ('rgba(234,179,8,.15)', '#facc15', 'rgba(234,179,8,.3)'),
+  'low':      ('rgba(34,197,94,.15)', '#4ade80', 'rgba(34,197,94,.3)'),
+  'active':   ('rgba(34,197,94,.15)', '#4ade80', 'rgba(34,197,94,.3)'),
+  'inactive': ('rgba(148,163,184,.15)', '#94a3b8', 'rgba(148,163,184,.3)'),
+  'pending':  ('rgba(234,179,8,.15)', '#facc15', 'rgba(234,179,8,.3)'),
+  'success':  ('rgba(34,197,94,.15)', '#4ade80', 'rgba(34,197,94,.3)'),
+  'info':     ('rgba(99,102,241,.15)', '#a5b4fc', 'rgba(99,102,241,.3)'),
+} %}
+{% set bg, fg, bd = colors.get(level, ('rgba(148,163,184,.15)', '#94a3b8', 'rgba(148,163,184,.3)')) %}
+<span class="wzd-pill" style="background:{{ bg }}; color:{{ fg }}; border:1px solid {{ bd }};">{{ text }}</span>
+{% endmacro %}
+
+{% macro empty_state(icon, title, msg='') %}
+<div class="wzd-empty">
+  <div class="wzd-empty-icon">{{ icon }}</div>
+  <div class="wzd-empty-title">{{ title }}</div>
+  {% if msg %}<div class="wzd-empty-msg">{{ msg }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro data_table(headers, rows) %}
+<table class="wzd-tbl">
+  <thead><tr>
+    {% for h in headers %}<th>{{ h }}</th>{% endfor %}
+  </tr></thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      {% for cell in row %}<td>{{ cell|safe }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}

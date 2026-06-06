@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="margin-bottom:1.5rem;">
+  <h1 style="margin:0; font-size:1.5rem;">🗂️ Workflow Overview</h1>
+  <p style="opacity:.7; margin:.3rem 0 0;">Track which officers are reviewing each case — spot delays instantly.</p>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:1rem; margin-bottom:1.5rem;">
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1rem;">
+    <div style="font-size:1.6rem; font-weight:700; color:#3b82f6;">{{ stats.active_cases }}</div>
+    <div style="font-size:.8rem; opacity:.7;">🗂️ Active Cases</div>
+  </div>
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1rem;">
+    <div style="font-size:1.6rem; font-weight:700; color:#f59e0b;">{{ stats.awaiting_decision }}</div>
+    <div style="font-size:.8rem; opacity:.7;">⚖️ Awaiting Your Decision</div>
+  </div>
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1rem;">
+    <div style="font-size:1.6rem; font-weight:700; color:#ef4444;">{{ stats.overdue_total }}</div>
+    <div style="font-size:.8rem; opacity:.7;">🔴 Overdue Reviews</div>
+  </div>
+</div>
+
+{% if cases %}
+<div style="display:grid; gap:1rem;">
+  {% for c in cases %}
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;
+              {% if c.overdue_count %}border-left:4px solid #ef4444;{% elif c.workflow_status=='hr_head_pending' %}border-left:4px solid #f59e0b;{% else %}border-left:4px solid #3b82f6;{% endif %}">
+    <div style="display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:.5rem;">
+      <div>
+        <h3 style="margin:0; font-size:1.05rem;">{{ c.staff_name }}</h3>
+        <div style="font-size:.8rem; opacity:.7;">{{ c.department or '—' }} • risk: {{ (c.risk_level or 'n/a')|title }}</div>
+      </div>
+      <div style="text-align:right;">
+        {% if c.workflow_status=='hr_head_pending' %}
+        <a href="{{ url_for('hr_head_calibrate', assessment_id=c.assessment_id) }}"
+           style="background:#f59e0b; color:#1f2937; padding:.4rem .9rem; border-radius:8px; text-decoration:none; font-size:.82rem; font-weight:600;">⚖️ Decide Now</a>
+        {% else %}
+        <span style="font-size:.78rem; opacity:.7;">{{ c.done }}/{{ c.total }} reviews done</span>
+        {% endif %}
+      </div>
+    </div>
+    <!-- Officer status chips -->
+    <div style="display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.9rem;">
+      {% for a in c.assignments %}
+        {% if a.overdue %}{% set col='#ef4444' %}{% set ic='🔴' %}{% set lbl='OVERDUE' %}
+        {% elif a.status=='completed' %}{% set col='#22c55e' %}{% set ic='✅' %}{% set lbl='done' %}
+        {% elif a.status=='in_progress' %}{% set col='#3b82f6' %}{% set ic='⏳' %}{% set lbl='in progress' %}
+        {% else %}{% set col='#94a3b8' %}{% set ic='⌛' %}{% set lbl='pending' %}{% endif %}
+        <span style="display:inline-flex; align-items:center; gap:.3rem; padding:.3rem .7rem; border-radius:20px;
+                     background:{{ col }}18; color:{{ col }}; font-size:.75rem; font-weight:600;"
+              title="{{ a.officer_name or 'unassigned' }}{% if a.is_mandatory %} (mandatory){% endif %}">
+          {{ ic }} {{ a.officer_type.replace('_',' ').title() }} · {{ lbl }}
+        </span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div style="text-align:center; padding:3rem 1rem; opacity:.6;">
+  <div style="font-size:3rem;">✨</div>
+  <h3 style="margin:.5rem 0;">No active cases</h3>
+  <p style="font-size:.9rem;">Cases in officer review will appear here with live status.</p>
+</div>
+{% endif %}
+{% endblock %}

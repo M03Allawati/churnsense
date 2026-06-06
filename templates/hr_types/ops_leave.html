@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block title %}Leave Management — ChurnSense{% endblock %}
+{% block page_title %}Leave Management{% endblock %}
+
+{% block extra_styles %}
+
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444;
+}
+.ops-wrap{ max-width:1380px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+.ops-hero{
+  background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,197,94,.06));
+  border:1px solid rgba(99,102,241,.25); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+  display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;
+}
+.ops-hero h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 6px !important; color:var(--w-text); display:flex; align-items:center; gap:10px; }
+.ops-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:20px 0 12px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+.kpi-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:18px; }
+@media (max-width:900px){ .kpi-grid{ grid-template-columns:repeat(2, 1fr); } }
+.kpi-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:18px 20px; position:relative; overflow:hidden;
+}
+.kpi-card::before{ content:""; position:absolute; left:0; top:0; width:3px; height:100%; background:var(--w-accent); }
+.kpi-card.success::before{ background:var(--w-success); }
+.kpi-card.warn::before{ background:var(--w-warn); }
+.kpi-card.danger::before{ background:var(--w-danger); }
+.kpi-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:8px; }
+.kpi-value{ font-size:28px; font-weight:700; color:var(--w-accent-2); line-height:1; }
+.kpi-card.success .kpi-value{ color:#4ade80; }
+.kpi-card.warn .kpi-value{ color:#facc15; }
+.kpi-card.danger .kpi-value{ color:#fca5a5; }
+.kpi-sub{ font-size:11px; color:var(--w-text-mute); margin-top:6px; }
+.card{ background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px; padding:18px 22px; margin-bottom:14px; }
+.tbl{ width:100%; border-collapse:collapse; }
+.tbl thead th{ text-align:left; padding:11px 14px; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; font-weight:600; background:var(--w-panel-2); border-bottom:1px solid var(--w-border); }
+.tbl tbody td{ padding:12px 14px; font-size:13px; color:var(--w-text); border-bottom:1px solid rgba(148,163,184,.08); vertical-align:middle; }
+.tbl tbody tr:hover td{ background:rgba(99,102,241,.04); }
+.tbl tbody tr:last-child td{ border-bottom:none; }
+.staff-cell{ display:flex; align-items:center; gap:10px; }
+.staff-avatar{ width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#6366f1,#4f46e5); color:white; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; flex-shrink:0; }
+.staff-name{ font-weight:600; color:var(--w-text); }
+.staff-email{ font-size:11px; color:var(--w-text-mute); }
+.dim{ color:var(--w-text-dim); }
+.mute{ color:var(--w-text-mute); font-size:11px; }
+.empty-state{ text-align:center; padding:50px 20px; color:var(--w-text-dim); }
+.empty-icon{ font-size:42px; margin-bottom:12px; opacity:.5; }
+.btn-primary{ padding:10px 18px; background:linear-gradient(135deg, var(--w-accent), #4f46e5); color:white; border:none; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; text-transform:uppercase; letter-spacing:.04em; transition:all .15s; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+.btn-primary:hover{ transform:translateY(-1px); box-shadow:0 4px 12px rgba(99,102,241,.4); color:white; }
+.btn-secondary{ padding:10px 16px; background:var(--w-panel-2); color:var(--w-text); border:1px solid var(--w-border); border-radius:8px; font-size:12px; font-weight:600; text-decoration:none; cursor:pointer; }
+.btn-secondary:hover{ border-color:var(--w-border-hi); }
+
+.status-pending{ background:rgba(234,179,8,.15); color:#facc15; border:1px solid rgba(234,179,8,.3); }
+.status-approved{ background:rgba(34,197,94,.15); color:#4ade80; border:1px solid rgba(34,197,94,.3); }
+.status-rejected{ background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.3); }
+.status-pill{ display:inline-block; font-size:10px; padding:3px 9px; border-radius:10px; text-transform:uppercase; letter-spacing:.05em; font-weight:700; }
+.leave-type-tag{ font-size:10px; padding:3px 8px; background:var(--w-panel-2); color:var(--w-text-dim); border-radius:6px; border:1px solid var(--w-border); text-transform:capitalize; }
+.act-btn{ padding:5px 11px; font-size:11px; font-weight:600; border-radius:6px; text-decoration:none; cursor:pointer; border:1px solid; }
+.act-approve{ background:rgba(34,197,94,.12); border-color:rgba(34,197,94,.35); color:#4ade80; }
+.act-reject{ background:rgba(239,68,68,.12); border-color:rgba(239,68,68,.35); color:#fca5a5; }
+.act-btn:hover{ transform:translateY(-1px); }
+
+.modal-backdrop{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:999; align-items:center; justify-content:center; padding:20px; }
+.modal-backdrop.show{ display:flex; }
+.modal-box{ background:var(--w-panel); border:1px solid var(--w-border-hi); border-radius:14px; padding:24px; max-width:520px; width:100%; max-height:90vh; overflow-y:auto; }
+.modal-box h3{ font-size:16px; font-weight:600; color:var(--w-text); margin:0 0 16px; padding-bottom:12px; border-bottom:1px solid var(--w-border); display:flex; align-items:center; gap:8px; }
+.modal-box .form-group{ margin-bottom:14px; }
+.modal-box label{ display:block; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:6px; }
+.modal-box label .req{ color:#fca5a5; }
+.modal-box input, .modal-box select, .modal-box textarea{ width:100%; padding:10px 12px; background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:8px; color:var(--w-text); font-size:13px; font-family:inherit; box-sizing:border-box; }
+.modal-box textarea{ min-height:80px; resize:vertical; }
+.modal-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:18px; }
+.btn-cancel{ padding:10px 16px; background:var(--w-panel-2); color:var(--w-text); border:1px solid var(--w-border); border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; }
+.toast{ position:fixed; top:80px; right:20px; padding:14px 20px; border-radius:10px; font-size:13px; font-weight:600; z-index:1000; opacity:0; transform:translateX(20px); transition:all .25s; max-width:380px; }
+.toast.show{ opacity:1; transform:translateX(0); }
+.toast.success{ background:rgba(34,197,94,.15); border:1px solid rgba(34,197,94,.4); color:#4ade80; }
+.toast.error{ background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.4); color:#fca5a5; }
+
+{% endblock %}
+
+{% block content %}
+<div class="ops-wrap">
+  <div class="ops-hero">
+    <div>
+      <h1>🏖 Leave Management</h1>
+      <p>Process and track employee leave requests</p>
+    </div>
+    <button type="button" onclick="openRequestModal()" class="btn-primary">+ Request Leave</button>
+  </div>
+
+  <div class="section-title">Overview</div>
+  <div class="kpi-grid" style="grid-template-columns:repeat(3, 1fr);">
+    <div class="kpi-card warn"><div class="kpi-label">⏳ Pending</div><div class="kpi-value">{{ stats.pending }}</div><div class="kpi-sub">Awaiting action</div></div>
+    <div class="kpi-card success"><div class="kpi-label">✓ Approved (Month)</div><div class="kpi-value">{{ stats.approved_this_month }}</div><div class="kpi-sub">This month</div></div>
+    <div class="kpi-card danger"><div class="kpi-label">✕ Rejected (Month)</div><div class="kpi-value">{{ stats.rejected_this_month }}</div><div class="kpi-sub">This month</div></div>
+  </div>
+
+  <div class="section-title">⏳ Pending Approval ({{ pending|length }})</div>
+  <div class="card" style="padding:0; overflow:hidden;">
+    {% if pending and pending|length > 0 %}
+      <table class="tbl">
+        <thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Requested</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for l in pending %}
+          <tr>
+            <td>
+              <div class="staff-cell">
+                <div class="staff-avatar">{{ (l.employee_name or '?')[:1]|upper }}</div>
+                <div><div class="staff-name">{{ l.employee_name }}</div><div class="staff-email">{{ l.department or '—' }}</div></div>
+              </div>
+            </td>
+            <td><span class="leave-type-tag">{{ (l.leave_type or '')|title }}</span></td>
+            <td><span class="dim">{{ l.start_date.strftime('%d %b') if l.start_date else '—' }}</span></td>
+            <td><span class="dim">{{ l.end_date.strftime('%d %b') if l.end_date else '—' }}</span></td>
+            <td><strong>{{ l.days_requested or 0 }}</strong></td>
+            <td><span class="dim" style="font-size:12px;">{{ (l.reason or '')[:60] }}{% if (l.reason or '')|length > 60 %}…{% endif %}</span></td>
+            <td><span class="mute">{{ l.requested_at.strftime('%d %b') if l.requested_at else '' }}</span></td>
+            <td style="display:flex; gap:5px;">
+              <button type="button" class="act-btn act-approve" onclick="approveLeave({{ l.id }})">✓ Approve</button>
+              <button type="button" class="act-btn act-reject" onclick="rejectLeave({{ l.id }})">✕ Reject</button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">✨</div>
+        <div style="font-size:14px; color:var(--w-text); font-weight:600;">No pending requests</div>
+        <div style="font-size:13px; margin-top:6px;">All caught up!</div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if recent_approved and recent_approved|length > 0 %}
+  <div class="section-title">📜 Recent Decisions</div>
+  <div class="card" style="padding:0; overflow:hidden;">
+    <table class="tbl">
+      <thead><tr><th>Employee</th><th>Department</th><th>Type</th><th>Period</th><th>Status</th><th>Decided</th></tr></thead>
+      <tbody>
+        {% for l in recent_approved %}
+        <tr>
+          <td>
+            <div class="staff-cell">
+              <div class="staff-avatar">{{ (l.employee_name or '?')[:1]|upper }}</div>
+              <div class="staff-name">{{ l.employee_name }}</div>
+            </div>
+          </td>
+          <td><span class="dim">{{ l.department or '—' }}</span></td>
+          <td><span class="leave-type-tag">{{ (l.leave_type or '')|title }}</span></td>
+          <td><span class="dim" style="font-size:12px;">{{ l.start_date.strftime('%d %b') if l.start_date else '' }} → {{ l.end_date.strftime('%d %b') if l.end_date else '' }}</span></td>
+          <td><span class="status-pill status-{{ l.status }}">{{ l.status|title }}</span></td>
+          <td><span class="mute">{{ l.reviewed_at.strftime('%d %b') if l.reviewed_at else '' }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Request Leave Modal -->
+<div id="requestModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h3>🏖 Submit Leave Request</h3>
+    <form id="requestForm">
+      <div class="form-group">
+        <label>Leave Type <span class="req">*</span></label>
+        <select name="leave_type" required>
+          <option value="annual">📅 Annual Leave</option>
+          <option value="sick">🤒 Sick Leave</option>
+          <option value="emergency">⚠️ Emergency</option>
+          <option value="unpaid">💼 Unpaid</option>
+          <option value="maternity">👶 Maternity</option>
+        </select>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="form-group">
+          <label>Start Date <span class="req">*</span></label>
+          <input type="date" name="start_date" required>
+        </div>
+        <div class="form-group">
+          <label>End Date <span class="req">*</span></label>
+          <input type="date" name="end_date" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Reason</label>
+        <textarea name="reason" placeholder="Brief reason for the leave…"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="closeRequestModal()">Cancel</button>
+        <button type="submit" class="btn-primary">📨 Submit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+
+function showToast(msg, type){
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type || 'success');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.classList.add('show'), 10);
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(), 300); }, 3500);
+}
+async function apiPost(url, formData){
+  try{
+    const r = await fetch(url, { method:'POST', body: formData, credentials:'same-origin' });
+    const data = await r.json().catch(()=>({success:false, message:'Invalid response'}));
+    return data;
+  } catch(e) { return { success:false, message:e.message }; }
+}
+
+
+async function approveLeave(id){
+  if(!confirm('Approve this leave request?')) return;
+  const fd = new FormData();
+  const data = await apiPost('/api/leave/' + id + '/approve', fd);
+  showToast(data.message || (data.success?'Approved':'Failed'), data.success?'success':'error');
+  if(data.success) setTimeout(()=>location.reload(), 800);
+}
+
+async function rejectLeave(id){
+  const notes = prompt('Reason for rejection (optional):');
+  if(notes === null) return;
+  const fd = new FormData();
+  fd.append('notes', notes || '');
+  const data = await apiPost('/api/leave/' + id + '/reject', fd);
+  showToast(data.message || (data.success?'Rejected':'Failed'), data.success?'success':'error');
+  if(data.success) setTimeout(()=>location.reload(), 800);
+}
+
+function openRequestModal(){ document.getElementById('requestModal').classList.add('show'); }
+function closeRequestModal(){ document.getElementById('requestModal').classList.remove('show'); }
+
+document.addEventListener('DOMContentLoaded', function(){
+  const f = document.getElementById('requestForm');
+  if(f){
+    f.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const data = await apiPost('/api/leave/submit', fd);
+      showToast(data.message || (data.success?'Submitted':'Failed'), data.success?'success':'error');
+      if(data.success){
+        closeRequestModal();
+        setTimeout(()=>location.reload(), 1000);
+      }
+    });
+  }
+  const rm = document.getElementById('requestModal');
+  if(rm){
+    rm.addEventListener('click', (e)=>{ if(e.target.id === 'requestModal') closeRequestModal(); });
+  }
+});
+</script>
+
+{% endblock %}

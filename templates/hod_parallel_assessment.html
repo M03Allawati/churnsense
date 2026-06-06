@@ -1,0 +1,696 @@
+{% extends 'base.html' %}
+{% block title %}HoD Parallel Assessment — ChurnSense{% endblock %}
+{% block content %}
+
+{% set staff_name = assessment.staff_name or 'Staff member' %}
+{% set staff_code = assessment.employee_code %}
+
+{% set HOD_COL_MAP = {
+  'q01':'q01_meaningful_impact_hod','q02':'q02_org_mission_hod','q03':'q03_role_success_hod','q04':'q04_priorities_clear_hod',
+  'q05':'q05_workload_manageable_hod','q06':'q06_work_life_balance_hod','q07':'q07_stress_managed_hod',
+  'q08':'q08_team_collaboration_hod','q09':'q09_belonging_hod','q10':'q10_communication_hod',
+  'q11':'q11_autonomy_hod','q12':'q12_decisions_input_hod','q13':'q13_resources_adequate_hod',
+  'q14':'q14_learning_opportunities_hod','q15':'q15_career_development_hod','q16':'q16_skills_growth_hod',
+  'q17':'q17_respected_at_work_hod','q18':'q18_meaningful_feedback_hod','q19':'q19_recognition_hod','q20':'q20_opinions_valued_hod'
+} %}
+
+{% set STAFF_COL_MAP = {
+  'q01':'q1_work_impact','q02':'q2_org_mission','q03':'q3_role_clarity','q04':'q4_priorities',
+  'q05':'q5_workload','q06':'q6_wlb','q07':'q7_stress',
+  'q08':'q8_collaboration','q09':'q9_belonging','q10':'q10_communication',
+  'q11':'q11_autonomy','q12':'q12_decisions','q13':'q13_resources',
+  'q14':'q14_learning','q15':'q15_career','q16':'q16_skills',
+  'q17':'q17_respect','q18':'q18_feedback','q19':'q19_recognition','q20':'q20_opinions'
+} %}
+
+{% set STEPS = [
+  {'num':1, 'label':'Purpose & clarity', 'dims':[
+    {'key':'purpose', 'icon':'🎯', 'name':'Purpose', 'questions':[
+      ('q01','Work has meaningful impact'),
+      ('q02','Understands org mission'),
+    ]},
+    {'key':'clarity', 'icon':'🧭', 'name':'Clarity', 'questions':[
+      ('q03','Clear about role success'),
+      ('q04','Priorities are clear'),
+    ]},
+  ]},
+  {'num':2, 'label':'Growth & empowerment', 'dims':[
+    {'key':'growth', 'icon':'📈', 'name':'Growth', 'questions':[
+      ('q14','Has learning opportunities'),
+      ('q15','Career development path'),
+      ('q16','Growing skills'),
+    ]},
+    {'key':'empowerment', 'icon':'⚡', 'name':'Empowerment', 'questions':[
+      ('q11','Has autonomy'),
+      ('q12','Input valued in decisions'),
+      ('q13','Has adequate resources'),
+    ]},
+  ]},
+  {'num':3, 'label':'Connection', 'dims':[
+    {'key':'connection', 'icon':'🤝', 'name':'Connection', 'questions':[
+      ('q08','Collaborates well with team'),
+      ('q09','Feels belonging at work'),
+      ('q10','Open communication'),
+    ]},
+  ]},
+  {'num':4, 'label':'Wellbeing & feedback', 'dims':[
+    {'key':'wellbeing', 'icon':'💚', 'name':'Wellbeing', 'questions':[
+      ('q05','Manageable workload'),
+      ('q06','Good work-life balance'),
+      ('q07','Manages stress effectively'),
+    ]},
+    {'key':'respect', 'icon':'🏆', 'name':'Respect & feedback', 'questions':[
+      ('q17','Feels respected at work'),
+      ('q18','Receives meaningful feedback'),
+      ('q19','Is recognized for work'),
+      ('q20','Opinions are valued'),
+    ]},
+  ]},
+] %}
+
+<style>
+  .hp-wrap * { box-sizing: border-box; }
+  .hp-wrap {
+    --w-panel: #0f172a;
+    --w-panel-2: #111c33;
+    --w-border: rgba(148,163,184,.15);
+    --w-border-hi: rgba(148,163,184,.30);
+    --w-text: #e2e8f0;
+    --w-text-dim: #94a3b8;
+    --w-text-mute: #64748b;
+    --w-accent: #6366f1;
+    --w-success: #22c55e;
+    color: var(--w-text);
+    max-width: 1400px; margin: 0 auto;
+    padding: 24px 28px 80px;
+    font-family: inherit;
+  }
+  .hp-layout { display: grid; gap: 18px; grid-template-columns: 1fr 300px; }
+  @media (max-width: 1100px) { .hp-layout { grid-template-columns: 1fr; } }
+
+  .hp-context-bar {
+    background: linear-gradient(135deg, rgba(99,102,241,.10), rgba(34,197,94,.04));
+    border: 1px solid rgba(99,102,241,.25);
+    border-radius: 12px;
+    padding: 14px 20px; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .hp-ctx-lbl { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; }
+  .hp-ctx-name { font-size: 15px; font-weight: 500; color: #a5b4fc; }
+  .hp-ctx-pill {
+    background: var(--w-panel); border: 1px solid var(--w-border);
+    padding: 3px 9px; border-radius: 8px; font-size: 11px;
+  }
+
+  .hp-title { font-size: 22px; font-weight: 500; margin: 0 0 4px; }
+  .hp-meta { font-size: 12px; color: var(--w-text-dim); margin-bottom: 16px; }
+
+  .hp-steps {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 760px) { .hp-steps { grid-template-columns: repeat(2, 1fr); } }
+  .hp-step {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .hp-step:hover { border-color: var(--w-border-hi); }
+  .hp-step.active {
+    background: linear-gradient(135deg, rgba(99,102,241,.18), rgba(99,102,241,.08));
+    border-color: rgba(99,102,241,.5);
+    box-shadow: 0 4px 14px rgba(99,102,241,.25);
+  }
+  .hp-step.done {
+    border-color: rgba(34,197,94,.4);
+    background: rgba(34,197,94,.04);
+  }
+  .hp-step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #111c33; border: 1px solid var(--w-border);
+    color: var(--w-text-dim); font-size: 12px; font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .hp-step.active .hp-step-num { background: var(--w-accent); border-color: var(--w-accent); color: white; }
+  .hp-step.done .hp-step-num { background: var(--w-success); border-color: var(--w-success); color: white; }
+  .hp-step-lbl { font-size: 10px; color: var(--w-text-mute); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+  .hp-step-name { font-size: 13px; font-weight: 500; }
+
+  .hp-info {
+    background: rgba(99,102,241,.06);
+    border: 1px solid rgba(99,102,241,.2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    display: flex; gap: 12px; align-items: flex-start;
+    font-size: 13px; color: #94a3b8; line-height: 1.55;
+  }
+  .hp-info strong { color: #a5b4fc; }
+
+  .hp-pane { display: none; }
+  .hp-pane.active { display: block; }
+
+  /* COLLAPSIBLE DIMENSION */
+  .hp-dim {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: all .2s;
+    position: relative;
+  }
+  .hp-dim::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--w-text-mute);
+    border-radius: 12px 0 0 12px;
+    transition: background .2s;
+  }
+  .hp-dim.open::before { background: var(--w-accent); }
+  .hp-dim.done::before { background: var(--w-success); }
+
+  .hp-dim-head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 22px;
+    cursor: pointer;
+    transition: background .15s;
+    user-select: none;
+  }
+  .hp-dim-head:hover { background: rgba(99,102,241,.04); }
+  .hp-dim-icon { font-size: 22px; flex-shrink: 0; }
+  .hp-dim-text { flex: 1; }
+  .hp-dim-name {
+    font-size: 15px; font-weight: 500; color: var(--w-text);
+    margin-bottom: 2px;
+  }
+  .hp-dim-meta { font-size: 11px; color: var(--w-text-dim); }
+  .hp-dim-progress {
+    background: var(--w-panel-2);
+    padding: 4px 10px; border-radius: 9px;
+    font-size: 11px; color: var(--w-text-dim);
+    border: 1px solid var(--w-border);
+    flex-shrink: 0;
+  }
+  .hp-dim-progress.complete {
+    background: rgba(34,197,94,.12);
+    color: #4ade80;
+    border-color: rgba(34,197,94,.3);
+  }
+  .hp-dim-chevron {
+    font-size: 14px; color: var(--w-text-dim);
+    transition: transform .2s;
+    flex-shrink: 0;
+  }
+  .hp-dim.open .hp-dim-chevron { transform: rotate(180deg); }
+
+  .hp-dim-body {
+    max-height: 0; overflow: hidden;
+    transition: max-height .3s ease-out;
+  }
+  .hp-dim.open .hp-dim-body { max-height: 5000px; }
+  .hp-dim-body-inner {
+    padding: 0 22px 18px;
+    border-top: 1px solid rgba(148,163,184,.08);
+  }
+
+  .hp-q {
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(148,163,184,.08);
+  }
+  .hp-q:last-child { border-bottom: none; padding-bottom: 4px; }
+  .hp-q-text { font-size: 14px; color: var(--w-text); margin-bottom: 14px; font-weight: 500; }
+  .hp-q-grid {
+    display: grid; grid-template-columns: 1fr 30px 1fr; gap: 12px; align-items: center;
+  }
+  @media (max-width: 700px) {
+    .hp-q-grid { grid-template-columns: 1fr; }
+    .hp-q-arrow { display: none; }
+  }
+  .hp-q-arrow { text-align: center; color: var(--w-text-mute); font-size: 16px; }
+  .hp-q-side {
+    background: var(--w-panel-2);
+    border: 1px solid var(--w-border);
+    border-radius: 9px;
+    padding: 12px 14px;
+  }
+  .hp-q-side.staff { border-left: 3px solid var(--w-accent); }
+  .hp-q-side.hod { border-left: 3px solid var(--w-success); }
+  .hp-q-side-lbl {
+    font-size: 10px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-bottom: 6px; font-weight: 500;
+  }
+  .hp-staff-val { font-size: 20px; font-weight: 500; color: #a5b4fc; }
+  .hp-staff-empty { font-size: 12px; color: var(--w-text-mute); font-style: italic; }
+  .hp-stars { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: middle; }
+  .hp-stars span { width: 10px; height: 10px; border-radius: 50%; background: rgba(148,163,184,.15); display: inline-block; }
+  .hp-stars span.filled { background: #a5b4fc; }
+
+  .hp-rating { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .hp-rating input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+  .hp-rating label {
+    display: block; text-align: center;
+    padding: 10px 4px;
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 7px;
+    font-size: 13px; font-weight: 500;
+    color: var(--w-text); cursor: pointer;
+    transition: all .15s;
+  }
+  .hp-rating label:hover { border-color: var(--w-border-hi); }
+  .hp-rating input[type="radio"]:checked + label {
+    background: rgba(99,102,241,.2); border-color: var(--w-accent);
+    color: #a5b4fc;
+    box-shadow: 0 0 0 2px rgba(99,102,241,.15);
+  }
+  .hp-scale-hint { font-size: 10px; color: var(--w-text-mute); margin-top: 6px; text-align: center; }
+
+  .hp-diff { margin-top: 10px; text-align: center; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+  .hp-diff-badge { display: inline-block; padding: 3px 10px; border-radius: 10px; }
+  .hp-diff-badge.match { background: rgba(34,197,94,.15); color: #4ade80; }
+  .hp-diff-badge.minor { background: rgba(234,179,8,.15); color: #facc15; }
+  .hp-diff-badge.major { background: rgba(239,68,68,.15); color: #fca5a5; }
+
+  .hp-card {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 14px;
+  }
+  .hp-card h3 {
+    font-size: 14px; font-weight: 500; color: #a5b4fc;
+    margin: 0 0 14px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--w-border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hp-fg { margin-bottom: 14px; }
+  .hp-fg label {
+    display: block; font-size: 11px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-bottom: 6px; font-weight: 500;
+  }
+  .hp-fg textarea, .hp-fg input, .hp-fg select {
+    width: 100%; padding: 10px 12px;
+    background: var(--w-panel-2);
+    border: 1px solid var(--w-border);
+    border-radius: 7px;
+    color: var(--w-text); font-size: 13px;
+    font-family: inherit;
+  }
+  .hp-fg textarea { resize: vertical; min-height: 80px; }
+  .hp-fg textarea:focus, .hp-fg input:focus, .hp-fg select:focus {
+    outline: none; border-color: rgba(99,102,241,.5);
+  }
+  .hp-fg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 700px) { .hp-fg-grid { grid-template-columns: 1fr; } }
+
+  .hp-nav {
+    display: flex; justify-content: space-between; gap: 10px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--w-border);
+  }
+  .hp-btn {
+    padding: 11px 22px;
+    background: var(--w-panel-2);
+    border: 1px solid var(--w-border);
+    color: var(--w-text); border-radius: 8px;
+    font-size: 13px; cursor: pointer; font-family: inherit;
+    transition: all .15s;
+  }
+  .hp-btn:hover { border-color: var(--w-border-hi); }
+  .hp-btn-primary {
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: white; border: none; border-radius: 9px;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+    box-shadow: 0 4px 14px rgba(99,102,241,.35);
+    transition: all .15s;
+  }
+  .hp-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(99,102,241,.5); }
+  .hp-btn-submit {
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: white; border: none; border-radius: 9px;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+    box-shadow: 0 4px 14px rgba(34,197,94,.35);
+  }
+  .hp-btn-submit:hover { transform: translateY(-1px); }
+
+  .hp-side { position: sticky; top: 24px; align-self: start; }
+  .hp-progress {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .hp-progress h3 {
+    margin: 0 0 14px; font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hp-progress-num {
+    font-size: 36px; font-weight: 500; color: #4ade80;
+    text-align: center; line-height: 1;
+    margin: 12px 0 4px;
+  }
+  .hp-progress-lbl {
+    text-align: center; font-size: 10px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-bottom: 14px;
+  }
+  .hp-progress-bar { height: 6px; background: rgba(148,163,184,.1); border-radius: 3px; overflow: hidden; }
+  .hp-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1, #22c55e);
+    border-radius: 3px; transition: width .3s;
+  }
+  .hp-progress-remain {
+    text-align: center; font-size: 11px;
+    color: var(--w-text-mute);
+    margin-top: 10px; font-style: italic;
+  }
+  .hp-dim-list {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .hp-dim-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(148,163,184,.08);
+    font-size: 13px;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  .hp-dim-row:last-child { border-bottom: none; }
+  .hp-dim-row:hover { opacity: .8; }
+  .hp-dim-row.done .hp-dim-count-side { color: #4ade80; }
+  .hp-dim-row-name { color: var(--w-text); display: flex; align-items: center; gap: 7px; }
+  .hp-dim-count-side { color: var(--w-text-dim); font-size: 12px; }
+  .hp-autosave {
+    text-align: center; font-size: 11px;
+    color: var(--w-text-mute);
+    margin-top: 12px; font-style: italic;
+  }
+</style>
+
+<div class="hp-wrap">
+  <form method="POST" id="hod-parallel-form">
+    <div class="hp-layout">
+      <div>
+        <div class="hp-context-bar">
+          <div>
+            <div class="hp-ctx-lbl">HoD Review Workflow · Step 1 of 3</div>
+            <div class="hp-ctx-name">Reviewing {{ staff_name }}</div>
+          </div>
+          {% if staff_code %}<span class="hp-ctx-pill">{{ staff_code }}</span>{% endif %}
+          {% if assessment.staff_dept %}<span class="hp-ctx-pill">📍 {{ assessment.staff_dept }}</span>{% endif %}
+        </div>
+
+        <h1 class="hp-title">👔 My parallel assessment</h1>
+        <div class="hp-meta">Same 20 questions · from your perspective as manager</div>
+
+        <div class="hp-steps">
+          {% for s in STEPS %}
+          <div class="hp-step {% if loop.first %}active{% endif %}" data-step="{{ s.num }}" onclick="hpGoToStep({{ s.num }})">
+            <div class="hp-step-num">{{ s.num }}</div>
+            <div class="hp-step-lbl">Step {{ s.num }} of 4</div>
+            <div class="hp-step-name">{{ s.label }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="hp-info">
+          <div>💡</div>
+          <div>
+            <strong>Click any dimension below to expand questions.</strong> Answer all questions in the dimension, then it auto-closes and opens the next one. Employee's answers shown for reference.
+          </div>
+        </div>
+
+        {% for s in STEPS %}
+        <div class="hp-pane {% if loop.first %}active{% endif %}" data-pane="{{ s.num }}">
+
+          {% for d in s.dims %}
+          <div class="hp-dim {% if loop.first %}open{% endif %}" data-dim="{{ d.key }}" data-total="{{ d.questions|length }}">
+            <div class="hp-dim-head" onclick="hpToggleDim(this.parentElement)">
+              <div class="hp-dim-icon">{{ d.icon }}</div>
+              <div class="hp-dim-text">
+                <div class="hp-dim-name">{{ d.name }}</div>
+                <div class="hp-dim-meta">{{ d.questions|length }} question{{ '' if d.questions|length == 1 else 's' }}</div>
+              </div>
+              <span class="hp-dim-progress" data-progress>0/{{ d.questions|length }}</span>
+              <span class="hp-dim-chevron">▼</span>
+            </div>
+
+            <div class="hp-dim-body">
+              <div class="hp-dim-body-inner">
+                {% for qkey, qtext in d.questions %}
+                  {% set staff_val = staff_answers.get(STAFF_COL_MAP[qkey]) if staff_answers else None %}
+                  {% set hod_val = hod_parallel.get(HOD_COL_MAP[qkey]) %}
+                <div class="hp-q">
+                  <div class="hp-q-text">{{ loop.index }}. {{ qtext }}</div>
+                  <div class="hp-q-grid">
+                    <div class="hp-q-side staff">
+                      <div class="hp-q-side-lbl">👤 Employee said</div>
+                      {% if staff_val %}
+                      <span class="hp-staff-val">{{ staff_val }}/5</span>
+                      <span class="hp-stars">
+                        {% for n in range(1,6) %}<span {% if n <= staff_val %}class="filled"{% endif %}></span>{% endfor %}
+                      </span>
+                      {% else %}
+                      <span class="hp-staff-empty">No answer</span>
+                      {% endif %}
+                    </div>
+                    <div class="hp-q-arrow">→</div>
+                    <div class="hp-q-side hod">
+                      <div class="hp-q-side-lbl">👔 Your view (1–5)</div>
+                      <div class="hp-rating">
+                        {% for n in range(1,6) %}
+                        <input type="radio" name="{{ qkey }}" id="{{ qkey }}_{{ n }}" value="{{ n }}"
+                               {% if hod_val == n %}checked{% endif %}>
+                        <label for="{{ qkey }}_{{ n }}">{{ n }}</label>
+                        {% endfor %}
+                      </div>
+                      <div class="hp-scale-hint">1=Strongly disagree → 5=Strongly agree</div>
+                    </div>
+                  </div>
+                  {% if staff_val and hod_val %}
+                    {% set diff = (staff_val - hod_val)|abs %}
+                  <div class="hp-diff">
+                    {% if diff == 0 %}<span class="hp-diff-badge match">✓ Match</span>
+                    {% elif diff == 1 %}<span class="hp-diff-badge minor">Minor gap (±1)</span>
+                    {% else %}<span class="hp-diff-badge major">Major gap (±{{ diff }})</span>
+                    {% endif %}
+                  </div>
+                  {% endif %}
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+
+          {% if loop.last %}
+          <div class="hp-card">
+            <h3>✍ Your notes (optional)</h3>
+            <div class="hp-fg">
+              <label>Why did you answer this way?</label>
+              <textarea name="hod_narrative" placeholder="Share your observations…">{{ hod_parallel.get('hod_narrative', '') }}</textarea>
+            </div>
+            <div class="hp-fg">
+              <label>Where do you align / disagree with staff?</label>
+              <textarea name="alignment_notes" placeholder="Specific points…">{{ hod_parallel.get('alignment_notes', '') }}</textarea>
+            </div>
+          </div>
+
+          <div class="hp-card">
+            <h3>🎯 Quantitative assessment</h3>
+            <p style="font-size:12px; color: var(--w-text-dim); margin: 0 0 14px;">Your direct ratings feed the ML triangulation engine.</p>
+            <div class="hp-fg-grid">
+              <div class="hp-fg">
+                <label>Performance rating (1–5)</label>
+                <select name="hod_perf_rating_observed">
+                  <option value="">— Select —</option>
+                  {% for n in range(1,6) %}
+                  <option value="{{ n }}" {% if hod_parallel.get('hod_perf_rating_observed') == n %}selected{% endif %}>{{ n }}/5</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="hp-fg">
+                <label>Work-life balance observed</label>
+                <select name="hod_wlb_observed">
+                  <option value="">— Select —</option>
+                  {% for n in range(1,6) %}
+                  <option value="{{ n }}" {% if hod_parallel.get('hod_wlb_observed') == n %}selected{% endif %}>{{ n }}/5</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="hp-fg">
+                <label>Weekly overtime (hours)</label>
+                <input type="number" name="hod_overtime_observed_hrs" min="0" max="100"
+                       value="{{ hod_parallel.get('hod_overtime_observed_hrs', 0) }}" placeholder="0">
+              </div>
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="hp-nav">
+            {% if not loop.first %}
+            <button type="button" class="hp-btn" onclick="hpGoToStep({{ s.num - 1 }})">← Previous</button>
+            {% else %}<span></span>{% endif %}
+
+            {% if loop.last %}
+            <button type="submit" class="hp-btn-submit">💾 Submit & continue to Performance →</button>
+            {% else %}
+            <button type="button" class="hp-btn-primary" onclick="hpGoToStep({{ s.num + 1 }})">Next →</button>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <aside class="hp-side">
+        <div class="hp-progress">
+          <h3>📊 Progress</h3>
+          <div class="hp-progress-num" id="hp-pct">0%</div>
+          <div class="hp-progress-lbl">Complete</div>
+          <div class="hp-progress-bar"><div class="hp-progress-fill" id="hp-fill" style="width: 0%;"></div></div>
+          <div class="hp-progress-remain" id="hp-remain">20 questions remaining</div>
+        </div>
+
+        <div class="hp-dim-list">
+          {% for s in STEPS %}{% for d in s.dims %}
+          <div class="hp-dim-row" data-side-dim="{{ d.key }}" onclick="hpJumpToDim({{ s.num }}, '{{ d.key }}')">
+            <span class="hp-dim-row-name">{{ d.icon }} {{ d.name }}</span>
+            <span class="hp-dim-count-side"><span data-side-count>0</span>/{{ d.questions|length }}</span>
+          </div>
+          {% endfor %}{% endfor %}
+        </div>
+
+        <div class="hp-autosave">Auto-saves on submit</div>
+      </aside>
+    </div>
+  </form>
+</div>
+
+<script>
+function hpGoToStep(n) {
+  document.querySelectorAll('.hp-step').forEach(el => {
+    const s = parseInt(el.dataset.step);
+    el.classList.toggle('active', s === n);
+  });
+  document.querySelectorAll('.hp-pane').forEach(el => {
+    el.classList.toggle('active', parseInt(el.dataset.pane) === n);
+  });
+  // Open the first dim of that pane
+  const pane = document.querySelector(`.hp-pane[data-pane="${n}"]`);
+  if (pane) {
+    pane.querySelectorAll('.hp-dim').forEach((d, i) => {
+      d.classList.toggle('open', i === 0);
+    });
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function hpToggleDim(dimEl) {
+  // Close other open dims in same pane; toggle this one
+  const pane = dimEl.closest('.hp-pane');
+  const wasOpen = dimEl.classList.contains('open');
+  pane.querySelectorAll('.hp-dim').forEach(d => d.classList.remove('open'));
+  if (!wasOpen) dimEl.classList.add('open');
+}
+
+function hpJumpToDim(stepNum, dimKey) {
+  hpGoToStep(stepNum);
+  setTimeout(() => {
+    const dim = document.querySelector(`.hp-dim[data-dim="${dimKey}"]`);
+    if (dim) {
+      document.querySelectorAll('.hp-dim').forEach(d => d.classList.remove('open'));
+      dim.classList.add('open');
+      dim.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, 100);
+}
+
+function hpUpdateProgress() {
+  const allRadios = document.querySelectorAll('.hp-rating input[type="radio"]');
+  const checked = document.querySelectorAll('.hp-rating input[type="radio"]:checked');
+  const total = 20;
+  const answered = checked.length;
+  const pct = Math.round((answered / total) * 100);
+  document.getElementById('hp-pct').textContent = pct + '%';
+  document.getElementById('hp-fill').style.width = pct + '%';
+  document.getElementById('hp-remain').textContent = (total - answered) + ' questions remaining';
+
+  // Per-dimension counts
+  document.querySelectorAll('.hp-dim').forEach(dim => {
+    const total = parseInt(dim.dataset.total);
+    let done = 0;
+    dim.querySelectorAll('.hp-q').forEach(q => {
+      if (q.querySelector('input[type="radio"]:checked')) done++;
+    });
+    const prog = dim.querySelector('[data-progress]');
+    if (prog) {
+      prog.textContent = `${done}/${total}`;
+      prog.classList.toggle('complete', done === total);
+    }
+    dim.classList.toggle('done', done === total);
+
+    // Mirror to sidebar
+    const dimKey = dim.dataset.dim;
+    const sideRow = document.querySelector(`[data-side-dim="${dimKey}"]`);
+    if (sideRow) {
+      sideRow.querySelector('[data-side-count]').textContent = done;
+      sideRow.classList.toggle('done', done === total);
+    }
+
+    // Auto-open next dim when current finished
+    if (done === total && dim.classList.contains('open')) {
+      const pane = dim.closest('.hp-pane');
+      const dims = Array.from(pane.querySelectorAll('.hp-dim'));
+      const idx = dims.indexOf(dim);
+      if (idx >= 0 && idx < dims.length - 1) {
+        const next = dims[idx + 1];
+        const nextDone = parseInt(next.querySelector('[data-progress]').textContent.split('/')[0]);
+        const nextTotal = parseInt(next.dataset.total);
+        if (nextDone < nextTotal) {
+          setTimeout(() => {
+            dim.classList.remove('open');
+            next.classList.add('open');
+            next.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 400);
+        }
+      }
+    }
+  });
+
+  // Step done state
+  document.querySelectorAll('.hp-pane').forEach(pane => {
+    const stepNum = parseInt(pane.dataset.pane);
+    const dims = pane.querySelectorAll('.hp-dim');
+    let allDone = true;
+    dims.forEach(d => { if (!d.classList.contains('done')) allDone = false; });
+    const stepEl = document.querySelector(`.hp-step[data-step="${stepNum}"]`);
+    if (stepEl && dims.length > 0) {
+      stepEl.classList.toggle('done', allDone);
+    }
+  });
+}
+
+document.addEventListener('change', e => {
+  if (e.target.matches('.hp-rating input[type="radio"]')) hpUpdateProgress();
+});
+document.addEventListener('DOMContentLoaded', hpUpdateProgress);
+</script>
+
+{% endblock %}

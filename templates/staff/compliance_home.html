@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">📜 Compliance Center</h1>
+</div>
+
+<div style="background:linear-gradient(135deg, #06b6d415, transparent); border:1px solid #06b6d440; border-radius:14px; padding:1.5rem; margin-bottom:1.2rem;">
+  <h3 style="margin:0 0 .4rem 0; color:#06b6d4;">Governance & Audit Center</h3>
+  <p style="margin:0; opacity:.85; font-size:.85rem;">
+    Workday Peakon + IBM Watson Talent inspired compliance suite. 
+    Monitor bias, security incidents, approvals, and full audit trail.
+  </p>
+</div>
+
+<!-- Quick stats -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:1rem; margin-bottom:1.3rem;">
+  <a href="{{ url_for('bias_monitor') }}" class="card" style="border-left:4px solid #a855f7; text-decoration:none; color:inherit; transition: transform .15s;">
+    <div style="font-size:.7rem; opacity:.6;">📊 BIAS FLAGS</div>
+    <div style="font-size:1.8rem; font-weight:700; color:#a855f7; margin-top:.3rem;">{{ stats.bias_flags }}</div>
+    <div style="font-size:.7rem; opacity:.55;">Open</div>
+  </a>
+  <a href="{{ url_for('security_incidents_page') }}" class="card" style="border-left:4px solid #ef4444; text-decoration:none; color:inherit;">
+    <div style="font-size:.7rem; opacity:.6;">🚨 SECURITY</div>
+    <div style="font-size:1.8rem; font-weight:700; color:#ef4444; margin-top:.3rem;">{{ stats.security_open }}</div>
+    <div style="font-size:.7rem; opacity:.55;">Open</div>
+  </a>
+  <a href="{{ url_for('approval_chain_page') }}" class="card" style="border-left:4px solid #f59e0b; text-decoration:none; color:inherit;">
+    <div style="font-size:.7rem; opacity:.6;">⚖️ APPROVALS</div>
+    <div style="font-size:1.8rem; font-weight:700; color:#f59e0b; margin-top:.3rem;">{{ stats.pending_approvals }}</div>
+    <div style="font-size:.7rem; opacity:.55;">Pending let-go</div>
+  </a>
+  <a href="{{ url_for('audit_log_page') }}" class="card" style="border-left:4px solid #3b82f6; text-decoration:none; color:inherit;">
+    <div style="font-size:.7rem; opacity:.6;">📜 AUDIT</div>
+    <div style="font-size:1.8rem; font-weight:700; color:#3b82f6; margin-top:.3rem;">{{ stats.audit_today }}</div>
+    <div style="font-size:.7rem; opacity:.55;">Actions today</div>
+  </a>
+</div>
+
+<!-- Recent high-priority items -->
+<div style="display:grid; grid-template-columns: 1fr; gap:1rem;">
+  
+  {% if recent_incidents %}
+  <div class="card" style="border-left:3px solid #ef4444;">
+    <h3 style="margin:0 0 .7rem 0; color:#ef4444; font-size:.95rem;">🚨 Recent Security Incidents</h3>
+    {% for i in recent_incidents %}
+    <div style="padding:.5rem 0; border-bottom:1px dashed var(--bd); font-size:.82rem;">
+      <strong>{{ i.incident_type|replace('_',' ')|title }}</strong> — <span style="opacity:.7;">{{ i.description[:100] }}</span>
+      <div style="font-size:.7rem; opacity:.55; margin-top:.1rem;">{{ i.created_at.strftime('%b %d, %H:%M') }} • Severity: {{ i.severity|upper }}</div>
+    </div>
+    {% endfor %}
+    <a href="{{ url_for('security_incidents_page') }}" style="display:inline-block; margin-top:.5rem; font-size:.78rem; color:#3b82f6;">View all →</a>
+  </div>
+  {% endif %}
+  
+  {% if recent_audit %}
+  <div class="card" style="border-left:3px solid #3b82f6;">
+    <h3 style="margin:0 0 .7rem 0; color:#3b82f6; font-size:.95rem;">📜 Recent Audit Activity</h3>
+    {% for a in recent_audit %}
+    <div style="padding:.4rem 0; border-bottom:1px dashed var(--bd); font-size:.78rem;">
+      <strong>{{ a.action_type|replace('_',' ')|title }}</strong>
+      <span style="opacity:.6;">by {{ a.actor_name or 'system' }}</span>
+      {% if a.risk_level in ('medium', 'high', 'critical') %}
+      <span style="padding:.05rem .35rem; border-radius:99px; font-size:.6rem; font-weight:600;
+            background:{% if a.risk_level == 'critical' %}#dc262620; color:#dc2626
+            {% elif a.risk_level == 'high' %}#ef444420; color:#ef4444
+            {% else %}#f59e0b20; color:#f59e0b{% endif %};">{{ a.risk_level|upper }}</span>
+      {% endif %}
+      <div style="font-size:.68rem; opacity:.55;">{{ a.created_at.strftime('%H:%M:%S') }}</div>
+    </div>
+    {% endfor %}
+    <a href="{{ url_for('audit_log_page') }}" style="display:inline-block; margin-top:.5rem; font-size:.78rem; color:#3b82f6;">Full audit log →</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

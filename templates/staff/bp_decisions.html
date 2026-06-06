@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">🎯 Decisions Hub</h1>
+</div>
+
+<div style="background:linear-gradient(135deg, #3b82f615, transparent); border:1px solid #3b82f640; border-radius:14px; padding:1.5rem; margin-bottom:1.2rem;">
+  <h3 style="margin:0 0 .4rem 0; color:#3b82f6;">Strategic Retention Decisions</h3>
+  <p style="margin:0; opacity:.85; font-size:.9rem;">Staff with completed ML predictions awaiting your retention strategy. Sorted by risk (critical first).</p>
+</div>
+
+{% if pending %}
+<div style="display:grid; gap:.8rem;">
+{% for p in pending %}
+<div class="card" style="border-left:4px solid {% if p.risk_level=='critical' %}#dc2626{% elif p.risk_level=='high' %}#ef4444{% else %}#3b82f6{% endif %};">
+  <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:.7rem;">
+    <div>
+      <div style="display:flex; align-items:center; gap:.5rem;">
+        <strong style="font-size:1rem;">{{ p.employee_name }}</strong>
+        <span style="padding:.15rem .5rem; border-radius:99px; font-size:.65rem; font-weight:700;
+          background:{% if p.risk_level=='critical' %}#dc262620; color:#dc2626
+          {% elif p.risk_level=='high' %}#ef444420; color:#ef4444
+          {% else %}#f59e0b20; color:#f59e0b{% endif %};">
+          {{ p.risk_level|upper }} RISK
+        </span>
+        {% if p.probability %}<span style="background:#06b6d420; color:#06b6d4; padding:.15rem .5rem; border-radius:99px; font-size:.65rem; font-weight:700;">🤖 ML: {{ "%.0f"|format((p.probability or 0) * 100) }}%</span>{% endif %}
+      </div>
+      <div style="font-size:.75rem; opacity:.7; margin-top:.25rem;">{{ p.email }} • {{ p.department }} • {{ p.years or 0 }}y • {{ p.salary }} OMR</div>
+    </div>
+  </div>
+
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px,1fr)); gap:.5rem; margin-bottom:.7rem;">
+    <div style="background:var(--s); padding:.55rem; border-radius:6px; border-left:3px solid #22c55e;">
+      <div style="font-size:.65rem; opacity:.6;">SELF</div>
+      <div style="font-size:1.1rem; font-weight:700;">{{ "%.1f"|format(p.overall_score or 0) }}</div>
+    </div>
+    <div style="background:var(--s); padding:.55rem; border-radius:6px; border-left:3px solid #8b5cf6;">
+      <div style="font-size:.65rem; opacity:.6;">MANAGER</div>
+      <div style="font-size:1.1rem; font-weight:700;">{{ p.performance_rating or '—' }}/5</div>
+    </div>
+    <div style="background:var(--s); padding:.55rem; border-radius:6px; border-left:3px solid #06b6d4;">
+      <div style="font-size:.65rem; opacity:.6;">ML CHURN</div>
+      <div style="font-size:1.1rem; font-weight:700; color:{% if p.probability and p.probability > 0.7 %}#ef4444{% elif p.probability and p.probability > 0.4 %}#f59e0b{% else %}#22c55e{% endif %};">{{ "%.0f"|format((p.probability or 0) * 100) }}%</div>
+    </div>
+    <div style="background:var(--s); padding:.55rem; border-radius:6px; border-left:3px solid {% if p.flag_for_hr %}#dc2626{% else %}#94a3b8{% endif %};">
+      <div style="font-size:.65rem; opacity:.6;">URGENCY</div>
+      <div style="font-size:.95rem; font-weight:700; color:{% if p.flag_for_hr %}#dc2626{% else %}#94a3b8{% endif %};">{{ '🚩 FLAGGED' if p.flag_for_hr else 'Normal' }}</div>
+    </div>
+  </div>
+
+  {% if p.manager_notes %}
+  <div style="background:var(--s); padding:.55rem; border-radius:5px; font-size:.78rem; margin-bottom:.6rem; border-left:2px solid #8b5cf6;">
+    <strong>Manager:</strong> {{ p.manager_notes }}
+  </div>
+  {% endif %}
+  
+  {% if p.advice %}
+  <div style="background:#06b6d415; padding:.55rem; border-radius:5px; font-size:.78rem; margin-bottom:.6rem; border-left:3px solid #06b6d4;">
+    <strong style="color:#06b6d4;">🤖 ML Recommendation:</strong> {{ p.advice }}
+  </div>
+  {% endif %}
+
+  <button onclick="openDecision({{ p.id }}, {{ p.user_id }}, '{{ p.employee_name|replace("'", "\\'") }}')" style="padding:.6rem 1rem; background:#3b82f6; color:white; border:none; border-radius:6px; font-size:.85rem; font-weight:600; cursor:pointer; width:100%;">
+    🎯 Take Decision & Assign Action
+  </button>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align:center; padding:3rem 2rem;">
+  <div style="font-size:2.5rem; opacity:.5;">✨</div>
+  <h3 style="margin:.5rem 0;">No decisions needed</h3>
+  <p style="opacity:.6; font-size:.85rem;">All predictions acted upon.</p>
+</div>
+{% endif %}
+
+<!-- Decision Modal -->
+<div id="decisionModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.6); z-index:9999; align-items:center; justify-content:center;">
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.5rem; max-width:550px; width:90%;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h2 style="color:#3b82f6; margin:0; font-size:1.05rem;">🎯 Decision: <span id="empName"></span></h2>
+      <button onclick="document.getElementById('decisionModal').style.display='none'" style="background:none; border:none; color:var(--text); font-size:1.5rem; cursor:pointer;">×</button>
+    </div>
+    <form id="decisionForm" onsubmit="event.preventDefault(); submitDecision();">
+      <input type="hidden" name="assessment_id" id="m_assessment_id">
+      <input type="hidden" name="employee_id" id="m_employee_id">
+      
+      <div style="margin-bottom:.7rem;">
+        <label style="display:block; font-size:.82rem; opacity:.8; margin-bottom:.2rem;">Action Type *</label>
+        <select name="action_type" required style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px;">
+          <option value="">-- Select --</option>
+          <option value="salary_review">💰 Salary Review</option>
+          <option value="training">📚 Training Assignment</option>
+          <option value="career_discussion">📈 Career Discussion</option>
+          <option value="recognition">🏆 Recognition</option>
+          <option value="workload_adjustment">⚖️ Workload Adjustment</option>
+          <option value="manager_intervention">👤 Manager 1-on-1</option>
+          <option value="retention_bonus">💵 Retention Bonus</option>
+        </select>
+      </div>
+      
+      <div style="margin-bottom:.7rem;">
+        <label style="display:block; font-size:.82rem; opacity:.8; margin-bottom:.2rem;">Assign To *</label>
+        <select name="assigned_to_type" required style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px;">
+          <option value="">-- Select --</option>
+          <option value="compensation_benefits">💰 Comp & Benefits</option>
+          <option value="learning_development">📚 Learning & Dev</option>
+          <option value="talent_management">⭐ Talent Mgmt</option>
+          <option value="employee_relations">🤲 Employee Relations</option>
+          <option value="operations">⚙️ HR Operations</option>
+        </select>
+      </div>
+      
+      <div style="margin-bottom:1rem;">
+        <label style="display:block; font-size:.82rem; opacity:.8; margin-bottom:.2rem;">Decision Notes</label>
+        <textarea name="notes" rows="3" required placeholder="Strategic rationale..." style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; font-family:inherit; box-sizing:border-box;"></textarea>
+      </div>
+      
+      <div style="display:flex; gap:.5rem; justify-content:flex-end;">
+        <button type="button" onclick="document.getElementById('decisionModal').style.display='none'" style="padding:.5rem 1rem; background:var(--s); border:1px solid var(--bd); color:var(--text); border-radius:6px; cursor:pointer;">Cancel</button>
+        <button type="submit" style="padding:.5rem 1.2rem; background:#3b82f6; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:600;">🎯 Submit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openDecision(aid, eid, name) {
+  document.getElementById('m_assessment_id').value = aid;
+  document.getElementById('m_employee_id').value = eid;
+  document.getElementById('empName').textContent = name;
+  document.getElementById('decisionModal').style.display = 'flex';
+}
+async function submitDecision() {
+  const fd = new FormData(document.getElementById('decisionForm'));
+  try {
+    const res = await fetch('/api/workflow/decide', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+      alert('✓ Decision submitted!');
+      location.reload();
+    } else {
+      alert(data.message || 'Error');
+    }
+  } catch (e) {
+    alert('Network error: ' + e.message);
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}New Employee · ChurnSense{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">➕ Add New Employee</h1>
+  <a href="{{ url_for('employees_list') }}" class="btn btn-sm">← Back to list</a>
+</div>
+
+{% if error %}
+<div class="error-banner">⚠️ {{ error }}</div>
+{% endif %}
+
+<div class="card">
+  <form method="POST" class="form-grid">
+    {% if is_super_admin %}
+    <div class="fg full">
+      <label>Institution *</label>
+      <select name="institution_id" required>
+        <option value="" disabled selected>— Select institution —</option>
+        {% for inst in all_institutions %}
+        <option value="{{ inst.id }}" {% if form.get('institution_id')|string == inst.id|string %}selected{% endif %}>{{ inst.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+
+    <div class="sec-label">👤 Identity</div>
+
+    <div class="fg">
+      <label>Employee Code *</label>
+      <input type="text" name="employee_code" placeholder="e.g. EMP-001" required value="{{ form.get('employee_code', '') }}">
+    </div>
+    <div class="fg">
+      <label>Full Name *</label>
+      <input type="text" name="full_name" required value="{{ form.get('full_name', '') }}">
+    </div>
+    <div class="fg">
+      <label>Email</label>
+      <input type="email" name="email" value="{{ form.get('email', '') }}">
+    </div>
+    <div class="fg">
+      <label>Phone</label>
+      <input type="text" name="phone" value="{{ form.get('phone', '') }}">
+    </div>
+
+    <div class="sec-label">💼 Position</div>
+
+    <div class="fg">
+      <label>Department *</label>
+      <select name="department" required onchange="document.getElementById('dept_id_hidden_new').value=this.options[this.selectedIndex].dataset.deptId||'';">
+        <option value="" disabled {% if not form.department %}selected{% endif %}>— Select Department —</option>
+        {% if available_departments %}
+          {%- set ns = namespace(current_cat='') -%}
+          {% for d in available_departments %}
+            {% if d.category != ns.current_cat %}
+              {% if ns.current_cat %}</optgroup>{% endif %}
+              <optgroup label="{{ d.category|upper }}">
+              {%- set ns.current_cat = d.category -%}
+            {% endif %}
+            <option value="{{ d.name }}" data-dept-id="{{ d.id }}" {% if form.department == d.name %}selected{% endif %}>{{ d.name }} ({{ d.code }})</option>
+          {% endfor %}
+          {% if ns.current_cat %}</optgroup>{% endif %}
+        {% endif %}
+      </select>
+      <input type="hidden" name="department_id" id="dept_id_hidden_new" value="{{ form.department_id or '' }}">
+    </div>
+    <div class="fg">
+      <label>Job Category *</label>
+      <select name="job_category" required>
+        <option value="academic" {% if form.get('job_category') == 'academic' %}selected{% endif %}>Academic</option>
+        <option value="administrative" {% if form.get('job_category') == 'administrative' or not form.get('job_category') %}selected{% endif %}>Administrative</option>
+        <option value="support" {% if form.get('job_category') == 'support' %}selected{% endif %}>Support</option>
+      </select>
+    </div>
+    <div class="fg full">
+      <label>Specific Role / Job Title</label>
+      <input type="text" name="job_subtype" placeholder="e.g. Lecturer, HR Manager, Maintenance" value="{{ form.get('job_subtype', '') }}">
+    </div>
+
+    <div class="sec-label">📅 Employment Details</div>
+
+    <div class="fg">
+      <label>Date of Employment</label>
+      <input type="date" name="date_of_employment" value="{{ form.get('date_of_employment', '') }}">
+    </div>
+    <div class="fg">
+      <label>Years at Company</label>
+      <input type="number" name="years_at_company" min="0" max="50" value="{{ form.get('years_at_company', '0') }}">
+    </div>
+    <div class="fg">
+      <label>Annual Salary (OMR)</label>
+      <input type="number" name="salary" step="0.01" min="0" value="{{ form.get('salary', '0') }}">
+    </div>
+    <div class="fg">
+      <label>Age</label>
+      <input type="number" name="age" min="18" max="80" value="{{ form.get('age', '') }}">
+    </div>
+
+    <div class="sec-label">👔 Supervisor</div>
+
+    <div class="fg full">
+      <label>Supervisor (HoD / Manager)</label>
+      <select name="supervisor_id">
+        <option value="">— None / Not assigned —</option>
+        {% for s in supervisors %}
+        <option value="{{ s.id }}" {% if form.get('supervisor_id')|string == s.id|string %}selected{% endif %}>
+          {{ s.full_name }} ({{ s.role|replace('_',' ')|title }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-actions full">
+      <button type="submit" class="btn btn-primary">💾 Save Employee</button>
+      <a href="{{ url_for('employees_list') }}" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

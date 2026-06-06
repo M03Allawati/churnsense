@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Interventions · {{ emp.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">📋 Intervention History — {{ emp.full_name }}</h1>
+  <div>
+    <a href="{{ url_for('employee_view', emp_id=emp.id) }}" class="btn btn-sm">← Profile</a>
+    <a href="{{ url_for('log_intervention', emp_id=emp.id) }}" class="btn btn-primary">➕ Log New</a>
+  </div>
+</div>
+
+<div class="card">
+  {% if interventions %}
+  <div class="tw">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th>Type</th><th>Description</th>
+          <th>Before</th><th>After</th><th>Impact</th><th>By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i in interventions %}
+        <tr>
+          <td><small>{{ i.applied_at.strftime('%d %b %Y') if i.applied_at else '—' }}</small></td>
+          <td><strong>{{ i.intervention_type|replace('_',' ')|title }}</strong></td>
+          <td><small>{{ i.description[:60] }}{% if i.description|length > 60 %}…{% endif %}</small></td>
+          <td>{% if i.health_score_before is not none %}{{ i.health_score_before }}{% else %}—{% endif %}</td>
+          <td>{% if i.health_score_after is not none %}{{ i.health_score_after }}{% else %}<small style="color:var(--mut);">measuring…</small>{% endif %}</td>
+          <td>
+            {% if i.impact_delta is not none %}
+              {% if i.impact_delta > 0 %}
+                <span style="color:#86efac;">+{{ i.impact_delta }} ✅</span>
+              {% elif i.impact_delta < 0 %}
+                <span style="color:#fca5a5;">{{ i.impact_delta }} ⚠️</span>
+              {% else %}
+                <span>0</span>
+              {% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td><small>{{ i.applied_by_name or '—' }}</small></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📋</div>
+    <div class="empty-title">No interventions logged yet</div>
+    <div class="empty-sub">Track HR actions to measure what works.</div>
+    <a href="{{ url_for('log_intervention', emp_id=emp.id) }}" class="btn btn-primary" style="margin-top:1rem;">➕ Log First Intervention</a>
+  </div>
+  {% endif %}
+</div>
+
+<style>
+.empty-state { text-align:center; padding:3rem 1rem; }
+.empty-icon { font-size:3rem; opacity:0.3; margin-bottom:1rem; }
+.empty-title { font-size:1.05rem; font-weight:600; }
+.empty-sub { font-size:0.85rem; color:var(--mut); }
+.page-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:1rem; }
+</style>
+{% endblock %}

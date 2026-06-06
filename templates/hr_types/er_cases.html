@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('📋', 'Active Cases', 'Employee relations cases', '#ec4899') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  {{ kpi_card('Open Cases', stats.open, 'Need action', '#ef4444', '🔴') }}
+  {{ kpi_card('Urgent', stats.urgent, 'High priority', '#dc2626', '🚨') }}
+  {{ kpi_card('Resolved (Month)', stats.resolved_month, 'This month', '#22c55e', '✓') }}
+</div>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+  <h3 style="margin:0; color:#ec4899;">📋 Active Cases</h3>
+  <button class="ultra-btn" style="background:#ec4899; color:white;" onclick="openModal('newCaseModal')">+ New Case</button>
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem; margin-bottom:1rem;">
+  {% if open_cases %}
+  <div style="overflow-x:auto;">
+  <table style="width:100%; border-collapse:collapse; font-size:.85rem;">
+    <thead><tr style="border-bottom:2px solid var(--bd);">
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">CASE</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">EMPLOYEE</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">TYPE</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">PRIORITY</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">STATUS</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">ACTION</th>
+    </tr></thead>
+    <tbody>
+    {% for c in open_cases %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.55rem .6rem;"><strong>#{{ c.id }}</strong><br><small style="opacity:.7;">{{ c.subject[:40] }}{% if c.subject|length > 40 %}...{% endif %}</small></td>
+      <td style="padding:.55rem .6rem;">{{ c.employee_name or '—' }}<br><small style="opacity:.6;">{{ c.department or '' }}</small></td>
+      <td style="padding:.55rem .6rem;">{{ c.case_type.replace('_',' ').title() }}</td>
+      <td style="padding:.55rem .6rem; text-align:center;">
+        {% if c.priority == 'urgent' %}{{ badge('URGENT', 'critical') }}
+        {% elif c.priority == 'high' %}{{ badge('HIGH', 'high') }}
+        {% elif c.priority == 'medium' %}{{ badge('MEDIUM', 'medium') }}
+        {% else %}{{ badge('LOW', 'low') }}{% endif %}
+      </td>
+      <td style="padding:.55rem .6rem; text-align:center;">{{ c.status|title }}</td>
+      <td style="padding:.55rem .6rem; text-align:center;">
+        <button class="ultra-btn ultra-btn-sm ultra-btn-success" onclick="quickAction('/api/er-case/{{ c.id }}/resolve', 'Mark this case as resolved?')">✓ Resolve</button>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}{{ empty_state('📋', 'No active cases', 'All clear! No employee relations issues to handle.') }}{% endif %}
+</div>
+
+{% if resolved %}
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  <h3 style="margin:0 0 .8rem 0; color:#94a3b8;">✓ Recently Resolved</h3>
+  {% for r in resolved %}
+  <div style="padding:.5rem 0; border-bottom:1px solid var(--bd); display:flex; justify-content:space-between; font-size:.85rem;">
+    <span><strong>#{{ r.id }}</strong> — {{ r.subject[:50] }} <small style="opacity:.6;">({{ r.employee_name }})</small></span>
+    <small style="opacity:.6;">{{ r.resolved_at.strftime('%b %d') if r.resolved_at else '' }}</small>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div id="newCaseModal" class="ultra-modal">
+  <div class="ultra-modal-content">
+    <div class="ultra-modal-header"><h2 style="color:#ec4899;">📋 Open New Case</h2><button class="ultra-modal-close" onclick="closeModal('newCaseModal')">×</button></div>
+    <form onsubmit="event.preventDefault(); ajaxForm(this);" action="/api/er-case/create">
+      <div class="ultra-form-group"><label>Employee *</label>
+        <select name="employee_id" class="ultra-form-control" required>
+          <option value="">-- Select --</option>
+          {% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.7rem;">
+        <div class="ultra-form-group"><label>Type *</label>
+          <select name="case_type" class="ultra-form-control" required>
+            <option value="grievance">Grievance</option><option value="harassment">Harassment</option>
+            <option value="disciplinary">Disciplinary</option><option value="conflict">Conflict</option>
+            <option value="complaint">Complaint</option><option value="other">Other</option>
+          </select>
+        </div>
+        <div class="ultra-form-group"><label>Priority</label>
+          <select name="priority" class="ultra-form-control">
+            <option value="low">🟢 Low</option><option value="medium" selected>🟡 Medium</option>
+            <option value="high">🟠 High</option><option value="urgent">🔴 Urgent</option>
+          </select>
+        </div>
+      </div>
+      <div class="ultra-form-group"><label>Subject *</label><input type="text" name="subject" class="ultra-form-control" required></div>
+      <div class="ultra-form-group"><label>Description</label><textarea name="description" class="ultra-form-control" rows="4"></textarea></div>
+      <div class="ultra-form-actions">
+        <button type="button" class="ultra-btn ultra-btn-secondary" onclick="closeModal('newCaseModal')">Cancel</button>
+        <button type="submit" class="ultra-btn" style="background:#ec4899; color:white;">📋 Open Case</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

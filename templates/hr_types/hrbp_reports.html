@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('📊', 'Reports Library', 'Generate strategic reports', '#3b82f6') }}
+{% include 'hr_types/_ultra_helpers.html' %}
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:1rem;">
+  {% for icon, title, desc, color, endpoint in [
+    ('📊', 'Quarterly Review', 'Comprehensive workforce snapshot', '#3b82f6', 'an_report_quarterly_churn'),
+    ('📈', 'Risk Trends', 'Churn risk evolution over time', '#ef4444', 'an_report_engagement'),
+    ('🎯', 'Intervention Impact', 'ROI of retention programs', '#22c55e', 'an_report_retention'),
+    ('🏛️', 'Department Comparison', 'Cross-department analysis', '#8b5cf6', 'an_report_department'),
+    ('💼', 'Executive Summary', 'High-level brief for leadership', '#f59e0b', 'an_report_executive'),
+    ('📅', 'Annual Outlook', 'Year-end workforce report', '#06b6d4', 'an_report_workforce')
+  ] %}
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem; border-left:4px solid {{ color }}; transition:all .15s;"
+       onmouseover="this.style.transform='translateY(-3px)'; this.style.borderColor='{{ color }}';"
+       onmouseout="this.style.transform='translateY(0)'; this.style.borderColor='var(--bd)'; this.style.borderLeftColor='{{ color }}';">
+    <div style="font-size:2rem; margin-bottom:.4rem;">{{ icon }}</div>
+    <h4 style="margin:.3rem 0; color:{{ color }};">{{ title }}</h4>
+    <p style="font-size:.8rem; opacity:.7; margin:0 0 .7rem 0;">{{ desc }}</p>
+    <a href="{{ url_for(endpoint) }}" target="_blank"
+       style="display:inline-block; background:{{ color }}; color:white; text-decoration:none; padding:.45rem 1rem; border-radius:6px; font-size:.78rem; font-weight:600;">📄 Generate</a>
+  </div>
+  {% endfor %}
+</div>
+<div style="margin-top:1.5rem; padding:1rem 1.2rem; background:var(--s2); border:1px solid var(--bd); border-radius:10px;">
+  <p style="margin:0; font-size:.82rem; opacity:.7;">💡 Reports open in a new tab, ready to print or save as PDF (Cmd/Ctrl+P).</p>
+</div>
+{% endblock %}

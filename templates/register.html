@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Create Account — ChurnSense</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#080c14;--s1:#0f1623;--s2:#151e2e;--bd:rgba(255,255,255,.07);--ac:#3b82f6;--ag:rgba(59,130,246,.18);--text:#e2e8f0;--muted:#64748b;--label:#94a3b8;--fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem 1rem;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 50% at 15% 20%,rgba(59,130,246,.08) 0%,transparent 60%);pointer-events:none;}
+.wrap{position:relative;z-index:1;width:100%;max-width:480px;animation:fadeUp .45s ease both;}
+.logo{display:flex;align-items:center;justify-content:center;gap:.7rem;margin-bottom:1.8rem;}
+.logo-icon{width:38px;height:38px;border-radius:11px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:.9rem;font-weight:800;color:#fff;}
+.logo-text{font-family:var(--fh);font-size:1.3rem;font-weight:800;}
+.logo-text span{color:var(--ac);}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:2rem;box-shadow:0 20px 60px rgba(0,0,0,.4);}
+.card h2{font-family:var(--fh);font-size:1.05rem;font-weight:700;margin-bottom:1.4rem;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.85rem;}
+.fg{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.85rem;}
+.fg.full{grid-column:1/-1;}
+label{font-size:.68rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--label);}
+input,select{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:9px;color:var(--text);font-family:var(--fb);font-size:.86rem;padding:.62rem .85rem;outline:none;transition:border-color .2s,box-shadow .2s;appearance:none;}
+input:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--ag);}
+input::placeholder{color:var(--muted);}
+select option{background:var(--s2);}
+.btn{width:100%;padding:.72rem;background:var(--ac);color:#fff;border:none;border-radius:9px;font-family:var(--fh);font-size:.88rem;font-weight:700;cursor:pointer;transition:background .2s;margin-top:.2rem;}
+.btn:hover{background:#2563eb;}
+.err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:9px;padding:.7rem 1rem;font-size:.82rem;color:#f87171;margin-bottom:1rem;}
+.link-row{text-align:center;margin-top:1rem;font-size:.78rem;color:var(--muted);}
+.link-row a{color:var(--ac);}
+.section-divider{grid-column:1/-1;border-top:1px solid var(--bd);margin:.2rem 0 .5rem;padding-top:.8rem;}
+.section-label{grid-column:1/-1;font-size:.65rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ac);margin-bottom:-.2rem;}
+.hint{font-size:.63rem;color:var(--muted);margin-top:.15rem;}
+.recovery-box{grid-column:1/-1;background:rgba(59,130,246,.05);border:1px solid rgba(59,130,246,.15);border-radius:10px;padding:.9rem 1rem;}
+.recovery-box-title{font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#93c5fd;margin-bottom:.5rem;display:flex;align-items:center;gap:.4rem;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">
+    <div class="logo-icon">CS</div>
+    <div class="logo-text">Churn<span>Sense</span></div>
+  </div>
+  <div class="card">
+    <h2>Create your account</h2>
+    {% if error %}
+    <div class="err">⚠️ {{ error }}</div>
+    {% endif %}
+    <form method="POST">
+      <div class="grid2">
+
+        <div class="fg full">
+          <label>Institution</label>
+          <select name="institution_id" required>
+            <option value="" disabled selected>Select your institution</option>
+            {% for inst in institutions %}
+            <option value="{{ inst.id }}">{{ inst.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="fg full">
+          <label>Full Name</label>
+          <input type="text" name="full_name" placeholder="Your full name" required/>
+        </div>
+
+        <div class="fg full">
+          <label>Login Email</label>
+          <input type="email" name="email" placeholder="you@institution.edu.om" required/>
+          <span class="hint">This is your username to sign in</span>
+        </div>
+
+        <div class="fg">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="Min 8 characters" required/>
+        </div>
+
+        <div class="fg">
+          <label>Confirm Password</label>
+          <input type="password" name="password2" placeholder="Repeat password" required/>
+        </div>
+
+        <div class="fg full">
+          <label>Department (optional)</label>
+          <input type="text" name="department" placeholder="e.g. Finance, IT, HR"/>
+        </div>
+
+        <!-- RECOVERY EMAIL -->
+        <div class="recovery-box">
+          <div class="recovery-box-title">🔑 Recovery Email (Recommended)</div>
+          <div class="fg" style="margin-bottom:0;">
+            <label>Real Email for Password Reset</label>
+            <input type="email" name="recovery_email" placeholder="your.real@gmail.com"/>
+            <span class="hint">📧 If you forget your password, reset link will be sent here</span>
+          </div>
+        </div>
+
+      </div>
+      <button type="submit" class="btn" style="margin-top:1rem;">Create Account →</button>
+    </form>
+    <div class="link-row">
+      Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

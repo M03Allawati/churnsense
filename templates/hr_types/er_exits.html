@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('👋', 'Exit Management', 'Departed employees & analysis', '#ec4899') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  {{ kpi_card('Total Exits', stats.total_exits, 'All time', '#ef4444', '👋') }}
+  {{ kpi_card('This Year', stats.this_year, 'Departed in ' ~ stats.current_year, '#f59e0b', '📅') }}
+  {{ kpi_card('Turnover Rate', stats.turnover_rate ~ '%', 'Current year', '#ec4899', '📊') }}
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  <h3 style="margin:0 0 .8rem 0; color:#ec4899;">📤 Recent Departures</h3>
+  {% if exits %}
+  <div style="overflow-x:auto;">
+  <table style="width:100%; border-collapse:collapse; font-size:.85rem;">
+    <thead><tr style="border-bottom:2px solid var(--bd);">
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">EMPLOYEE</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">DEPARTMENT</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">ROLE</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">TENURE</th>
+    </tr></thead>
+    <tbody>
+    {% for e in exits %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.55rem .6rem;"><strong>{{ e.full_name }}</strong></td>
+      <td style="padding:.55rem .6rem;">{{ e.department or '—' }}</td>
+      <td style="padding:.55rem .6rem;">{{ e.role.replace('_',' ').title() if e.role else '—' }}</td>
+      <td style="padding:.55rem .6rem; text-align:center;">{{ e.years or 0 }} yrs</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}{{ empty_state('👋', 'No departures recorded', 'No employees have left yet.') }}{% endif %}
+</div>
+{% endblock %}

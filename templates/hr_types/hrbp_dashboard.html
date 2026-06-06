@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('🤝', 'Business Partner Dashboard', 'Strategic workforce overview', '#3b82f6') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  {{ kpi_card('Total Workforce', stats.total_emps, 'Active employees', '#3b82f6', '👥') }}
+  {{ kpi_card('High Risk', stats.high_risk, stats.risk_rate ~ '% of workforce', '#ef4444', '⚠️') }}
+  {{ kpi_card('Active Interventions', stats.interventions_active, 'Last 30 days', '#f59e0b', '🛠️') }}
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#3b82f6;">🚨 Departments by Risk</h3>
+    {% if risky_depts %}
+      {% for d in risky_depts %}
+      <div style="padding:.7rem 0; border-bottom:1px solid var(--bd);">
+        <div style="display:flex; justify-content:space-between; margin-bottom:.3rem;">
+          <strong style="font-size:.9rem;">{{ d.department or 'Unassigned' }}</strong>
+          <span style="color:#ef4444; font-weight:700;">{{ d.at_risk_count }} at-risk</span>
+        </div>
+        <div style="background:rgba(51,65,85,0.4); height:6px; border-radius:99px; overflow:hidden;">
+          <div style="background:#ef4444; width:{{ (d.avg_prob or 0) * 100 }}%; height:100%;"></div>
+        </div>
+        <small style="font-size:.7rem; opacity:.6;">Avg churn probability: {{ "%.0f"|format((d.avg_prob or 0) * 100) }}%</small>
+      </div>
+      {% endfor %}
+    {% else %}<p style="opacity:.6; text-align:center; padding:1rem;">No risk data yet.</p>{% endif %}
+  </div>
+  
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+    <h3 style="margin:0 0 .8rem 0; color:#3b82f6;">🛠️ Recent Interventions</h3>
+    {% if recent_interventions %}
+      {% for r in recent_interventions %}
+      <div style="padding:.6rem 0; border-bottom:1px solid var(--bd);">
+        <strong style="font-size:.85rem;">{{ r.employee_name or 'Employee' }}</strong>
+        <div style="font-size:.75rem; opacity:.7; margin-top:.2rem;">{{ r.intervention_type.replace('_',' ').title() if r.intervention_type else '—' }}</div>
+        <div style="font-size:.7rem; opacity:.5;">{{ r.applied_at.strftime('%b %d, %Y') if r.applied_at else '' }}</div>
+      </div>
+      {% endfor %}
+    {% else %}<p style="opacity:.6; text-align:center; padding:1rem;">No interventions yet.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

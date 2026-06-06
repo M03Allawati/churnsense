@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Registration — ChurnSense</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#080c14;--s1:#0f1623;--bd:rgba(255,255,255,.07);--ac:#3b82f6;--text:#e2e8f0;--muted:#64748b;--fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;}
+.box{width:100%;max-width:440px;text-align:center;}
+.logo{font-family:var(--fh);font-size:1.2rem;font-weight:800;margin-bottom:2rem;}
+.logo span{color:var(--ac);}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:2rem;}
+.icon{font-size:3rem;margin-bottom:1rem;}
+h2{font-family:var(--fh);font-size:1.1rem;font-weight:700;margin-bottom:.5rem;}
+p{font-size:.83rem;color:var(--muted);margin-bottom:1.5rem;line-height:1.7;}
+.btn{display:block;width:100%;padding:.65rem;border-radius:9px;font-family:var(--fh);font-size:.82rem;font-weight:700;cursor:pointer;text-decoration:none;text-align:center;transition:all .15s;margin-bottom:.6rem;border:none;}
+.btn-primary{background:var(--ac);color:#fff;}.btn-primary:hover{background:#2563eb;}
+.btn-outline{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,.12);}.btn-outline:hover{color:var(--text);}
+.status-approved{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);border-radius:10px;padding:1rem;margin-bottom:1.2rem;color:#4ade80;}
+.status-pending{background:rgba(234,179,8,.08);border:1px solid rgba(234,179,8,.2);border-radius:10px;padding:1rem;margin-bottom:1.2rem;color:#fde047;}
+.status-rejected{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:10px;padding:1rem;margin-bottom:1.2rem;color:#f87171;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.box{animation:fadeUp .4s ease both;}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">Churn<span>Sense</span></div>
+  <div class="card">
+
+    {% if status == 'approved' %}
+      <div class="icon">🎉</div>
+      <h2>Welcome, {{ full_name }}!</h2>
+      <div class="status-approved">✅ Your account has been automatically approved!</div>
+      <p>You can now sign in to ChurnSense and start using the platform.</p>
+      <a href="{{ url_for('login') }}" class="btn btn-primary">🚀 Sign In Now</a>
+
+    {% elif status == 'pending' %}
+      <div class="icon">⏳</div>
+      <h2>Registration Submitted!</h2>
+      <div class="status-pending">⏳ Your registration is pending approval from your HR Head.</div>
+      <p>You will receive an email notification once your account has been reviewed. This usually takes 1-2 business days.</p>
+      <a href="{{ url_for('home') }}" class="btn btn-outline">← Back to Home</a>
+
+    {% else %}
+      <div class="icon">❌</div>
+      <h2>Registration Not Approved</h2>
+      <div class="status-rejected">❌ {{ reason or 'Your registration could not be processed.' }}</div>
+      <p>Please contact your HR Head for assistance or try again with the correct information.</p>
+      <a href="{{ url_for('institutions_page') }}" class="btn btn-outline">← Try Again</a>
+    {% endif %}
+
+  </div>
+</div>
+</body>
+</html>

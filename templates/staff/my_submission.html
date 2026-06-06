@@ -1,0 +1,560 @@
+{% extends 'base.html' %}
+{% block title %}Submission #{{ assessment.id }} — ChurnSense{% endblock %}
+{% block content %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<style>
+  .h3-wrap * { box-sizing: border-box; }
+  .h3-wrap {
+    --w-panel: #0f172a;
+    --w-panel-2: #111c33;
+    --w-border: rgba(148,163,184,.15);
+    --w-border-hi: rgba(148,163,184,.30);
+    --w-text: #e2e8f0;
+    --w-text-dim: #94a3b8;
+    --w-text-mute: #64748b;
+    --w-accent: #6366f1;
+    color: var(--w-text);
+    max-width: 1280px; margin: 0 auto;
+    padding: 24px 28px 80px;
+    font-family: inherit;
+  }
+  .h3-head { display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--w-border); }
+  .h3-head h1 { margin: 0; font-size: 22px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+  .h3-back { font-size: 12px; color: var(--w-text-dim); text-decoration: none;
+    padding: 6px 12px; border-radius: 6px; border: 1px solid var(--w-border); }
+  .h3-back:hover { border-color: var(--w-border-hi); color: var(--w-text); }
+
+  /* Tabs */
+  .h3-tabs { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--w-border); }
+  .h3-tab {
+    padding: 10px 16px; font-size: 13px; color: var(--w-text-dim);
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    cursor: pointer; font-family: inherit; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all .15s;
+  }
+  .h3-tab:hover { color: var(--w-text); }
+  .h3-tab.active { color: #a5b4fc; border-bottom-color: var(--w-accent); }
+  .h3-tab-pill { font-size: 10px; background: var(--w-panel-2); padding: 2px 7px; border-radius: 9px; }
+
+  .h3-pane { display: none; }
+  .h3-pane.show { display: block; animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Cards */
+  .h3-card {
+    background: var(--w-panel); border: 1px solid var(--w-border);
+    border-radius: 12px; padding: 20px 22px; margin-bottom: 14px;
+  }
+  .h3-card h3 { margin: 0 0 14px; font-size: 15px; font-weight: 500;
+    display: flex; align-items: center; gap: 8px; }
+  .h3-card-row { display: flex; justify-content: space-between; padding: 7px 0;
+    border-bottom: 1px dashed var(--w-border); font-size: 13px; }
+  .h3-card-row:last-child { border-bottom: none; }
+  .h3-card-row strong { font-weight: 500; }
+
+  /* Metric grid */
+  .h3-grid { display: grid; gap: 12px; }
+  .h3-grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .h3-grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .h3-grid-2 { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 900px) { .h3-grid-4, .h3-grid-3 { grid-template-columns: repeat(2, 1fr); } }
+  .h3-metric {
+    background: var(--w-panel-2); border: 1px solid var(--w-border);
+    border-radius: 8px; padding: 12px 14px;
+  }
+  .h3-metric-label { font-size: 10px; color: var(--w-text-dim); text-transform: uppercase;
+    letter-spacing: .04em; margin-bottom: 6px; }
+  .h3-metric-value { font-size: 22px; font-weight: 500; line-height: 1.1; }
+
+  /* Pills */
+  .h3-pill { font-size: 10px; padding: 3px 9px; border-radius: 10px;
+    text-transform: uppercase; letter-spacing: .04em; border: 1px solid transparent; }
+  .h3-pill.low      { background: rgba(34,197,94,.12);  color: #4ade80; border-color: rgba(34,197,94,.3); }
+  .h3-pill.medium   { background: rgba(234,179,8,.12);  color: #facc15; border-color: rgba(234,179,8,.3); }
+  .h3-pill.high     { background: rgba(239,68,68,.12);  color: #fca5a5; border-color: rgba(239,68,68,.3); }
+  .h3-pill.ok       { background: rgba(34,197,94,.12);  color: #4ade80; border-color: rgba(34,197,94,.3); }
+  .h3-pill.warn     { background: rgba(234,179,8,.12);  color: #facc15; border-color: rgba(234,179,8,.3); }
+  .h3-pill.info     { background: rgba(59,130,246,.12); color: #60a5fa; border-color: rgba(59,130,246,.3); }
+  .h3-pill.danger   { background: rgba(239,68,68,.12);  color: #fca5a5; border-color: rgba(239,68,68,.3); }
+  .h3-pill.muted    { background: var(--w-panel-2); color: var(--w-text-dim); border-color: var(--w-border); }
+
+  /* Answers list */
+  .h3-q {
+    padding: 12px 14px; background: var(--w-panel-2); border: 1px solid var(--w-border);
+    border-radius: 8px; margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center; gap: 14px;
+  }
+  .h3-q-text { flex: 1; font-size: 13px; }
+  .h3-q-dim { font-size: 10px; color: var(--w-text-mute); text-transform: uppercase;
+    letter-spacing: .04em; margin-bottom: 3px; }
+  .h3-q-scale { display: flex; gap: 3px; flex-shrink: 0; }
+  .h3-q-dot {
+    width: 24px; height: 24px; border-radius: 5px;
+    background: var(--w-panel); border: 1px solid var(--w-border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--w-text-mute);
+  }
+  .h3-q-dot.on-1 { background: #dc2626; color: white; border-color: #dc2626; }
+  .h3-q-dot.on-2 { background: #ea580c; color: white; border-color: #ea580c; }
+  .h3-q-dot.on-3 { background: #ca8a04; color: white; border-color: #ca8a04; }
+  .h3-q-dot.on-4 { background: #65a30d; color: white; border-color: #65a30d; }
+  .h3-q-dot.on-5 { background: #16a34a; color: white; border-color: #16a34a; }
+
+  /* Doc cards */
+  .h3-doc {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; background: var(--w-panel-2);
+    border: 1px solid var(--w-border); border-radius: 8px; margin-bottom: 8px;
+  }
+  .h3-doc.rejected { border-color: rgba(239,68,68,.3); background: rgba(239,68,68,.04); }
+  .h3-doc-thumb {
+    width: 52px; height: 52px; border-radius: 6px;
+    background: var(--w-panel); border: 1px solid var(--w-border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0; overflow: hidden;
+  }
+  .h3-doc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .h3-doc-meta { flex: 1; min-width: 0; }
+  .h3-doc-name { font-size: 13px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .h3-doc-info { font-size: 11px; color: var(--w-text-dim); margin-top: 2px; }
+  .h3-doc-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .h3-icon-btn {
+    background: transparent; border: 1px solid var(--w-border);
+    color: var(--w-text-dim); border-radius: 6px;
+    width: 30px; height: 30px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all .15s; font-size: 13px;
+    text-decoration: none;
+  }
+  .h3-icon-btn:hover { border-color: var(--w-border-hi); color: var(--w-text); }
+
+  /* Reflection blocks */
+  .h3-reflect {
+    background: var(--w-panel-2); border: 1px solid var(--w-border);
+    border-radius: 8px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .h3-reflect-label {
+    font-size: 11px; color: var(--w-text-dim); text-transform: uppercase;
+    letter-spacing: .04em; margin-bottom: 5px;
+  }
+  .h3-reflect-text { font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
+  .h3-empty {
+    text-align: center; padding: 36px 16px;
+    color: var(--w-text-mute); font-size: 13px;
+  }
+
+  /* Lightbox */
+  .h3-lb {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.85); z-index: 9999;
+    align-items: center; justify-content: center; padding: 24px;
+  }
+  .h3-lb.show { display: flex; }
+  .h3-lb-body {
+    width: 90vw; height: 90vh; max-width: 1100px;
+    background: #0b1220; border-radius: 12px;
+    border: 1px solid var(--w-border-hi);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .h3-lb-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; border-bottom: 1px solid var(--w-border);
+  }
+  .h3-lb-title { font-size: 13px; font-weight: 500; }
+  .h3-lb-close {
+    background: transparent; border: none; color: var(--w-text);
+    font-size: 22px; cursor: pointer; padding: 0 6px;
+  }
+  .h3-lb-iframe {
+    flex: 1; border: 0; background: white;
+  }
+  .h3-lb-img {
+    flex: 1; object-fit: contain; background: #0b1220;
+  }
+</style>
+
+<div class="h3-wrap">
+<div class="h3-head">
+    <h1>📋 Submission #{{ assessment.id }}
+      {% if assessment.risk_level %}<span class="h3-pill {{ assessment.risk_level }}">{{ assessment.risk_level }}</span>{% endif %}
+    </h1>
+    <a class="h3-back" href="/my-history">← Back to history</a>
+  </div>
+
+  <div class="h3-tabs" id="h3-tabs">
+    <button type="button" class="h3-tab active" data-tab="overview">📊 Overview</button>
+    <button type="button" class="h3-tab" data-tab="answers">✍ Answers
+      <span class="h3-tab-pill">{{ answers|length }}</span></button>
+    <button type="button" class="h3-tab" data-tab="documents">📎 Documents
+      <span class="h3-tab-pill">{{ documents|length }}</span></button>
+    <button type="button" class="h3-tab" data-tab="enrollments">📚 Enrollments
+      <span class="h3-tab-pill">{{ enrollments|length }}</span></button>
+    <button type="button" class="h3-tab" data-tab="performance">📊 Performance</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="h3-pane show" data-pane="overview">
+    <div class="h3-card">
+      <h3>🎯 Wellbeing radar — 7 dimensions</h3>
+      <div style="position:relative;width:100%;height:340px;">
+        <canvas id="bigRadar"
+                role="img"
+                aria-label="Radar chart of 7 dimension scores"></canvas>
+      </div>
+    </div>
+
+    <div class="h3-grid h3-grid-4">
+      <div class="h3-metric">
+        <div class="h3-metric-label">Overall</div>
+        <div class="h3-metric-value">{{ '%.2f'|format(assessment.overall_score or 0) }}</div>
+      </div>
+      <div class="h3-metric">
+        <div class="h3-metric-label">Risk level</div>
+        <div class="h3-metric-value" style="font-size:16px;">
+          <span class="h3-pill {{ assessment.risk_level }}">{{ assessment.risk_level }}</span>
+        </div>
+      </div>
+      <div class="h3-metric">
+        <div class="h3-metric-label">Submitted</div>
+        <div class="h3-metric-value" style="font-size:14px;">
+          {% if assessment.created_at %}{{ assessment.created_at.strftime('%b %d, %Y') }}{% endif %}
+        </div>
+      </div>
+      <div class="h3-metric">
+        <div class="h3-metric-label">Status</div>
+        <div class="h3-metric-value" style="font-size:14px;">
+          <span class="h3-pill info">{{ assessment.workflow_status or 'submitted' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="h3-card">
+      <h3>📈 Dimension breakdown</h3>
+      <div class="h3-card-row"><span>🎯 Purpose</span><strong>{{ '%.2f'|format(assessment.purpose_score or 0) }}</strong></div>
+      <div class="h3-card-row"><span>🧭 Clarity</span><strong>{{ '%.2f'|format(assessment.clarity_score or 0) }}</strong></div>
+      <div class="h3-card-row"><span>📈 Growth</span><strong>{{ '%.2f'|format(assessment.growth_score or 0) }}</strong></div>
+      <div class="h3-card-row"><span>🚀 Empowerment</span><strong>{{ '%.2f'|format(assessment.empowerment_score or 0) }}</strong></div>
+      <div class="h3-card-row"><span>🤝 Connection</span><strong>{{ '%.2f'|format(assessment.connection_score or 0) }}</strong></div>
+      <div class="h3-card-row"><span>💚 Wellbeing</span><strong>{{ '%.2f'|format(assessment.wellbeing_score or 0) }}</strong></div>
+      <div class="h3-card-row"><span>⭐ Respect &amp; feedback</span><strong>{{ '%.2f'|format(assessment.respect_feedback_score or 0) }}</strong></div>
+    </div>
+
+    {% if assessment.open_feedback %}
+    <div class="h3-card">
+      <h3>💬 Open feedback you shared</h3>
+      <div class="h3-reflect">
+        <div class="h3-reflect-text">{{ assessment.open_feedback }}</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ANSWERS -->
+  <div class="h3-pane" data-pane="answers">
+    <div class="h3-card">
+      <h3>✍ Your 20 answers (V2 dimensions)</h3>
+      {% set has_v2 = answers|selectattr('value')|list|length %}
+      {% if has_v2 %}
+        {% for a in answers %}
+        <div class="h3-q">
+          <div>
+            <div class="h3-q-dim">{{ a.dimension }}</div>
+            <div class="h3-q-text">{{ a.text }}</div>
+          </div>
+          <div class="h3-q-scale">
+            {% for v in [1,2,3,4,5] %}
+            <div class="h3-q-dot {{ ('on-' ~ a.value) if a.value == v else '' }}">{{ v }}</div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="h3-empty">V2 answers not available for this submission. Falling back to V1 ↓</div>
+        {% for a in v1_answers %}
+        <div class="h3-q">
+          <div>
+            <div class="h3-q-dim">{{ a.dimension }}</div>
+            <div class="h3-q-text">{{ a.text }}</div>
+          </div>
+          <div class="h3-q-scale">
+            {% for v in [1,2,3,4,5] %}
+            <div class="h3-q-dot {{ ('on-' ~ a.value) if a.value == v else '' }}">{{ v }}</div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- DOCUMENTS -->
+  <div class="h3-pane" data-pane="documents">
+    <div class="h3-card">
+      <h3>📎 Uploaded documents ({{ documents|length }})</h3>
+      {% if documents %}
+        {% for d in documents %}
+        {% set is_rej = d.type_matches_claim == 0 and d.detected_type %}
+        {% set is_img = d.mime_type and 'image' in d.mime_type %}
+        <div class="h3-doc {{ 'rejected' if is_rej else '' }}">
+          <div class="h3-doc-thumb"
+               onclick="openLightbox({{ d.id }}, '{{ d.file_name|e }}', '{{ d.mime_type or '' }}')"
+               style="cursor:pointer;">
+            {% if is_img %}
+              <img src="/doc-preview/{{ d.id }}" alt="thumb" loading="lazy">
+            {% elif d.mime_type and 'pdf' in d.mime_type %}
+              📄
+            {% else %}
+              📁
+            {% endif %}
+          </div>
+          <div class="h3-doc-meta">
+            <div class="h3-doc-name">{{ d.file_name }}</div>
+            <div class="h3-doc-info">
+              {{ d.doc_type }}
+              {% if d.file_size_kb %} · {{ d.file_size_kb }} KB{% endif %}
+              {% if d.detected_type %}
+                · <span class="h3-pill {{ 'ok' if d.type_matches_claim == 1 else 'danger' }}">
+                  {% if d.type_matches_claim == 1 %}Verified: {{ d.detected_type }}{% else %}Rejected: {{ d.detected_type }}{% endif %}
+                  {% if d.ai_confidence %}({{ (d.ai_confidence * 100)|int }}%){% endif %}
+                </span>
+              {% endif %}
+              {% if d.uploaded_at %} · {{ d.uploaded_at.strftime('%b %d, %Y') }}{% endif %}
+            </div>
+            {% if d.ai_summary %}
+            <div class="h3-doc-info" style="margin-top:4px;font-style:italic;color:#a5b4fc;">
+              {{ d.ai_summary[:140] }}{% if d.ai_summary|length > 140 %}…{% endif %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="h3-doc-actions">
+            <a class="h3-icon-btn" href="/doc-preview/{{ d.id }}" target="_blank" title="Open">👁</a>
+            <a class="h3-icon-btn" href="/download-assessment-doc/{{ assessment.id }}/{{ d.id }}" title="Download">⬇</a>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="h3-empty">No documents uploaded for this assessment.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ENROLLMENTS -->
+  <div class="h3-pane" data-pane="enrollments">
+    <div class="h3-card">
+      <h3>📚 Course enrollments ({{ enrollments|length }})</h3>
+      {% if enrollments %}
+        {% for e in enrollments %}
+        <div class="h3-doc">
+          <div class="h3-doc-thumb">
+            {% if e.status == 'enrolled' %}🔵
+            {% elif e.status == 'in_progress' %}🟡
+            {% else %}🟢
+            {% endif %}
+          </div>
+          <div class="h3-doc-meta">
+            <div class="h3-doc-name">{{ e.activity_name }}</div>
+            <div class="h3-doc-info">
+              {% if e.provider %}{{ e.provider }}{% endif %}
+              {% if e.hours %} · {{ e.hours }}h{% endif %}
+              · <span class="h3-pill {{ 'info' if e.status == 'enrolled' else ('warn' if e.status == 'in_progress' else 'ok') }}">{{ e.status|replace('_', ' ') }}</span>
+              {% if e.is_verified %} · <span class="h3-pill ok">✓ HoD verified</span>{% endif %}
+              {% if e.expected_completion %} · expected {{ e.expected_completion }}{% endif %}
+            </div>
+          </div>
+          {% if e.enrollment_url %}
+          <div class="h3-doc-actions">
+            <a class="h3-icon-btn" href="{{ e.enrollment_url }}" target="_blank" rel="noopener" title="Open">↗</a>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="h3-empty">No enrollments declared for this assessment.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- PERFORMANCE -->
+  <div class="h3-pane" data-pane="performance">
+    {% if performance %}
+      <div class="h3-grid h3-grid-4">
+        <div class="h3-metric">
+          <div class="h3-metric-label">Tasks completed</div>
+          <div class="h3-metric-value">{{ performance.tasks_completed_self or 0 }}</div>
+        </div>
+        <div class="h3-metric">
+          <div class="h3-metric-label">Training hrs</div>
+          <div class="h3-metric-value">{{ performance.training_hours_self or 0 }}</div>
+        </div>
+        <div class="h3-metric">
+          <div class="h3-metric-label">Certs</div>
+          <div class="h3-metric-value">{{ performance.certifications_count_self or 0 }}</div>
+        </div>
+        <div class="h3-metric">
+          <div class="h3-metric-label">Skills score</div>
+          <div class="h3-metric-value">{{ '%.1f'|format(performance.skills_score_self or 0) }}</div>
+        </div>
+      </div>
+
+      <div class="h3-card">
+        <h3>🎯 Quick wellbeing self-rating</h3>
+        <div class="h3-card-row"><span>Job satisfaction (1–5)</span><strong>{{ performance.staff_jobsat_explicit or '—' }}</strong></div>
+        <div class="h3-card-row"><span>Weekly overtime (hrs)</span><strong>{{ performance.staff_overtime_weekly_hrs or 0 }}</strong></div>
+        <div class="h3-card-row"><span>Tasks on time</span><strong>{{ performance.tasks_on_time or '—' }}</strong></div>
+        <div class="h3-card-row"><span>Work quality rating</span><strong>{{ performance.work_quality_rating or '—' }}</strong></div>
+      </div>
+
+      <div class="h3-card">
+        <h3>💭 Your reflections</h3>
+        {% if performance.achievements_text %}
+        <div class="h3-reflect">
+          <div class="h3-reflect-label">🏆 Achievements</div>
+          <div class="h3-reflect-text">{{ performance.achievements_text }}</div>
+        </div>
+        {% endif %}
+        {% if performance.challenges_text %}
+        <div class="h3-reflect">
+          <div class="h3-reflect-label">⚠ Challenges faced</div>
+          <div class="h3-reflect-text">{{ performance.challenges_text }}</div>
+        </div>
+        {% endif %}
+        {% if performance.growth_goals_text %}
+        <div class="h3-reflect">
+          <div class="h3-reflect-label">🎯 Growth goals</div>
+          <div class="h3-reflect-text">{{ performance.growth_goals_text }}</div>
+        </div>
+        {% endif %}
+        {% if not performance.achievements_text and not performance.challenges_text and not performance.growth_goals_text %}
+          <div class="h3-empty">No reflections recorded.</div>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="h3-card">
+        <div class="h3-empty">
+          Performance details haven't been submitted yet.
+          <br><br>
+          <a class="h3-back" href="/my-performance/{{ assessment.id }}">📝 Open performance form →</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Lightbox -->
+<div id="h3-lightbox" class="h3-lb" role="dialog" aria-modal="true">
+  <div class="h3-lb-body">
+    <div class="h3-lb-head">
+      <div class="h3-lb-title" id="h3-lb-title">Preview</div>
+      <button type="button" class="h3-lb-close" onclick="closeLightbox()">×</button>
+    </div>
+    <iframe id="h3-lb-frame" class="h3-lb-iframe" src=""></iframe>
+  </div>
+</div>
+
+<script>
+(function() {
+  document.querySelectorAll('.h3-tab').forEach(t => {
+    t.addEventListener('click', function(e) {
+      e.preventDefault();
+      const name = t.dataset.tab;
+      document.querySelectorAll('.h3-tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      document.querySelectorAll('.h3-pane').forEach(p => {
+        p.classList.toggle('show', p.dataset.pane === name);
+      });
+    });
+  });
+
+  // Build the big radar with V2 dimension scores
+  if (typeof Chart !== 'undefined') {
+    const canvas = document.getElementById('bigRadar');
+    if (canvas) {
+      new Chart(canvas, {
+        type: 'radar',
+        data: {
+          labels: ['Purpose','Clarity','Growth','Empowerment','Connection','Wellbeing','Respect'],
+          datasets: [{
+            label: 'Score',
+            // V2 dimensions; fallback to mapped V1 scores when V2 is null/0
+            data: (function() {
+              const v2 = [
+                {{ assessment.purpose_score or 0 }},
+                {{ assessment.clarity_score or 0 }},
+                {{ assessment.growth_score or 0 }},
+                {{ assessment.empowerment_score or 0 }},
+                {{ assessment.connection_score or 0 }},
+                {{ assessment.wellbeing_score or 0 }},
+                {{ assessment.respect_feedback_score or 0 }},
+              ];
+              const hasV2 = v2.some(x => x > 0);
+              if (hasV2) return v2;
+              // Map V1 scores → 7 dimension positions
+              return [
+                {{ assessment.js_score  or 0 }},   // Purpose ≈ Job Satisfaction
+                {{ assessment.em_score  or 0 }},   // Clarity ≈ Engagement
+                {{ assessment.cg_score  or 0 }},   // Growth = Career Growth
+                {{ assessment.mgr_score or 0 }},   // Empowerment ≈ Manager
+                {{ assessment.mgr_score or 0 }},   // Connection ≈ Manager rel.
+                {{ assessment.wlb_score or 0 }},   // Wellbeing = WLB
+                {{ assessment.cf_score  or 0 }},   // Respect ≈ Compensation
+              ];
+            })(),
+            backgroundColor: 'rgba(99,102,241,.25)',
+            borderColor: '#6366f1',
+            borderWidth: 2,
+            pointBackgroundColor: '#6366f1',
+            pointRadius: 4,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            r: {
+              min: 0, max: 5,
+              ticks: { stepSize: 1, color: '#64748b', backdropColor: 'transparent' },
+              grid: { color: 'rgba(148,163,184,.2)' },
+              angleLines: { color: 'rgba(148,163,184,.2)' },
+              pointLabels: { color: '#94a3b8', font: { size: 12 } }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // Lightbox
+  window.openLightbox = function(docId, fname, mime) {
+    const lb = document.getElementById('h3-lightbox');
+    const frame = document.getElementById('h3-lb-frame');
+    const title = document.getElementById('h3-lb-title');
+    title.textContent = fname || 'Preview';
+    frame.src = '/doc-preview/' + docId;
+    lb.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  };
+  window.closeLightbox = function() {
+    const lb = document.getElementById('h3-lightbox');
+    const frame = document.getElementById('h3-lb-frame');
+    lb.classList.remove('show');
+    frame.src = '';
+    document.body.style.overflow = '';
+  };
+  document.getElementById('h3-lightbox').addEventListener('click', function(e) {
+    if (e.target.id === 'h3-lightbox') closeLightbox();
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeLightbox();
+  });
+})();
+</script>
+
+
+
+{% endblock %}

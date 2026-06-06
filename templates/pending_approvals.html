@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}Pending Approvals · ChurnSense{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem;flex-wrap:wrap;gap:.7rem;">
+  <div>
+    <h2 style="font-family:var(--fh);font-size:1.1rem;font-weight:700;margin:0;">
+      ⏳ User Approvals
+    </h2>
+    <p style="color:var(--muted);font-size:.78rem;margin:.25rem 0 0 0;">
+      {% if role == 'hr_head' %}Manage HR Officers awaiting your approval
+      {% elif role == 'dept_head' %}Manage Employees Members in your department
+      {% elif role == 'institution_manager' %}Overview of all pending approvals in your institution
+      {% elif role == 'super_admin' %}Cross-institution approval overview
+      {% endif %}
+    </p>
+  </div>
+  <div style="display:flex;gap:.5rem;">
+    <span style="background:rgba(245,158,11,0.15);color:#fbbf24;padding:.3rem .8rem;border-radius:99px;font-size:.78rem;font-weight:600;">
+      ⏳ {{ pending|length }} pending
+    </span>
+    <span style="background:rgba(34,197,94,0.15);color:#4ade80;padding:.3rem .8rem;border-radius:99px;font-size:.78rem;font-weight:600;">
+      ✅ {{ approved|length }} approved
+    </span>
+    <span style="background:rgba(239,68,68,0.15);color:#f87171;padding:.3rem .8rem;border-radius:99px;font-size:.78rem;font-weight:600;">
+      ❌ {{ rejected|length }} rejected
+    </span>
+  </div>
+</div>
+
+{# ═══ TABS ═══ #}
+<div style="display:flex;gap:.4rem;border-bottom:1px solid var(--bd);margin-bottom:1.2rem;">
+  <button onclick="switchTab('pending')" id="tab-btn-pending"
+          class="tab-btn active"
+          style="background:none;border:none;padding:.6rem 1rem;color:var(--text);cursor:pointer;border-bottom:2px solid var(--ac);font-weight:600;font-size:.83rem;font-family:var(--fb);">
+    ⏳ Pending ({{ pending|length }})
+  </button>
+  <button onclick="switchTab('approved')" id="tab-btn-approved"
+          class="tab-btn"
+          style="background:none;border:none;padding:.6rem 1rem;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;font-weight:600;font-size:.83rem;font-family:var(--fb);">
+    ✅ Approved ({{ approved|length }})
+  </button>
+  <button onclick="switchTab('rejected')" id="tab-btn-rejected"
+          class="tab-btn"
+          style="background:none;border:none;padding:.6rem 1rem;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;font-weight:600;font-size:.83rem;font-family:var(--fb);">
+    ❌ Rejected ({{ rejected|length }})
+  </button>
+</div>
+
+{# ═══ PENDING TAB ═══ #}
+<div id="tab-pending" class="tab-content">
+  {% if pending %}
+  <div class="card">
+    <div class="card-title">Awaiting Approval</div>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Department</th>
+            <th>Approver</th>
+            <th>Registered</th>
+            {% if role in ['hr_head', 'dept_head'] %}<th>Actions</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in pending %}
+          <tr>
+            <td style="font-weight:600;">{{ u.full_name }}</td>
+            <td style="font-size:.76rem;color:var(--label);">{{ u.email }}</td>
+            <td>
+              <span style="font-size:.62rem;font-weight:600;padding:.17rem .52rem;border-radius:99px;background:rgba(59,130,246,.1);color:#93c5fd;">
+                {% if u.role == 'institution_manager' %}🏛️ Manager
+                {% elif u.role == 'hr_head' %}👔 HR Head
+                {% elif u.role == 'hr_officer' %}👥 HR Officer
+                {% elif u.role == 'dept_head' %}🎓 Dept Head
+                {% elif u.role == 'staff_member' %}👤 Staff
+                {% else %}{{ u.role }}{% endif %}
+              </span>
+            </td>
+            <td style="font-size:.78rem;color:var(--label);">{{ u.dept_name or '—' }}</td>
+            <td style="font-size:.72rem;color:var(--muted);">{{ u.approver_role or '—' }}</td>
+            <td style="font-size:.72rem;color:var(--muted);">
+              {{ u.created_at.strftime('%Y-%m-%d %H:%M') if u.created_at else '—' }}
+            </td>
+            {% if role in ['hr_head', 'dept_head'] %}
+            <td>
+              <div style="display:flex;gap:.4rem;">
+                <form method="POST" action="{{ url_for('approve_user', user_id=u.id) }}" style="display:inline;">
+                  <button type="submit" class="btn btn-sm" style="background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.25);">
+                    ✅ Approve
+                  </button>
+                </form>
+                <button onclick="showRejectModal({{ u.id }}, '{{ u.full_name|escape }}')" class="btn btn-sm btn-delete">
+                  ❌ Reject
+                </button>
+              </div>
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center;padding:3rem 2rem;">
+    <div style="font-size:3rem;margin-bottom:.5rem;">✨</div>
+    <h3 style="font-family:var(--fh);font-size:1rem;color:var(--text);margin-bottom:.4rem;">All Clear!</h3>
+    <p style="color:var(--muted);font-size:.85rem;">No users awaiting approval.</p>
+  </div>
+  {% endif %}
+</div>
+
+{# ═══ APPROVED TAB ═══ #}
+<div id="tab-approved" class="tab-content" style="display:none;">
+  {% if approved %}
+  <div class="card">
+    <div class="card-title">Recently Approved</div>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Department</th>
+            <th>Employee Code</th>
+            <th>Approved At</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in approved %}
+          <tr>
+            <td style="font-weight:600;">{{ u.full_name }}</td>
+            <td style="font-size:.76rem;color:var(--label);">{{ u.email }}</td>
+            <td>
+              <span style="font-size:.62rem;font-weight:600;padding:.17rem .52rem;border-radius:99px;background:rgba(34,197,94,.1);color:#4ade80;">
+                {% if u.role == 'hr_officer' %}👥 HR Officer
+                {% elif u.role == 'staff_member' %}👤 Staff
+                {% elif u.role == 'dept_head' %}🎓 Dept Head
+                {% elif u.role == 'hr_head' %}👔 HR Head
+                {% else %}{{ u.role }}{% endif %}
+              </span>
+            </td>
+            <td style="font-size:.78rem;color:var(--label);">{{ u.dept_name or '—' }}</td>
+            <td style="font-family:monospace;font-size:.74rem;color:var(--ac);">{{ u.employee_code or '—' }}</td>
+            <td style="font-size:.72rem;color:var(--muted);">
+              {{ u.approved_at.strftime('%Y-%m-%d %H:%M') if u.approved_at else '—' }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center;padding:3rem 2rem;">
+    <div style="font-size:3rem;margin-bottom:.5rem;">📭</div>
+    <p style="color:var(--muted);font-size:.85rem;">No approved users yet.</p>
+  </div>
+  {% endif %}
+</div>
+
+{# ═══ REJECTED TAB ═══ #}
+<div id="tab-rejected" class="tab-content" style="display:none;">
+  {% if rejected %}
+  <div class="card">
+    <div class="card-title">Rejected Users</div>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Department</th>
+            <th>Reason</th>
+            <th>Rejected At</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in rejected %}
+          <tr>
+            <td style="font-weight:600;">{{ u.full_name }}</td>
+            <td style="font-size:.76rem;color:var(--label);">{{ u.email }}</td>
+            <td>
+              <span style="font-size:.62rem;font-weight:600;padding:.17rem .52rem;border-radius:99px;background:rgba(239,68,68,.1);color:#f87171;">
+                {% if u.role == 'hr_officer' %}👥 HR Officer
+                {% elif u.role == 'staff_member' %}👤 Staff
+                {% elif u.role == 'dept_head' %}🎓 Dept Head
+                {% else %}{{ u.role }}{% endif %}
+              </span>
+            </td>
+            <td style="font-size:.78rem;color:var(--label);">{{ u.dept_name or '—' }}</td>
+            <td style="font-size:.72rem;color:var(--muted);max-width:200px;">{{ u.rejected_reason or '—' }}</td>
+            <td style="font-size:.72rem;color:var(--muted);">
+              {{ u.approved_at.strftime('%Y-%m-%d %H:%M') if u.approved_at else '—' }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center;padding:3rem 2rem;">
+    <div style="font-size:3rem;margin-bottom:.5rem;">🎉</div>
+    <p style="color:var(--muted);font-size:.85rem;">No rejected users.</p>
+  </div>
+  {% endif %}
+</div>
+
+{# REJECT MODAL #}
+<div class="modal-overlay" id="rejectModal">
+  <div class="modal">
+    <h3>❌ Reject User</h3>
+    <p id="rejectMsg">Are you sure you want to reject this user?</p>
+    <form id="rejectForm" method="POST">
+      <textarea name="reason" placeholder="Reason (optional)" rows="3"
+                style="width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:9px;color:var(--text);padding:.55rem .8rem;font-family:var(--fb);font-size:.83rem;margin-bottom:1rem;"></textarea>
+      <div class="modal-btns">
+        <button type="submit" class="btn btn-delete">Yes, Reject</button>
+        <button type="button" onclick="closeRejectModal()" class="btn btn-outline">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function switchTab(name) {
+  ['pending', 'approved', 'rejected'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
+    const btn = document.getElementById('tab-btn-' + t);
+    if (t === name) {
+      btn.style.borderBottom = '2px solid var(--ac)';
+      btn.style.color = 'var(--text)';
+    } else {
+      btn.style.borderBottom = '2px solid transparent';
+      btn.style.color = 'var(--muted)';
+    }
+  });
+}
+function showRejectModal(userId, userName) {
+  document.getElementById('rejectMsg').textContent = `Reject ${userName}?`;
+  document.getElementById('rejectForm').action = `/admin/reject-user/${userId}`;
+  document.getElementById('rejectModal').classList.add('show');
+}
+function closeRejectModal() {
+  document.getElementById('rejectModal').classList.remove('show');
+}
+</script>
+{% endblock %}

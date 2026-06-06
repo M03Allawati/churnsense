@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% block title %}New Review · ChurnSense{% endblock %}
+{% block content %}
+
+{# STAGE 2: ML Context Banner — shows when review created from prediction #}
+{% if pre_pred %}
+<div class="card" style="background:linear-gradient(135deg,rgba(239,68,68,0.08),rgba(245,158,11,0.05));border-left:4px solid #ef4444;margin-bottom:1rem;">
+  <div class="card-title" style="color:#fca5a5;">🚨 Creating Review from ML Prediction</div>
+  <div style="font-size:0.85rem;color:var(--mut);line-height:1.55;margin-top:0.5rem;">
+    This review is being created to investigate a <strong style="color:var(--text);">{{ pre_pred.risk_level }}</strong> risk prediction for <strong style="color:var(--text);">{{ pre_pred.employee_name }}</strong>.
+    <br><br>
+    <strong style="color:#fcd34d;">ML found:</strong>
+    Probability: <strong>{{ pre_pred.churn_probability }}%</strong>
+    · Risk Level: <strong>{{ pre_pred.risk_level }}</strong>
+    · Predicted: {{ pre_pred.created_at }}
+  </div>
+  <input type="hidden" name="prediction_id" value="{{ pre_pred.id }}" form="review-form">
+</div>
+{% endif %}
+
+<div class="page-head">
+  <h1 class="page-title">➕ Create Performance Review</h1>
+  <a href="{{ url_for('reviews_list') }}" class="btn btn-sm">← Back to list</a>
+</div>
+
+{% if error %}<div class="error-banner">⚠️ {{ error }}</div>{% endif %}
+
+
+<!-- ULTRA 5: Visual workflow diagram -->
+{% if not form.get('employee_profile_id') %}
+<div class="card" style="background:linear-gradient(135deg,rgba(202,138,4,0.06),rgba(245,158,11,0.04));border-left:3px solid #ca8a04;margin-bottom:1rem;">
+  <div class="card-title" style="color:#fcd34d;">📋 How the Dual-Rating Workflow Works</div>
+  <div class="workflow-diagram">
+    <div class="wf-step">
+      <div class="wf-num">1</div>
+      <div class="wf-content">
+        <div class="wf-title">You create</div>
+        <div class="wf-desc">Pick employee + supervisor + cycle</div>
+      </div>
+    </div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-step">
+      <div class="wf-num" style="background:#3b82f6;">2</div>
+      <div class="wf-content">
+        <div class="wf-title">Employee self-rates</div>
+        <div class="wf-desc">Fills Self column → locks on submit</div>
+      </div>
+    </div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-step">
+      <div class="wf-num" style="background:#7c3aed;">3</div>
+      <div class="wf-content">
+        <div class="wf-title">Supervisor rates</div>
+        <div class="wf-desc">Sees Self for reference + rates independently</div>
+      </div>
+    </div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-step">
+      <div class="wf-num" style="background:#16a34a;">4</div>
+      <div class="wf-content">
+        <div class="wf-title">System finalizes</div>
+        <div class="wf-desc">Final = Self×30% + Sup×70% + Discrepancy flag</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<style>
+.workflow-diagram {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.wf-step {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  background: var(--s1);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  min-width: 140px;
+  flex: 1;
+  max-width: 200px;
+}
+.wf-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ca8a04;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+.wf-content { flex: 1; min-width: 0; }
+.wf-title { font-size: 0.78rem; font-weight: 600; color: var(--text); }
+.wf-desc { font-size: 0.65rem; color: var(--mut); margin-top: 0.1rem; line-height: 1.3; }
+.wf-arrow {
+  color: var(--mut);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+@media (max-width: 768px) {
+  .workflow-diagram { flex-direction: column; }
+  .wf-step { width: 100%; max-width: 100%; }
+  .wf-arrow { transform: rotate(90deg); }
+}
+</style>
+
+<div class="card">
+  <form method="POST" class="form-grid">
+    {% if is_super_admin %}
+    <div class="fg full">
+      <label>Institution *</label>
+      <select name="target_institution_id" required onchange="this.form.submit()">
+        <option value="" disabled selected>— Select institution —</option>
+        {% for inst in all_institutions %}
+        <option value="{{ inst.id }}" {% if form.get('target_institution_id')|string == inst.id|string %}selected{% endif %}>{{ inst.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+
+    <div class="sec-label">👤 Employee</div>
+    <div class="fg full">
+      <label>Employee being evaluated *</label>
+      <select name="employee_profile_id" required>
+        <option value="" disabled {% if not form.get('employee_profile_id') %}selected{% endif %}>— Select employee —</option>
+        {% for e in employees %}
+        <option value="{{ e.id }}" {% if form.get('employee_profile_id')|string == e.id|string %}selected{% endif %}>
+          {{ e.full_name }} ({{ e.employee_code }}) · {{ e.department }} · {{ e.job_category|title }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="sec-label">👔 Supervisor</div>
+    <div class="fg full">
+      <label>Supervisor / Evaluator *</label>
+      <select name="supervisor_user_id" required>
+        <option value="" disabled {% if not form.get('supervisor_user_id') %}selected{% endif %}>— Select supervisor —</option>
+        {% for s in supervisors %}
+        <option value="{{ s.id }}" {% if form.get('supervisor_user_id')|string == s.id|string %}selected{% endif %}>
+          {{ s.full_name }} ({{ s.role|replace('_',' ')|title }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="sec-label">📅 Cycle Details</div>
+    <div class="fg">
+      <label>Cycle Label</label>
+      <input type="text" name="cycle_label" value="{{ form.get('cycle_label', '2024/2025') }}" placeholder="e.g. 2024/2025">
+    </div>
+    <div class="fg">
+      <label>Self-Assessment Deadline</label>
+      <input type="date" name="deadline" value="{{ form.get('deadline', '') }}">
+    </div>
+
+    <div class="form-actions full">
+      <button type="submit" class="btn btn-primary">💾 Create Review</button>
+      <a href="{{ url_for('reviews_list') }}" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{# STAGE 2: Auto-select employee if from prediction #}
+{% if pre_emp_from_pred %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const sel = document.querySelector('select[name="employee_profile_id"]');
+  if (sel) sel.value = "{{ pre_emp_from_pred }}";
+});
+</script>
+{% endif %}
+
+{% endblock %}

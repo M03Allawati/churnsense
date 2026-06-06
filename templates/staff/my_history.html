@@ -1,0 +1,324 @@
+{% extends 'base.html' %}
+{% block title %}My History — ChurnSense{% endblock %}
+{% block content %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<style>
+  .h2-wrap * { box-sizing: border-box; }
+  .h2-wrap {
+    --w-panel: #0f172a;
+    --w-panel-2: #111c33;
+    --w-border: rgba(148,163,184,.15);
+    --w-border-hi: rgba(148,163,184,.30);
+    --w-text: #e2e8f0;
+    --w-text-dim: #94a3b8;
+    --w-text-mute: #64748b;
+    --w-accent: #6366f1;
+    color: var(--w-text);
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 28px 80px;
+    font-family: inherit;
+  }
+  .h2-head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 18px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--w-border);
+  }
+  .h2-head h1 {
+    margin: 0; font-size: 22px; font-weight: 500;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .h2-count {
+    font-size: 12px; color: var(--w-text-dim);
+    background: var(--w-panel-2); padding: 4px 10px; border-radius: 12px;
+    border: 1px solid var(--w-border);
+  }
+
+  .h2-empty {
+    background: var(--w-panel); border: 1px solid var(--w-border);
+    border-radius: 12px; padding: 48px 24px;
+    text-align: center;
+  }
+  .h2-empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .h2-empty h3 { margin: 0 0 6px; font-size: 16px; }
+  .h2-empty p { margin: 0; font-size: 13px; color: var(--w-text-dim); }
+
+  .h2-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 16px;
+  }
+  .h2-card {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: all .2s;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .h2-card:hover { border-color: var(--w-border-hi); transform: translateY(-1px); }
+  .h2-card-head {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .h2-card-id {
+    font-size: 16px; font-weight: 500;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .h2-card-date {
+    font-size: 11px; color: var(--w-text-dim);
+  }
+  .h2-pill {
+    font-size: 10px; font-weight: 500; padding: 3px 9px; border-radius: 10px;
+    text-transform: uppercase; letter-spacing: .04em;
+    border: 1px solid transparent;
+  }
+  .h2-pill.low      { background: rgba(34,197,94,.12);  color: #4ade80; border-color: rgba(34,197,94,.3); }
+  .h2-pill.medium   { background: rgba(234,179,8,.12);  color: #facc15; border-color: rgba(234,179,8,.3); }
+  .h2-pill.high     { background: rgba(239,68,68,.12);  color: #fca5a5; border-color: rgba(239,68,68,.3); }
+  .h2-pill.critical { background: rgba(220,38,38,.18);  color: #fca5a5; border-color: rgba(220,38,38,.4); }
+  .h2-pill.muted    { background: rgba(148,163,184,.10); color: var(--w-text-dim); border-color: var(--w-border); }
+  .h2-pill.ok       { background: rgba(34,197,94,.12);  color: #4ade80; border-color: rgba(34,197,94,.3); }
+  .h2-pill.warn     { background: rgba(234,179,8,.12);  color: #facc15; border-color: rgba(234,179,8,.3); }
+
+  .h2-score-row {
+    display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center;
+  }
+  .h2-radar-wrap {
+    position: relative; width: 110px; height: 110px;
+  }
+  .h2-overall-stat {
+    background: var(--w-panel-2); border-radius: 10px; padding: 10px 14px;
+    text-align: center; flex: 1;
+  }
+  .h2-overall-num {
+    font-size: 28px; font-weight: 500; line-height: 1;
+    margin-bottom: 4px;
+  }
+  .h2-overall-label {
+    font-size: 10px; color: var(--w-text-dim);
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+
+  .h2-quick {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .h2-stat {
+    flex: 1; min-width: 80px;
+    background: var(--w-panel-2); border-radius: 8px; padding: 8px 10px;
+    text-align: center; border: 1px solid var(--w-border);
+  }
+  .h2-stat-num {
+    font-size: 16px; font-weight: 500; color: var(--w-text);
+  }
+  .h2-stat-lbl {
+    font-size: 10px; color: var(--w-text-mute);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-top: 2px;
+  }
+
+  .h2-card-foot {
+    display: flex; gap: 8px; padding-top: 12px;
+    border-top: 1px dashed var(--w-border);
+  }
+  .h2-btn {
+    flex: 1;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: 12px; font-weight: 500;
+    cursor: pointer; text-align: center;
+    text-decoration: none;
+    transition: all .15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--w-border);
+    background: var(--w-panel-2);
+    color: var(--w-text);
+    font-family: inherit;
+  }
+  .h2-btn:hover { border-color: var(--w-border-hi); }
+  .h2-btn.primary {
+    background: rgba(99,102,241,.15);
+    border-color: rgba(99,102,241,.4);
+    color: #a5b4fc;
+  }
+  .h2-btn.primary:hover { background: rgba(99,102,241,.25); }
+
+  .h2-tabs {
+    display: flex; gap: 4px; margin-bottom: 16px;
+    border-bottom: 1px solid var(--w-border);
+  }
+  .h2-tab {
+    padding: 10px 16px; font-size: 13px;
+    color: var(--w-text-dim);
+    background: transparent; border: none;
+    border-bottom: 2px solid transparent;
+    text-decoration: none; cursor: pointer;
+    font-family: inherit; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all .15s;
+  }
+  .h2-tab:hover { color: var(--w-text); }
+  .h2-tab.active { color: #a5b4fc; border-bottom-color: var(--w-accent); }
+  .h2-tab-pill {
+    font-size: 10px; background: var(--w-panel-2);
+    padding: 2px 7px; border-radius: 9px;
+  }
+  .h2-action-btn {
+    background: transparent; border: 1px solid var(--w-border);
+    color: var(--w-text-dim); border-radius: 6px;
+    width: 30px; height: 30px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all .15s; font-size: 13px;
+    font-family: inherit;
+  }
+  .h2-action-btn:hover { border-color: var(--w-border-hi); color: var(--w-text); }
+  .h2-action-btn.danger:hover { color: #fca5a5; border-color: rgba(239,68,68,.4); }
+  .h2-action-btn.success:hover { color: #4ade80; border-color: rgba(34,197,94,.4); }
+</style>
+
+<div class="h2-wrap">
+  <div class="h2-head">
+    <h1>📜 My assessment history</h1>
+    <span class="h2-count">{{ history|length }} total submission{{ '' if history|length == 1 else 's' }}</span>
+  </div>
+  <div class="h2-tabs">
+    <a class="h2-tab {{ 'active' if view != 'archived' else '' }}" href="?view=active">
+      📂 Active
+      <span class="h2-tab-pill">{{ active_count or 0 }}</span>
+    </a>
+    <a class="h2-tab {{ 'active' if view == 'archived' else '' }}" href="?view=archived">
+      🗄 Archived
+      <span class="h2-tab-pill">{{ archived_count or 0 }}</span>
+    </a>
+  </div>
+
+
+  {% if not history %}
+    <div class="h2-empty">
+      <div class="h2-empty-icon">📭</div>
+      <h3>No submissions yet</h3>
+      <p>Once you complete a self-assessment, it will appear here.</p>
+    </div>
+  {% else %}
+    <div class="h2-grid">
+      {% for h in history %}
+      <div class="h2-card">
+        <div class="h2-card-head">
+          <div class="h2-card-id">
+            #{{ h.id }}
+            <span class="h2-pill {{ h.risk_level }}">{{ h.risk_level }}</span>
+            {% if h.perf_status == 'complete' %}
+              <span class="h2-pill ok">Perf ✓</span>
+            {% elif h.perf_status == 'draft' %}
+              <span class="h2-pill warn">Perf draft</span>
+            {% elif h.perf_status == 'in_progress' %}
+              <span class="h2-pill muted">Perf —</span>
+            {% else %}
+              <span class="h2-pill muted">Perf pending</span>
+            {% endif %}
+          </div>
+          <div class="h2-card-date">
+            {% if h.created_at %}{{ h.created_at.strftime('%b %d, %Y') }}{% endif %}
+          </div>
+        </div>
+
+        <div class="h2-score-row">
+          <div class="h2-radar-wrap">
+            <canvas id="radar-{{ h.id }}"
+                    role="img"
+                    aria-label="Mini radar of dimension scores for assessment {{ h.id }}"
+                    data-purpose="{{ h.purpose_score or 0 }}"
+                    data-clarity="{{ h.clarity_score or 0 }}"
+                    data-growth="{{ h.growth_score or 0 }}"
+                    data-empowerment="{{ h.empowerment_score or 0 }}"
+                    data-connection="{{ h.connection_score or 0 }}"
+                    data-wellbeing="{{ h.wellbeing_score or 0 }}"
+                    data-respect="{{ h.respect_feedback_score or 0 }}"></canvas>
+          </div>
+          <div class="h2-overall-stat">
+            <div class="h2-overall-num">{{ '%.1f'|format(h.overall_score) }}</div>
+            <div class="h2-overall-label">Overall score (of 5)</div>
+          </div>
+        </div>
+
+        <div class="h2-quick">
+          <div class="h2-stat">
+            <div class="h2-stat-num">{{ h.doc_count }}</div>
+            <div class="h2-stat-lbl">Docs</div>
+          </div>
+          <div class="h2-stat">
+            <div class="h2-stat-num">{{ h.enr_count }}</div>
+            <div class="h2-stat-lbl">Enrollments</div>
+          </div>
+          <div class="h2-stat">
+            <div class="h2-stat-num">{{ '%.1f'|format(h.wellbeing_score or 0) }}</div>
+            <div class="h2-stat-lbl">Wellbeing</div>
+          </div>
+        </div>
+
+        <div class="h2-card-foot">
+          <a class="h2-btn primary" href="/my-submission/{{ h.id }}">👁 View details</a>
+          {% if view == 'archived' %}
+            <button type="button" class="h2-action-btn success" title="Restore"
+                    onclick="restoreAssessment({{ h.id }})">↩</button>
+          {% else %}
+            {% if h.perf_status != 'complete' %}
+              <a class="h2-btn" href="/my-performance/{{ h.id }}">📝 Open performance</a>
+            {% else %}
+              <a class="h2-btn" href="/download-assessment-pdf/{{ h.id }}">📄 PDF</a>
+            {% endif %}
+            <button type="button" class="h2-action-btn danger" title="Archive"
+                    onclick="archiveAssessment({{ h.id }})">🗄</button>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+
+<script>
+(function() {
+  if (typeof Chart === 'undefined') return;
+  document.querySelectorAll('canvas[id^="radar-"]').forEach(c => {
+    const d = c.dataset;
+    new Chart(c, {
+      type: 'radar',
+      data: {
+        labels: ['Pur','Cla','Gro','Emp','Con','Wel','Res'],
+        datasets: [{
+          data: [
+            parseFloat(d.purpose) || 0,
+            parseFloat(d.clarity) || 0,
+            parseFloat(d.growth) || 0,
+            parseFloat(d.empowerment) || 0,
+            parseFloat(d.connection) || 0,
+            parseFloat(d.wellbeing) || 0,
+            parseFloat(d.respect) || 0,
+          ],
+          backgroundColor: 'rgba(99,102,241,.25)',
+          borderColor: '#6366f1',
+          borderWidth: 1.5,
+          pointRadius: 0,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: {
+          r: {
+            min: 0, max: 5,
+            ticks: { display: false, stepSize: 1 },
+            grid: { color: 'rgba(148,163,184,.2)' },
+            angleLines: { color: 'rgba(148,163,184,.2)' },
+            pointLabels: { color: '#94a3b8', font: { size: 9 } }
+          }
+        }
+      }
+    });
+  });
+})();
+</script>
+
+{% endblock %}

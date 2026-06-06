@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('🏅', 'Certifications', 'Professional certifications', '#06b6d4') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="background:linear-gradient(135deg, #06b6d415, transparent); border-left:4px solid #06b6d4; border-radius:8px; padding:1rem 1.5rem; margin-bottom:1rem;">
+  <strong style="color:#67e8f9;">🎓 Certifications:</strong>
+  <p style="margin:.4rem 0 0 0; font-size:.85rem; opacity:.85;">Track professional certifications across the organization. Encourages continuous learning and career growth.</p>
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  <h3 style="margin:0 0 .8rem 0; color:#06b6d4;">🏅 Certification Programs</h3>
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:.7rem;">
+    {% for icon, name, body, duration in [
+      ('🎓', 'PMP - Project Management Professional', 'PMI', '60 hours'),
+      ('🛡️', 'CISSP - Information Security', 'ISC2', '120 hours'),
+      ('☁️', 'AWS Solutions Architect', 'Amazon', '40 hours'),
+      ('💼', 'SHRM-CP - HR Certification', 'SHRM', '80 hours'),
+      ('📊', 'Six Sigma Green Belt', 'ASQ', '50 hours'),
+      ('🐍', 'Certified Python Developer', 'PCEP', '30 hours')
+    ] %}
+    <div style="background:var(--s); border:1px solid var(--bd); border-radius:10px; padding:1rem; border-left:4px solid #06b6d4;">
+      <div style="font-size:1.8rem;">{{ icon }}</div>
+      <strong style="color:#67e8f9; font-size:.9rem;">{{ name }}</strong>
+      <div style="display:flex; justify-content:space-between; margin-top:.5rem; font-size:.75rem;">
+        <span style="opacity:.7;">{{ body }}</span>
+        <span style="color:#fbbf24;">⏱️ {{ duration }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

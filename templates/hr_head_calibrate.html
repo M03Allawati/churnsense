@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% block title %}Calibration — ChurnSense{% endblock %}
+{% block page_title %}HR Head Calibration{% endblock %}
+
+{% block extra_styles %}
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+}
+.cal-wrap{ max-width:1380px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+.cal-hero{
+  background:linear-gradient(135deg, rgba(168,85,247,.14), rgba(99,102,241,.06));
+  border:1px solid rgba(168,85,247,.30); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+}
+.cal-hero-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:20px; flex-wrap:wrap; }
+.cal-hero h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 4px !important; }
+.cal-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.back-btn{ padding:8px 14px; background:rgba(255,255,255,.06); border:1px solid var(--w-border); border-radius:9px; color:var(--w-text); font-size:13px; font-weight:600; text-decoration:none; }
+.cal-layout{ display:grid; grid-template-columns:1fr 380px; gap:18px; }
+@media (max-width:1100px){ .cal-layout{ grid-template-columns:1fr; } }
+.section-title{ font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em; margin:18px 0 10px; font-weight:600; display:flex; align-items:center; gap:8px; }
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+.card{ background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px; padding:20px 22px; margin-bottom:14px; }
+.card h2{ font-size:14px; font-weight:600; color:var(--w-text); margin:0 0 14px; padding-bottom:10px; border-bottom:1px solid var(--w-border); }
+
+.staff-summary{ display:flex; align-items:center; gap:16px; }
+.staff-avatar-lg{ width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, #6366f1, #4f46e5); color:white; font-size:24px; font-weight:700; flex-shrink:0; }
+.staff-name-big{ font-size:20px; font-weight:700; color:var(--w-text); margin-bottom:4px; }
+.staff-meta-row{ font-size:12px; color:var(--w-text-dim); display:flex; gap:14px; flex-wrap:wrap; }
+
+.ml-verdict{ margin-top:14px; padding:14px; background:var(--w-panel-2); border-radius:10px; border-left:3px solid var(--w-accent); display:flex; justify-content:space-between; flex-wrap:wrap; gap:14px; }
+.ml-item{ display:flex; flex-direction:column; gap:3px; }
+.ml-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; }
+.ml-value{ font-size:16px; font-weight:700; color:var(--w-text); }
+.ml-value.danger{ color:#fca5a5; }
+.ml-value.success{ color:#4ade80; }
+
+.consensus-banner{ padding:18px 22px; border-radius:14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+.consensus-banner.high{ background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.35); }
+.consensus-banner.moderate{ background:rgba(234,179,8,.08); border:1px solid rgba(234,179,8,.35); }
+.consensus-banner.low{ background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.35); }
+.consensus-summary{ font-size:15px; font-weight:600; }
+.consensus-banner.high .consensus-summary{ color:#4ade80; }
+.consensus-banner.moderate .consensus-summary{ color:#facc15; }
+.consensus-banner.low .consensus-summary{ color:#fca5a5; }
+.consensus-metrics{ display:flex; gap:18px; }
+.consensus-metric{ text-align:center; }
+.consensus-metric-val{ font-size:18px; font-weight:700; color:var(--w-text); }
+.consensus-metric-lbl{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; }
+
+.officer-review{ background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:12px; padding:16px 18px; margin-bottom:10px; }
+.officer-header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; flex-wrap:wrap; }
+.officer-name{ font-size:13px; font-weight:600; color:var(--w-text); }
+.officer-type-tag{ font-size:10px; padding:3px 8px; background:rgba(99,102,241,.18); color:var(--w-accent-2); border-radius:6px; font-weight:600; text-transform:uppercase; }
+.officer-notes{ font-size:12px; color:var(--w-text); line-height:1.6; padding:10px 12px; background:var(--w-panel); border-radius:8px; border-left:2px solid var(--w-accent); margin-bottom:8px; }
+.officer-recommendation{ font-size:12px; color:var(--w-accent-2); font-weight:600; padding:8px 12px; background:rgba(99,102,241,.08); border-radius:8px; }
+.urgency-badge{ font-size:10px; padding:3px 8px; border-radius:10px; font-weight:700; }
+.urgency-1, .urgency-2{ background:rgba(34,197,94,.15); color:#4ade80; }
+.urgency-3{ background:rgba(234,179,8,.15); color:#facc15; }
+.urgency-4, .urgency-5{ background:rgba(239,68,68,.15); color:#fca5a5; }
+.conf-bar-mini{ width:40px; height:5px; background:var(--w-panel); border-radius:3px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:5px; }
+.conf-fill-mini{ height:100%; background:linear-gradient(90deg,#6366f1,#a5b4fc); }
+
+.decision-card{ background:linear-gradient(135deg, rgba(168,85,247,.06), rgba(99,102,241,.04)); border:1px solid rgba(168,85,247,.3); }
+.form-group{ margin-bottom:16px; }
+.form-group label{ display:block; font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; font-weight:600; margin-bottom:7px; }
+.form-group label .req{ color:#fca5a5; }
+.form-group input, .form-group select, .form-group textarea{ width:100%; padding:11px 13px; background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:8px; color:var(--w-text); font-size:13px; font-family:inherit; box-sizing:border-box; }
+.form-group textarea{ resize:vertical; min-height:100px; }
+.form-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+.decision-options{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:14px; }
+.decision-option{ padding:14px 16px; border:2px solid var(--w-border); border-radius:10px; cursor:pointer; transition:all .15s; background:var(--w-panel-2); }
+.decision-option:hover{ border-color:var(--w-border-hi); }
+.decision-option input[type="radio"]{ display:none; }
+.decision-option:has(input:checked){ border-color:var(--w-accent); background:rgba(99,102,241,.10); }
+.opt-icon{ font-size:24px; margin-bottom:6px; }
+.opt-title{ font-size:13px; font-weight:600; color:var(--w-text); margin-bottom:3px; }
+.opt-desc{ font-size:11px; color:var(--w-text-dim); }
+
+.check-row{ display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:8px; cursor:pointer; margin-bottom:8px; }
+.check-row input[type="checkbox"]{ -webkit-appearance:none; appearance:none; width:18px; height:18px; border:1.5px solid var(--w-border-hi); border-radius:4px; background:var(--w-panel); cursor:pointer; position:relative; }
+.check-row input[type="checkbox"]:checked{ background:linear-gradient(135deg,#a855f7,#7e22ce); border-color:#a855f7; }
+.check-row input[type="checkbox"]:checked::after{ content:"V"; position:absolute; top:-1px; left:3px; color:white; font-size:13px; font-weight:900; }
+.check-row label{ flex:1; cursor:pointer; font-size:12px; color:var(--w-text); margin:0; text-transform:none; letter-spacing:0; }
+
+.btn-decide-final{ width:100%; padding:14px 24px; background:linear-gradient(135deg, #a855f7, #7e22ce); color:white; border:none; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; box-shadow:0 4px 14px rgba(168,85,247,.4); text-transform:uppercase; letter-spacing:.04em; }
+.btn-decide-final:hover{ transform:translateY(-1px); box-shadow:0 6px 18px rgba(168,85,247,.55); }
+
+.sidebar-card{ position:sticky; top:80px; }
+.investment-summary{ padding:14px; background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.25); border-radius:10px; margin-bottom:14px; }
+.investment-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; }
+.investment-value{ font-size:22px; font-weight:700; color:#4ade80; margin-top:4px; }
+.investment-sub{ font-size:11px; color:var(--w-text-mute); margin-top:4px; }
+.timeline-list{ list-style:none; padding:0; margin:0; }
+.timeline-list li{ font-size:12px; color:var(--w-text-dim); padding:6px 0; border-bottom:1px solid var(--w-border); }
+.timeline-list li:last-child{ border-bottom:none; }
+.existing-decision-warning{ padding:14px; background:rgba(234,179,8,.10); border:1px solid rgba(234,179,8,.35); border-radius:10px; margin-bottom:14px; color:#facc15; font-size:12px; }
+.dim{ color:var(--w-text-dim); }
+.mute{ color:var(--w-text-mute); font-size:11px; }
+{% endblock %}
+
+{% block content %}
+<div class="cal-wrap">
+  <div class="cal-hero">
+    <div class="cal-hero-top">
+      <div>
+        <h1>Calibration Hub</h1>
+        <p>Aggregated officer reviews + AI consensus analysis for final decision</p>
+      </div>
+      <a href="{{ url_for('hr_head_dashboard') }}" class="back-btn">Back to Dashboard</a>
+    </div>
+  </div>
+
+  <div class="cal-layout">
+    <div>
+      <div class="card">
+        <div class="staff-summary">
+          <div class="staff-avatar-lg">{{ (ctx.assessment.staff_name or '?')[:1]|upper }}</div>
+          <div>
+            <div class="staff-name-big">{{ ctx.assessment.staff_name }}</div>
+            <div class="staff-meta-row">
+              <span>{{ ctx.assessment.staff_code }}</span>
+              <span>{{ ctx.assessment.staff_dept }}</span>
+              {% if ctx.profile %}
+              <span>{{ (ctx.profile.job_category or '')|title }}</span>
+              <span>{{ ctx.profile.years_at_company or 0 }}y at company</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        
+        {% if ctx.prediction %}
+        <div class="ml-verdict">
+          <div class="ml-item">
+            <div class="ml-label">ML Verdict</div>
+            <div class="ml-value {% if ctx.prediction.churn_result == 'Yes' %}danger{% else %}success{% endif %}">
+              {% if ctx.prediction.churn_result == 'Yes' %}Will Churn{% else %}Will Stay{% endif %}
+            </div>
+          </div>
+          <div class="ml-item"><div class="ml-label">Probability</div><div class="ml-value">{{ "%.1f"|format((ctx.prediction.probability or 0) * 100) }}%</div></div>
+          <div class="ml-item"><div class="ml-label">Risk Level</div><div class="ml-value">{{ ctx.prediction.risk_level }}</div></div>
+          <div class="ml-item"><div class="ml-label">Health Score</div><div class="ml-value">{{ ctx.prediction.health_score or 0 }}/100</div></div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="section-title">AI Consensus Analysis</div>
+      <div class="consensus-banner {{ consensus.agreement_level }}">
+        <div>
+          <div class="consensus-summary">{{ consensus.summary }}</div>
+          <div style="font-size:11px; color:var(--w-text-dim); margin-top:4px;">Based on {{ consensus.total_reviews }} officer review(s)</div>
+        </div>
+        <div class="consensus-metrics">
+          <div class="consensus-metric"><div class="consensus-metric-val">{{ consensus.avg_urgency }}/5</div><div class="consensus-metric-lbl">Avg Urgency</div></div>
+          <div class="consensus-metric"><div class="consensus-metric-val">{{ consensus.avg_confidence }}%</div><div class="consensus-metric-lbl">Avg Confidence</div></div>
+        </div>
+      </div>
+
+      <div class="section-title">Individual Officer Reviews ({{ ctx.reviews|length }})</div>
+      <div class="card">
+        {% if ctx.reviews and ctx.reviews|length > 0 %}
+          {% for r in ctx.reviews %}
+          <div class="officer-review">
+            <div class="officer-header">
+              <div>
+                <div class="officer-name">{{ r.officer_name }}</div>
+                <span class="officer-type-tag">{{ r.officer_type|replace('_',' ')|title }}</span>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <span class="urgency-badge urgency-{{ r.urgency }}">Urgency {{ r.urgency }}/5</span>
+                <span><span class="conf-bar-mini"><span class="conf-fill-mini" style="width:{{ r.confidence }}%;"></span></span><span style="font-size:11px; color:var(--w-text-dim);">{{ r.confidence }}%</span></span>
+              </div>
+            </div>
+            {% if r.notes %}<div class="officer-notes">{{ r.notes }}</div>{% endif %}
+            {% if r.recommendation %}<div class="officer-recommendation">{{ r.recommendation }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center; padding:30px; color:var(--w-text-dim);">No officer reviews yet.</div>
+        {% endif %}
+      </div>
+
+      <div class="section-title">Your Final Decision</div>
+      
+      {% if existing_decision %}
+      <div class="existing-decision-warning">
+        A decision was already saved on {{ existing_decision.decided_at.strftime('%d %b %Y') }}. Submitting will update it.
+      </div>
+      {% endif %}
+      
+      <div class="card decision-card">
+        <h2>Make Final Decision</h2>
+        <form method="POST" action="{{ url_for('hr_head_decide', assessment_id=ctx.assessment.id) }}">
+          <div class="form-group">
+            <label>Decision Type <span class="req">*</span></label>
+            <div class="decision-options">
+              <label class="decision-option">
+                <input type="radio" name="decision" value="retain_immediate" {% if existing_decision and existing_decision.decision == 'retain_immediate' %}checked{% endif %}>
+                <div class="opt-icon">!</div>
+                <div class="opt-title">Retain - Immediate</div>
+                <div class="opt-desc">High value staff at risk.</div>
+              </label>
+              <label class="decision-option">
+                <input type="radio" name="decision" value="retain_monitor" {% if existing_decision and existing_decision.decision == 'retain_monitor' %}checked{% endif %}>
+                <div class="opt-icon">~</div>
+                <div class="opt-title">Retain - Monitor</div>
+                <div class="opt-desc">Standard cadence.</div>
+              </label>
+              <label class="decision-option">
+                <input type="radio" name="decision" value="prepare_transition" {% if existing_decision and existing_decision.decision == 'prepare_transition' %}checked{% endif %}>
+                <div class="opt-icon">></div>
+                <div class="opt-title">Prepare Transition</div>
+                <div class="opt-desc">Plan succession.</div>
+              </label>
+              <label class="decision-option">
+                <input type="radio" name="decision" value="accept_risk" {% if existing_decision and existing_decision.decision == 'accept_risk' %}checked{% endif %}>
+                <div class="opt-icon">=</div>
+                <div class="opt-title">Accept Risk</div>
+                <div class="opt-desc">Document, don't intervene.</div>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Detailed Action Plan <span class="req">*</span></label>
+            <textarea name="action_plan" required placeholder="Step-by-step plan...">{{ existing_decision.action_plan if existing_decision else '' }}</textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Total Budget (OMR)</label>
+              <input type="number" name="total_budget" min="0" step="50" value="{{ existing_decision.total_budget if existing_decision else (consensus.total_recommended_budget or 0) }}">
+              {% if consensus.total_recommended_budget %}<div style="font-size:10px; color:var(--w-text-mute); margin-top:4px;">Officers recommended: {{ "%.0f"|format(consensus.total_recommended_budget) }} OMR</div>{% endif %}
+            </div>
+            <div class="form-group">
+              <label>Timeline (days)</label>
+              <select name="timeline_days">
+                <option value="30" {% if existing_decision and existing_decision.timeline_days == 30 %}selected{% endif %}>30 days</option>
+                <option value="60" {% if existing_decision and existing_decision.timeline_days == 60 %}selected{% endif %}>60 days</option>
+                <option value="90" {% if not existing_decision or existing_decision.timeline_days == 90 %}selected{% endif %}>90 days</option>
+                <option value="180" {% if existing_decision and existing_decision.timeline_days == 180 %}selected{% endif %}>6 months</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Notify Stakeholders</label>
+            <div class="check-row">
+              <input type="checkbox" id="involve_hod" name="involve_hod" {% if not existing_decision or existing_decision.involve_hod %}checked{% endif %}>
+              <label for="involve_hod">Notify Department Head</label>
+            </div>
+            <div class="check-row">
+              <input type="checkbox" id="involve_manager" name="involve_manager" {% if not existing_decision or existing_decision.involve_manager %}checked{% endif %}>
+              <label for="involve_manager">Notify Institution Manager</label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-decide-final">Submit Final Decision</button>
+        </form>
+      </div>
+    </div>
+
+    <div>
+      <div class="card sidebar-card">
+        {% if consensus.total_recommended_budget %}
+        <div class="investment-summary">
+          <div class="investment-label">Officers' Total Investment</div>
+          <div class="investment-value">{{ "%.0f"|format(consensus.total_recommended_budget) }} <span style="font-size:12px;">OMR</span></div>
+          <div class="investment-sub">Aggregated from {{ consensus.total_reviews }} reviews</div>
+        </div>
+        {% endif %}
+
+        <h2 style="font-size:13px; margin-bottom:10px;">Workflow Timeline</h2>
+        <ul class="timeline-list">
+          <li>HoD prediction completed</li>
+          <li>Triage routing executed</li>
+          <li>All {{ ctx.reviews|length }} officer review(s) submitted</li>
+          <li><strong>Awaiting your decision</strong></li>
+          <li class="dim">Notify stakeholders</li>
+          <li class="dim">HoD implements plan</li>
+          <li class="dim">90-day outcome check</li>
+        </ul>
+
+        <h2 style="font-size:13px; margin:18px 0 10px;">Quick Stats</h2>
+        <div style="font-size:12px; color:var(--w-text-dim); line-height:1.8;">
+          <div>Total reviews: <strong style="color:var(--w-text);">{{ ctx.reviews|length }}</strong></div>
+          <div>Agreement: <strong style="color:var(--w-text);">{{ consensus.agreement_level|title }}</strong></div>
+          <div>Avg urgency: <strong style="color:var(--w-text);">{{ consensus.avg_urgency }}/5</strong></div>
+          <div>Avg confidence: <strong style="color:var(--w-text);">{{ consensus.avg_confidence }}%</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

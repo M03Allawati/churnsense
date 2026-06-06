@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Log Intervention · ChurnSense{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">📋 Log HR Intervention</h1>
+  <a href="{{ url_for('employee_view', emp_id=emp.id) }}" class="btn btn-sm">← Back to {{ emp.full_name }}</a>
+</div>
+
+{% if error %}<div class="error-banner">⚠️ {{ error }}</div>{% endif %}
+
+<div class="card">
+  <p style="color:var(--mut);font-size:0.85rem;margin-bottom:1rem;">
+    Log an HR action applied to <strong>{{ emp.full_name }}</strong>.
+    The system will measure impact on health score after 30 days.
+  </p>
+
+  <form method="POST" class="form-grid">
+    <div class="fg">
+      <label>Intervention Type *</label>
+      <select name="intervention_type" required>
+        <option value="" disabled selected>— Select —</option>
+        <option value="promotion">🎯 Promotion</option>
+        <option value="salary_increase">💰 Salary Increase</option>
+        <option value="training">🎓 Training / Course</option>
+        <option value="team_change">👥 Team / Manager Change</option>
+        <option value="sabbatical">🏖️ Sabbatical / Leave</option>
+        <option value="one_on_one">💬 1-on-1 Conversation</option>
+        <option value="mentorship">🤝 Mentorship Assignment</option>
+        <option value="workload_adjustment">⚖️ Workload Adjustment</option>
+        <option value="other">📌 Other</option>
+      </select>
+    </div>
+
+    <div class="fg">
+      <label>Cost Estimate (OMR)</label>
+      <input type="number" name="cost_estimate" step="0.01" min="0" placeholder="optional">
+    </div>
+
+    <div class="fg full">
+      <label>Description *</label>
+      <textarea name="description" rows="3" required placeholder="e.g. Promoted to Senior Lecturer effective Jan 2025"></textarea>
+    </div>
+
+    <div class="fg full">
+      <label>Expected Impact</label>
+      <input type="text" name="expected_impact" placeholder="e.g. Increase satisfaction, retain for 2+ more years">
+    </div>
+
+    <div class="fg full">
+      <label>Notes</label>
+      <textarea name="notes" rows="2" placeholder="optional"></textarea>
+    </div>
+
+    <div class="form-actions full">
+      <button type="submit" class="btn btn-primary">💾 Log Intervention</button>
+      <a href="{{ url_for('employee_view', emp_id=emp.id) }}" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

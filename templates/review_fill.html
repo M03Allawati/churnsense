@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}{{ "Self" if rater_role == "self" else "Supervisor" }} Rating · Review #{{ rr.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">{% if rater_role == 'self' %}📝 Self-Assessment{% else %}👔 Supervisor Rating{% endif %} · Review #{{ rr.id }}</h1>
+  <a href="{{ url_for('review_view', review_id=rr.id) }}" class="btn btn-sm">← Back to review</a>
+</div>
+
+{% if error %}<div class="error-banner">⚠️ {{ error }}</div>{% endif %}
+
+<div class="card" style="background:linear-gradient(135deg,rgba(124,58,237,0.06),rgba(59,130,246,0.04));">
+  <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+    <div style="font-size:2rem;">👤</div>
+    <div style="flex:1;">
+      <div style="font-size:1.05rem;font-weight:700;">{{ rr.emp_name }}</div>
+      <div style="font-size:0.78rem;color:var(--mut);">{{ rr.employee_code }} · {{ rr.department }} · {{ rr.job_category|title }} · Cycle: {{ rr.cycle_label }}</div>
+    </div>
+  </div>
+</div>
+
+{% if rater_role == 'supervisor' and self_rating %}
+<div class="card" style="background:rgba(59,130,246,0.06);border-left:3px solid #3b82f6;">
+  <strong style="color:#93c5fd;">ℹ️ Reference:</strong> The employee submitted their self-assessment on {{ self_rating.created_at }}. You can refer to their ratings while filling yours.
+</div>
+{% endif %}
+
+<form method="POST">
+  <input type="hidden" name="action" id="action-field" value="save">
+
+  {# Teaching #}
+  <details class="perf-cat" open>
+    <summary>
+      <span class="cat-emoji">📚</span>
+      <span class="cat-name">Teaching &amp; Academic Support</span>
+      <span class="cat-weight">55%</span>
+      <span class="cat-toggle">▼</span>
+    </summary>
+    <div class="perf-body">
+      {% set teach_items = [
+        ('teach_knowledge', 'Knowledge of teaching field'),
+        ('teach_preparation', 'Class preparation &amp; management'),
+        ('teach_materials', 'Quality of teaching materials'),
+        ('teach_communication', 'Student communication'),
+        ('teach_examination', 'Examination quality'),
+        ('teach_presentation', 'Presentation skills'),
+      ] %}
+      {% for fname, label in teach_items %}
+      <div class="rating-row">
+        <label>
+          {{ label|safe }}
+          {% if rater_role == 'supervisor' and self_rating and self_rating[fname] %}
+          <small style="color:#93c5fd;display:block;margin-top:0.2rem;font-size:0.7rem;">Employee rated: {{ self_rating[fname] }}/5</small>
+          {% endif %}
+        </label>
+        <div class="star-pick">
+          {% for n in range(1,6) %}
+          <label class="star-opt">
+            <input type="radio" name="{{ fname }}" value="{{ n }}" {% if form.get(fname)|string == n|string %}checked{% endif %}>
+            <span>★</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </details>
+
+  <details class="perf-cat">
+    <summary><span class="cat-emoji">🔬</span><span class="cat-name">Research &amp; Scholar Activities</span><span class="cat-weight">20%</span><span class="cat-toggle">▼</span></summary>
+    <div class="perf-body">
+      <div class="num-grid">
+        <div class="fg-mini"><label>Publications</label><input type="number" name="research_publications" min="0" value="{{ form.get('research_publications', 0) }}"></div>
+        <div class="fg-mini"><label>Research Projects</label><input type="number" name="research_projects" min="0" value="{{ form.get('research_projects', 0) }}"></div>
+        <div class="fg-mini"><label>Memberships</label><input type="number" name="research_memberships" min="0" value="{{ form.get('research_memberships', 0) }}"></div>
+        <div class="fg-mini"><label>Affiliations</label><input type="number" name="research_affiliations" min="0" value="{{ form.get('research_affiliations', 0) }}"></div>
+      </div>
+    </div>
+  </details>
+
+  <details class="perf-cat">
+    <summary><span class="cat-emoji">💼</span><span class="cat-name">Personal Effectiveness</span><span class="cat-weight">20%</span><span class="cat-toggle">▼</span></summary>
+    <div class="perf-body">
+      {% set personal_items = [
+        ('personal_planning', 'Planning &amp; organisation'),
+        ('personal_time', 'Time management'),
+        ('personal_commitment', 'Commitment'),
+        ('personal_initiative', 'Initiative'),
+      ] %}
+      {% for fname, label in personal_items %}
+      <div class="rating-row">
+        <label>{{ label|safe }}
+          {% if rater_role == 'supervisor' and self_rating and self_rating[fname] %}<small style="color:#93c5fd;display:block;font-size:0.7rem;">Employee rated: {{ self_rating[fname] }}/5</small>{% endif %}
+        </label>
+        <div class="star-pick">
+          {% for n in range(1,6) %}
+          <label class="star-opt">
+            <input type="radio" name="{{ fname }}" value="{{ n }}" {% if form.get(fname)|string == n|string %}checked{% endif %}>
+            <span>★</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </details>
+
+  <details class="perf-cat">
+    <summary><span class="cat-emoji">🏛️</span><span class="cat-name">College &amp; Community Services</span><span class="cat-weight">5%</span><span class="cat-toggle">▼</span></summary>
+    <div class="perf-body">
+      <div class="num-grid">
+        <div class="fg-mini"><label>Associations</label><input type="number" name="community_associations" min="0" value="{{ form.get('community_associations', 0) }}"></div>
+        <div class="fg-mini"><label>Media Events</label><input type="number" name="community_media" min="0" value="{{ form.get('community_media', 0) }}"></div>
+        <div class="fg-mini"><label>Committees</label><input type="number" name="community_committees" min="0" value="{{ form.get('community_committees', 0) }}"></div>
+      </div>
+    </div>
+  </details>
+
+  <div class="card" style="display:flex;gap:0.7rem;flex-wrap:wrap;align-items:center;margin-top:1rem;">
+    <button type="submit" class="btn" onclick="document.getElementById('action-field').value='save'">💾 Save Draft</button>
+    {% if rater_role == 'self' %}
+    <button type="submit" class="btn btn-primary" onclick="document.getElementById('action-field').value='submit'; return confirm('Once submitted, your self-assessment will be LOCKED and you cannot edit it. Continue?');">✅ Submit Self-Assessment</button>
+    {% else %}
+    <button type="submit" class="btn btn-primary" onclick="document.getElementById('action-field').value='finalize'; return confirm('This will FINALIZE the review with final composite score. Continue?');">🎯 Finalize Review</button>
+    {% endif %}
+    <a href="{{ url_for('review_view', review_id=rr.id) }}" class="btn">Cancel</a>
+  </div>
+</form>
+{% endblock %}

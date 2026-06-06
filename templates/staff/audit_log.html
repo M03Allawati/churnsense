@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">📜 Audit Log</h1>
+</div>
+
+<div style="background:linear-gradient(135deg, #3b82f615, transparent); border:1px solid #3b82f640; border-radius:14px; padding:1.2rem; margin-bottom:1.2rem;">
+  <p style="margin:0; font-size:.85rem; opacity:.85;">
+    Full audit trail (last 200 actions). Logs are tamper-evident with timestamps and IP addresses.
+  </p>
+</div>
+
+<div class="card">
+  <h3 style="margin:0 0 .8rem 0; font-size:.95rem;">Recent Actions</h3>
+  {% if logs %}
+  <table style="width:100%; border-collapse:collapse; font-size:.78rem;">
+    <thead><tr style="border-bottom:1px solid var(--bd);">
+      <th style="text-align:left; padding:.4rem; font-size:.7rem; opacity:.65;">TIME</th>
+      <th style="text-align:left; padding:.4rem; font-size:.7rem; opacity:.65;">ACTOR</th>
+      <th style="text-align:left; padding:.4rem; font-size:.7rem; opacity:.65;">ACTION</th>
+      <th style="text-align:left; padding:.4rem; font-size:.7rem; opacity:.65;">TARGET</th>
+      <th style="text-align:center; padding:.4rem; font-size:.7rem; opacity:.65;">RISK</th>
+      <th style="text-align:left; padding:.4rem; font-size:.7rem; opacity:.65;">IP</th>
+    </tr></thead>
+    <tbody>
+    {% for l in logs %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.35rem; font-family:monospace; font-size:.7rem;">{{ l.created_at.strftime('%m-%d %H:%M:%S') }}</td>
+      <td style="padding:.35rem;">{{ l.actor_name or '—' }}<div style="font-size:.65rem; opacity:.5;">{{ l.actor_role }}</div></td>
+      <td style="padding:.35rem;">{{ l.action_type|replace('_',' ') }}</td>
+      <td style="padding:.35rem; font-family:monospace; font-size:.7rem; opacity:.75;">{{ l.target_resource or '—' }}</td>
+      <td style="text-align:center; padding:.35rem;">
+        {% if l.risk_level in ('high', 'critical') %}
+        <span style="padding:.05rem .35rem; border-radius:99px; font-size:.62rem; font-weight:600;
+              background:{% if l.risk_level == 'critical' %}#dc262620; color:#dc2626{% else %}#ef444420; color:#ef4444{% endif %};">
+          {{ l.risk_level|upper }}
+        </span>
+        {% elif l.risk_level == 'medium' %}
+        <span style="padding:.05rem .35rem; border-radius:99px; font-size:.62rem; background:#f59e0b20; color:#f59e0b;">MED</span>
+        {% else %}
+        <span style="opacity:.4; font-size:.62rem;">{{ l.risk_level }}</span>
+        {% endif %}
+      </td>
+      <td style="padding:.35rem; font-family:monospace; font-size:.7rem; opacity:.55;">{{ l.ip_address or '—' }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="text-align:center; opacity:.6; padding:2rem;">No audit entries yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

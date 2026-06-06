@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{% block title %}ChurnSense{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+{% block head_extra %}{% endblock %}
+<style>
+:root{--bg:#080c14;--s1:#0f1623;--s2:#151e2e;--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.13);--ac:#3b82f6;--text:#e2e8f0;--muted:#64748b;--label:#94a3b8;--r:12px;--nw:220px;--fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);font-weight:300;min-height:100vh;display:flex;}
+a{color:inherit;text-decoration:none;}
+
+/* ── SIDEBAR ── */
+.sidebar{width:var(--nw);height:100vh;max-height:100vh;background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:50;}
+.sb-logo{padding:1.2rem 1.3rem;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:.6rem;}
+.sb-logo-icon{width:32px;height:32px;border-radius:8px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:.8rem;font-weight:800;color:#fff;}
+.sb-logo-text{font-family:var(--fh);font-size:1rem;font-weight:700;}
+.sb-logo-text span{color:var(--ac);}
+.nav{padding:.5rem 0;flex:1;overflow-y:auto;}
+.nav-lbl{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:.5rem 1.3rem .2rem;opacity:.6;}
+.nav-a{display:flex;align-items:center;gap:.6rem;padding:.48rem 1.3rem;font-size:.82rem;color:var(--label);border-left:2.5px solid transparent;transition:all .15s;}
+.nav-a:hover{color:var(--text);background:rgba(255,255,255,.04);}
+.nav-a.active{color:var(--ac);border-left-color:var(--ac);background:rgba(59,130,246,.08);}
+.sidebar-link{display:flex;align-items:center;gap:.6rem;padding:.48rem 1.3rem;font-size:.82rem;color:var(--label);border-left:2.5px solid transparent;transition:all .15s;text-decoration:none;}
+.sidebar-link:hover{color:var(--text);background:rgba(255,255,255,.04);}
+.sidebar-link.active{color:var(--ac);border-left-color:var(--ac);background:rgba(59,130,246,.08);}
+
+.sb-foot{padding:.8rem 1.3rem;border-top:1px solid var(--bd);}
+.user-chip{display:flex;align-items:center;gap:.6rem;padding:.4rem .5rem;border-radius:8px;}
+.user-av{width:28px;height:28px;border-radius:7px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#fff;font-family:var(--fh);}
+.user-name{font-size:.78rem;font-weight:500;}
+.user-role{font-size:.62rem;color:var(--muted);}
+
+/* ── MAIN ── */
+.main{margin-left:var(--nw);flex:1;display:flex;flex-direction:column;}
+.topbar{height:56px;background:var(--s1);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 1.5rem;gap:1rem;}
+.topbar-title{font-family:var(--fh);font-size:.95rem;font-weight:600;flex:1;}
+.content{padding:1.6rem 1.5rem;flex:1;}
+
+/* ── NOTIFICATIONS ── */
+.btn-icon{width:32px;height:32px;border-radius:8px;background:var(--s2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:.8rem;color:var(--label);cursor:pointer;position:relative;transition:all .15s;}
+.btn-icon:hover{border-color:var(--bd2);color:var(--text);}
+.nbadge{position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#ef4444;color:#fff;font-size:.5rem;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--s1);}
+.notif-wrap{position:relative;}
+.notif-drop{position:absolute;top:40px;right:0;width:280px;background:var(--s2);border:1px solid var(--bd2);border-radius:var(--r);z-index:200;display:none;}
+.notif-drop.open{display:block;}
+.notif-head{padding:.65rem .9rem;border-bottom:1px solid var(--bd);font-family:var(--fh);font-size:.72rem;font-weight:600;}
+.notif-item{padding:.6rem .9rem;border-bottom:1px solid var(--bd);font-size:.76rem;cursor:pointer;transition:background .1s;}
+.notif-item:hover{background:rgba(255,255,255,.04);}
+.notif-item:last-child{border-bottom:none;}
+.notif-title{color:var(--text);font-weight:500;margin-bottom:.1rem;}
+.notif-msg{color:var(--muted);font-size:.68rem;}
+
+/* ── COMMON COMPONENTS ── */
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:1.2rem 1.4rem;}
+.card-title{font-family:var(--fh);font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:.9rem;}
+.btn{display:inline-flex;align-items:center;gap:.35rem;padding:.45rem .9rem;border-radius:8px;font-family:var(--fh);font-size:.78rem;font-weight:600;cursor:pointer;transition:all .15s;border:none;text-decoration:none;}
+.btn-primary{background:var(--ac);color:#fff;}.btn-primary:hover{background:#2563eb;}
+.btn-outline{background:transparent;color:var(--label);border:1px solid var(--bd2);}.btn-outline:hover{color:var(--text);background:var(--s2);}
+.btn-danger{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.25);}.btn-danger:hover{background:rgba(239,68,68,.28);}
+.btn-sm{padding:.3rem .7rem;font-size:.72rem;}
+.btn-edit{background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.2);}.btn-edit:hover{background:rgba(59,130,246,.25);}
+.btn-delete{background:rgba(239,68,68,.1);color:#f87171;border:1px solid rgba(239,68,68,.2);}.btn-delete:hover{background:rgba(239,68,68,.22);}
+.btn-pdf{background:rgba(168,85,247,.12);color:#c084fc;border:1px solid rgba(168,85,247,.2);}.btn-pdf:hover{background:rgba(168,85,247,.25);}
+.btn-pdf-all{background:rgba(168,85,247,.2);color:#c084fc;border:1px solid rgba(168,85,247,.35);}.btn-pdf-all:hover{background:rgba(168,85,247,.35);}
+.rp{display:inline-flex;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;padding:.17rem .52rem;border-radius:99px;}
+.rp-LOW{background:rgba(34,197,94,.1);color:#4ade80;}
+.rp-MEDIUM{background:rgba(234,179,8,.1);color:#fde047;}
+.rp-HIGH{background:rgba(249,115,22,.1);color:#fb923c;}
+.rp-CRITICAL{background:rgba(239,68,68,.1);color:#f87171;}
+.tw{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:.81rem;}
+th{font-size:.63rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:500;padding:.6rem .9rem;border-bottom:1px solid var(--bd);text-align:left;}
+td{padding:.68rem .9rem;border-bottom:1px solid var(--bd);color:var(--label);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(255,255,255,.02);}
+.fg{display:flex;flex-direction:column;gap:.28rem;margin-bottom:.85rem;}
+label{font-size:.67rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--label);}
+input,select,textarea{background:var(--s2);border:1px solid var(--bd);border-radius:9px;color:var(--text);font-family:var(--fb);font-size:.83rem;padding:.55rem .8rem;outline:none;transition:border-color .2s;appearance:none;}
+input:focus,select:focus,textarea:focus{border-color:var(--ac);}
+input::placeholder,textarea::placeholder{color:var(--muted);}
+select option{background:var(--s2);}
+.success-msg{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);border-radius:9px;padding:.75rem 1rem;font-size:.82rem;color:#4ade80;margin-bottom:1rem;}
+.error-msg{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:9px;padding:.75rem 1rem;font-size:.82rem;color:#f87171;margin-bottom:1rem;}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--s1);border:1px solid var(--bd2);border-radius:16px;padding:1.8rem;width:360px;text-align:center;}
+.modal h3{font-family:var(--fh);font-size:1rem;font-weight:700;margin-bottom:.6rem;}
+.modal p{font-size:.83rem;color:var(--muted);margin-bottom:1.4rem;}
+.modal-btns{display:flex;gap:.7rem;justify-content:center;}
+
+
+/* ════════════════════════════════════════════════════════════
+   🎨 UNIFIED DESIGN OVERRIDES — match base.html design system
+   Forces ALL new cards/components to use the same tokens
+   ═══════════════════════════════════════════════════════════ */
+
+/* ─── All custom titles use Syne font + muted style ─── */
+.ml-context-card .card-title,
+.health-card .card-title,
+.actions-rec-card .card-title,
+.smart-routing-card .card-title,
+.pending-actions-card .card-title,
+.quick-actions-card .card-title,
+.activity-card .card-title,
+.onboarding-card .card-title,
+.notif-drop .card-title,
+.user-info-card .card-title {
+  font-family: var(--fh) !important;
+  font-size: .7rem !important;
+  letter-spacing: .09em !important;
+  text-transform: uppercase !important;
+  color: var(--muted) !important;
+  margin-bottom: .9rem !important;
+  font-weight: 600 !important;
+}
+
+/* ─── ML Context Card ─── */
+.ml-context-card {
+  background: var(--s1) !important;
+  border: 1px solid var(--bd) !important;
+  border-left: 3px solid var(--ac) !important;
+  border-radius: var(--r) !important;
+  padding: 1.2rem 1.4rem !important;
+}
+.ml-context-card .ml-badge {
+  font-family: var(--fh);
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .07em;
+  padding: .17rem .52rem;
+  border-radius: 99px;
+}
+.ml-context-card .ml-low { background:rgba(34,197,94,.1); color:#4ade80; }
+.ml-context-card .ml-medium { background:rgba(234,179,8,.1); color:#fde047; }
+.ml-context-card .ml-high { background:rgba(249,115,22,.1); color:#fb923c; }
+.ml-context-card .ml-critical { background:rgba(239,68,68,.1); color:#f87171; }
+.ml-context-card .ml-box {
+  background: var(--s2);
+  border: 1px solid var(--bd);
+  border-radius: 9px;
+  padding: .7rem .9rem;
+}
+.ml-context-card .ml-label {
+  font-family: var(--fh);
+  font-size: .6rem;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: .3rem;
+}
+.ml-context-card .ml-value {
+  font-family: var(--fh);
+  color: var(--text);
+}
+.ml-context-card .ml-signal {
+  background: var(--s2);
+  border-radius: 6px;
+  font-size: .76rem;
+  color: var(--label);
+}
+.ml-context-card .ml-signal strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ─── Health Score Card ─── */
+.health-card {
+  background: var(--s1) !important;
+  border: 1px solid var(--bd) !important;
+  border-radius: var(--r) !important;
+  padding: 1.2rem 1.4rem !important;
+}
+.health-card.health-green { border-left: 3px solid #22c55e !important; }
+.health-card.health-yellow { border-left: 3px solid #eab308 !important; }
+.health-card.health-orange { border-left: 3px solid #f97316 !important; }
+.health-card.health-red { border-left: 3px solid #ef4444 !important; }
+.health-card .health-score-big {
+  font-family: var(--fh);
+  font-weight: 800;
+  color: var(--text);
+}
+.health-card .health-score-label {
+  font-family: var(--fb);
+  color: var(--muted);
+}
+.health-card .health-zone-label {
+  font-family: var(--fh);
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  padding: .17rem .52rem;
+  border-radius: 99px;
+}
+.health-card .zone-green { background:rgba(34,197,94,.1); color:#4ade80; }
+.health-card .zone-yellow { background:rgba(234,179,8,.1); color:#fde047; }
+.health-card .zone-orange { background:rgba(249,115,22,.1); color:#fb923c; }
+.health-card .zone-red { background:rgba(239,68,68,.1); color:#f87171; }
+.health-card .health-bar { background: var(--s2); }
+.health-card .health-bar-fill.zone-green { background:#22c55e; }
+.health-card .health-bar-fill.zone-yellow { background:#eab308; }
+.health-card .health-bar-fill.zone-orange { background:#f97316; }
+.health-card .health-bar-fill.zone-red { background:#ef4444; }
+.health-card .hc-row {
+  background: var(--s2);
+  border-radius: 6px;
+  font-size: .72rem;
+}
+.health-card .hc-label { color: var(--muted); }
+.health-card .hc-val { color: var(--text); font-weight: 600; }
+.health-card .health-trend {
+  font-family: var(--fh);
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  padding: .17rem .52rem;
+  border-radius: 99px;
+}
+.health-card .trend-up { background:rgba(34,197,94,.1); color:#4ade80; }
+.health-card .trend-down { background:rgba(239,68,68,.1); color:#f87171; }
+.health-card .trend-stable { background:var(--s2); color:var(--muted); }
+
+/* ─── Action Recommendations Card ─── */
+.actions-rec-card {
+  background: var(--s1) !important;
+  border: 1px solid var(--bd) !important;
+  border-radius: var(--r) !important;
+  padding: 1.2rem 1.4rem !important;
+}
+.actions-rec-card .action-item {
+  background: var(--s2);
+  border: 1px solid var(--bd);
+  border-radius: 9px;
+  padding: .75rem 1rem;
+}
+.actions-rec-card .priority-urgent { border-left: 3px solid #ef4444; }
+.actions-rec-card .priority-high { border-left: 3px solid #f97316; }
+.actions-rec-card .priority-medium { border-left: 3px solid #eab308; }
+.actions-rec-card .priority-low { border-left: 3px solid #22c55e; }
+.actions-rec-card .action-priority {
+  font-family: var(--fh);
+  font-size: .58rem;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  padding: .15rem .5rem;
+  border-radius: 99px;
+}
+.actions-rec-card .pri-urgent { background:rgba(239,68,68,.1); color:#f87171; }
+.actions-rec-card .pri-high { background:rgba(249,115,22,.1); color:#fb923c; }
+.actions-rec-card .pri-medium { background:rgba(234,179,8,.1); color:#fde047; }
+.actions-rec-card .pri-low { background:rgba(34,197,94,.1); color:#4ade80; }
+.actions-rec-card .action-title {
+  font-family: var(--fh);
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.actions-rec-card .action-desc {
+  font-size: .78rem;
+  color: var(--label);
+}
+.actions-rec-card .action-rationale {
+  font-size: .7rem;
+  color: var(--muted);
+  font-style: italic;
+}
+.actions-rec-card .action-cost {
+  font-family: var(--fh);
+  font-size: .7rem;
+  color: var(--muted);
+}
+
+/* ─── User Info Card (sidebar bottom) ─── */
+.user-info-card {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .5rem .8rem;
+  margin: .5rem 1rem;
+  background: var(--s2);
+  border: 1px solid var(--bd);
+  border-radius: 9px;
+}
+.user-info-card .ui-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--ac);
+  font-family: var(--fh);
+  font-weight: 700;
+  color: #fff;
+  font-size: .65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.user-info-card .ui-name {
+  font-size: .76rem;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.user-info-card .ui-role {
+  font-size: .6rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─── Notifications dropdown (unify) ─── */
+.notif-dropdown {
+  background: var(--s2) !important;
+  border: 1px solid var(--bd2) !important;
+  border-radius: var(--r) !important;
+}
+.notif-dropdown .notif-head {
+  font-family: var(--fh);
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--s1);
+  border-bottom: 1px solid var(--bd);
+}
+.notif-dropdown .ni-title {
+  font-family: var(--fh);
+  font-size: .8rem;
+  color: var(--text);
+}
+.notif-dropdown .ni-msg {
+  font-size: .72rem;
+  color: var(--muted);
+}
+.notif-dropdown .ni-time {
+  font-size: .62rem;
+  color: var(--muted);
+}
+
+/* ─── Global Search (unify) ─── */
+.gs-results {
+  background: var(--s2) !important;
+  border: 1px solid var(--bd2) !important;
+  border-radius: var(--r) !important;
+}
+.gs-results .gs-section {
+  font-family: var(--fh);
+  font-size: .6rem;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--s1);
+  border-bottom: 1px solid var(--bd);
+}
+.gs-results .gs-item {
+  border-bottom: 1px solid var(--bd);
+  font-size: .8rem;
+}
+.gs-results .gs-item:hover {
+  background: rgba(255,255,255,.04);
+}
+.gs-results .gs-item-title {
+  font-family: var(--fh);
+  font-weight: 500;
+  color: var(--text);
+}
+.gs-results .gs-item-meta {
+  font-size: .7rem;
+  color: var(--muted);
+}
+
+/* ─── Workflow diagram (review_new) ─── */
+.workflow-diagram .wf-step {
+  background: var(--s2) !important;
+  border: 1px solid var(--bd) !important;
+}
+.workflow-diagram .wf-num {
+  font-family: var(--fh);
+  font-weight: 700;
+}
+.workflow-diagram .wf-title {
+  font-family: var(--fh);
+  font-size: .76rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.workflow-diagram .wf-desc {
+  font-size: .65rem;
+  color: var(--muted);
+}
+
+/* ─── Form layout consistency ─── */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+.form-grid .fg.full { grid-column: 1 / -1; }
+.form-actions {
+  display: flex;
+  gap: .7rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.page-title {
+  font-family: var(--fh);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+.error-banner {
+  background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.2);
+  border-radius: 9px;
+  padding: .75rem 1rem;
+  font-size: .82rem;
+  color: #f87171;
+  margin-bottom: 1rem;
+}
+
+{% block extra_styles %}{% endblock %}
+
+/* ── CHAT PANEL ── */
+.chat-btn{position:fixed;bottom:1.2rem;right:1.2rem;width:48px;height:48px;border-radius:50%;background:var(--ac);color:#fff;border:none;font-size:1.2rem;cursor:pointer;z-index:999;box-shadow:0 4px 20px rgba(59,130,246,.4);transition:all .2s;display:flex;align-items:center;justify-content:center;}
+.chat-btn:hover{transform:scale(1.08);}
+.chat-badge{position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:50%;background:#ef4444;color:#fff;font-size:.5rem;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg);}
+.chat-panel{position:fixed;bottom:4.5rem;right:1.2rem;width:340px;height:480px;background:var(--s1);border:1px solid var(--bd2);border-radius:16px;z-index:998;display:none;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.4);overflow:hidden;}
+.chat-panel.open{display:flex;}
+.chat-header{padding:.8rem 1rem;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:.5rem;}
+.chat-header-title{font-family:var(--fh);font-size:.85rem;font-weight:700;flex:1;}
+.chat-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:.2rem;}
+.chat-body{display:flex;flex:1;overflow:hidden;}
+.chat-list{width:110px;border-right:1px solid var(--bd);overflow-y:auto;flex-shrink:0;}
+.chat-list-item{padding:.6rem .7rem;cursor:pointer;border-bottom:1px solid var(--bd);transition:background .1s;display:flex;align-items:center;gap:.4rem;}
+.chat-list-item:hover{background:rgba(255,255,255,.04);}
+.chat-list-item.active{background:rgba(59,130,246,.1);border-left:2px solid var(--ac);}
+.chat-list-av{width:26px;height:26px;border-radius:7px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-size:.55rem;font-weight:700;color:#fff;flex-shrink:0;}
+.chat-list-name{font-size:.65rem;color:var(--text);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.chat-list-role{font-size:.55rem;color:var(--muted);}
+.chat-unread-dot{width:7px;height:7px;border-radius:50%;background:#ef4444;margin-left:auto;flex-shrink:0;}
+.chat-msgs{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.chat-msgs-empty{flex:1;display:flex;align-items:center;justify-content:center;font-size:.78rem;color:var(--muted);text-align:center;padding:1rem;}
+.chat-msgs-list{flex:1;overflow-y:auto;padding:.7rem .8rem;display:flex;flex-direction:column;gap:.5rem;}
+.chat-msg{max-width:80%;padding:.45rem .7rem;border-radius:10px;font-size:.75rem;line-height:1.5;word-break:break-word;}
+.chat-msg.sent{background:var(--ac);color:#fff;align-self:flex-end;border-bottom-right-radius:3px;}
+.chat-msg.recv{background:var(--s2);color:var(--text);align-self:flex-start;border-bottom-left-radius:3px;}
+.chat-msg-time{font-size:.55rem;opacity:.6;margin-top:.2rem;text-align:right;}
+.chat-input-wrap{padding:.6rem .7rem;border-top:1px solid var(--bd);display:flex;gap:.4rem;align-items:center;}
+.chat-input{flex:1;background:var(--s2);border:1px solid var(--bd);border-radius:8px;color:var(--text);font-family:var(--fb);font-size:.78rem;padding:.4rem .7rem;outline:none;resize:none;}
+.chat-input:focus{border-color:var(--ac);}
+.chat-send{background:var(--ac);color:#fff;border:none;border-radius:8px;padding:.4rem .6rem;cursor:pointer;font-size:.8rem;transition:background .15s;}
+.chat-send:hover{background:#2563eb;}
+.chat-no-sel{flex:1;display:flex;align-items:center;justify-content:center;font-size:.75rem;color:var(--muted);text-align:center;padding:1rem;flex-direction:column;gap:.4rem;}
+
+/* ═══════════════════════════════════════════════════════════════
+   📱 MOBILE RESPONSIVE — Added by MOBILE_FIX_V2
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Hamburger button - hidden on desktop */
+.mb-toggle{
+  display:none;
+  position:fixed; top:12px; left:12px;
+  width:40px; height:40px;
+  background:var(--s1); border:1px solid var(--bd2); border-radius:8px;
+  z-index:999;
+  cursor:pointer; padding:0;
+  flex-direction:column; align-items:center; justify-content:center; gap:4px;
+}
+.mb-toggle span{
+  display:block; width:18px; height:2px; background:var(--text); border-radius:2px;
+  transition:all .2s;
+}
+.mb-toggle.active span:nth-child(1){ transform:translateY(6px) rotate(45deg); }
+.mb-toggle.active span:nth-child(2){ opacity:0; }
+.mb-toggle.active span:nth-child(3){ transform:translateY(-6px) rotate(-45deg); }
+
+.mb-overlay{
+  display:none;
+  position:fixed; inset:0;
+  background:rgba(0,0,0,.6);
+  z-index:48;
+  backdrop-filter:blur(2px);
+}
+.mb-overlay.active{ display:block; }
+
+/* ─── TABLET (<1100px) ─── */
+@media (max-width:1100px){
+  :root{ --nw:200px; }
+  .content{ padding:1.2rem 1rem; }
+}
+
+/* ─── MOBILE (<900px) ─── */
+@media (max-width:900px){
+  /* Show hamburger */
+  .mb-toggle{ display:flex !important; }
+
+  /* Sidebar slides in from left */
+  .sidebar{
+    transform:translateX(-100%);
+    transition:transform .25s ease;
+    box-shadow:4px 0 20px rgba(0,0,0,.4);
+    width:240px !important;
+  }
+  .sidebar.open{ transform:translateX(0); }
+
+  /* Main takes full width */
+  .main{ margin-left:0 !important; }
+
+  /* Topbar makes room for hamburger */
+  .topbar{
+    padding:0 1rem 0 60px !important;
+    height:52px !important;
+  }
+  .topbar-title{ font-size:.85rem !important; }
+
+  /* Content padding */
+  .content{ padding:1rem .9rem !important; }
+
+  /* Fix all 2-col grids → 1 col */
+  .form-grid, .grid2{
+    grid-template-columns:1fr !important;
+    gap:.6rem !important;
+  }
+  .fg.full{ grid-column:span 1 !important; }
+
+  /* Cards full width */
+  .card{ padding:1rem !important; }
+  .card-title{ font-size:.65rem !important; }
+
+  /* Tables — horizontal scroll */
+  .tw{
+    overflow-x:auto !important;
+    -webkit-overflow-scrolling:touch;
+    margin:0 -.5rem;
+  }
+  table{ min-width:560px; font-size:.78rem !important; }
+  th, td{ padding:.5rem .55rem !important; white-space:nowrap; }
+
+  /* Form inputs - larger touch targets */
+  input, select, textarea{
+    font-size:16px !important;  /* prevents iOS zoom */
+    padding:.65rem .8rem !important;
+    min-height:42px;
+  }
+
+  /* Buttons - larger tap targets */
+  .btn{ padding:.55rem 1rem !important; font-size:.78rem !important; min-height:40px; }
+  .btn-sm{ padding:.4rem .8rem !important; font-size:.72rem !important; min-height:36px; }
+
+  /* Hide topbar title on small screens (icon button enough) */
+  .topbar-title{ display:none; }
+
+  /* Notifications dropdown - mobile-friendly */
+  .notif-drop{
+    position:fixed !important;
+    top:55px !important;
+    right:10px !important;
+    left:10px !important;
+    width:auto !important;
+    max-height:70vh; overflow-y:auto;
+  }
+
+  /* Modals */
+  .modal{
+    width:92vw !important;
+    max-width:92vw !important;
+    padding:1.4rem !important;
+  }
+
+  /* Page headers */
+  h1{ font-size:1.15rem !important; }
+  h2{ font-size:1rem !important; }
+  h3{ font-size:.9rem !important; }
+
+  /* Section labels */
+  .sec-label{ font-size:.62rem !important; padding-left:.2rem; }
+
+  /* Risk pills */
+  .rp{ font-size:.62rem !important; padding:.16rem .5rem !important; }
+
+  /* User chip in sidebar foot */
+  .user-name{ font-size:.74rem; }
+  .user-role{ font-size:.6rem; }
+
+  /* Filter bars */
+  .docs-filter{ flex-direction:column !important; gap:.5rem !important; }
+  .docs-filter > *{ width:100%; }
+
+  /* Stats grids stack */
+  .stats-grid, .docs-stats, .cats-grid{
+    grid-template-columns:1fr !important;
+    gap:.7rem !important;
+  }
+
+  /* Upload tiles 4 → 2 cols */
+  .upload-row{
+    grid-template-columns:1fr 1fr !important;
+    gap:.5rem !important;
+  }
+  .upload-mini{ padding:.55rem !important; }
+  .um-icon{ font-size:1.3rem !important; }
+  .um-label{ font-size:.7rem !important; }
+  .um-hint{ font-size:.55rem !important; }
+
+  /* ML breakdown 4 → 2 cols */
+  .ml-grid{
+    grid-template-columns:1fr 1fr !important;
+    gap:.5rem !important;
+  }
+  .ml-box{ padding:.7rem .55rem !important; }
+  .ml-box-prob{ font-size:1.2rem !important; }
+
+  /* Heatmap horizontal scroll */
+  .heatmap{ min-width:480px; font-size:.75rem; }
+
+  /* Profile head stacks */
+  .profile-head{
+    flex-direction:column !important;
+    align-items:flex-start !important;
+    padding:1rem !important;
+    gap:.8rem !important;
+  }
+  .profile-info h1{ font-size:1.05rem !important; }
+
+  /* Two-column grids stack */
+  .two-cols{
+    grid-template-columns:1fr !important;
+    gap:1rem !important;
+  }
+
+  /* Pred card meta inline → stack */
+  .pred-card-meta{
+    flex-direction:column !important;
+    gap:.3rem !important;
+  }
+
+  /* Login page */
+  .auth-card, .login-card{
+    width:90vw !important;
+    max-width:380px !important;
+    padding:1.4rem !important;
+  }
+
+  /* Empty state */
+  .docs-empty, .empty-state{
+    padding:2rem 1rem !important;
+  }
+}
+
+/* ─── SMALL MOBILE (<600px) ─── */
+@media (max-width:600px){
+  body{ font-size:14px; }
+
+  .content{ padding:.85rem .7rem !important; }
+
+  /* Upload tiles 2 → 1 col */
+  .upload-row{ grid-template-columns:1fr !important; }
+
+  /* ML grid 2 → 1 col */
+  .ml-grid{ grid-template-columns:1fr !important; }
+
+  /* Stat numbers tighter */
+  .docs-stat-num, .stat-value, .big-number{ font-size:1.3rem !important; }
+
+  /* Button labels - icon only */
+  .actions-cell .btn-sm{ padding:.4rem .55rem !important; }
+
+  /* Notifications drop tighter */
+  .notif-drop{ top:50px !important; right:6px !important; left:6px !important; }
+
+  /* Sidebar wider on tiny screens (still readable) */
+  .sidebar{ width:85vw !important; max-width:280px; }
+
+  /* Modal almost full screen */
+  .modal{ width:96vw !important; padding:1.2rem !important; }
+}
+
+/* ─── TINY MOBILE (<400px) ─── */
+@media (max-width:400px){
+  .content{ padding:.7rem .55rem !important; }
+  .topbar{ padding:0 .8rem 0 56px !important; height:48px !important; }
+  .mb-toggle{ width:36px; height:36px; top:10px; left:10px; }
+  table{ font-size:.72rem !important; }
+  th, td{ padding:.4rem .45rem !important; }
+  .btn{ font-size:.72rem !important; padding:.5rem .85rem !important; }
+  .card{ padding:.75rem !important; }
+}
+
+/* ─── PRINT (PDF generation) ─── */
+@media print{
+  .sidebar, .topbar, .mb-toggle, .mb-overlay,
+  .btn, .actions-cell, .notif-wrap{ display:none !important; }
+  .main{ margin-left:0 !important; }
+  body{ background:white !important; color:black !important; display:block !important; }
+  .card{ background:white !important; border:1px solid #ccc !important; page-break-inside:avoid; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{ animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
+
+
+
+
+
+
+</style>
+<style>
+
+/* ── Universal: Better touch targets ── */
+
+
+/* ═══════════════════════════════════════════════════════════════
+   ACCESSIBILITY — Reduced motion
+   ═══════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FLUID TYPOGRAPHY — Auto-scale across screen sizes
+   ═══════════════════════════════════════════════════════════════ */
+.fluid-h1 { font-size: clamp(1.1rem, 4vw, 1.6rem); }
+.fluid-h2 { font-size: clamp(0.95rem, 3vw, 1.2rem); }
+.fluid-body { font-size: clamp(0.85rem, 2vw, 1rem); }
+
+/* Default — show hamburger only on mobile */
+
+
+
+</style>
+</head>
+<body>
+<!-- Mobile menu toggle -->
+<button class="mb-toggle" id="mb-toggle" type="button" aria-label="Toggle menu" onclick="mbToggle()">
+  <span></span><span></span><span></span>
+</button>
+<div class="mb-overlay" id="mb-overlay" onclick="mbToggle()"></div>
+
+<!-- Mobile menu (visible on ≤900px) -->
+
+
+
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-icon">CS</div>
+    <div class="sb-logo-text">Churn<span>Sense</span></div>
+  </div>
+  <nav class="nav">
+    <div class="nav-lbl">Main</div>
+    <!-- ULTRA 1: Role-Based Smart Sidebar -->
+<nav class="sidebar-nav">
+{% set role = session.get('role', '') %}
+{% set is_emp  = (role == 'staff_member') %}
+{% set is_hre  = (role == 'hr_officer') %}
+{% set is_hrh  = (role == 'hr_head') %}
+{% set is_dph  = (role == 'dept_head') %}
+{% set is_mgr  = (role == 'institution_manager') %}
+{% set is_sa   = (role == 'super_admin') %}
+{% set is_hr   = (role in ['hr_officer','hr_head','institution_manager','super_admin','dept_head']) %}
+{% set is_admin = (role in ['hr_head','institution_manager','super_admin']) %}
+
+{# ============ COMMON: Dashboard ============ #}
+<a href="{{ url_for('my_insights' if is_emp else 'dashboard') }}" class="sidebar-link">
+  📊 {% if is_emp %}My Dashboard{% else %}Dashboard{% endif %}
+</a>
+{# ═══ WORKFLOW SIDEBAR LINKS ═══ #}
+        {% if session.get('role') == 'staff_member' %}
+          <a href="{{ url_for('my_training') }}" class="nav-a {% if request.endpoint == 'my_training' %}active{% endif %}">
+            📚 My Training
+          </a>
+          <a href="{{ url_for('my_profile') }}" class="nav-a {% if request.endpoint == 'my_profile' %}active{% endif %}">
+            🏠 Home
+          </a>
+          <a href="{{ url_for('my_assessment') }}" class="nav-a {% if request.endpoint == 'my_assessment' %}active{% endif %}">
+            📋 Self-Assessment
+            {% if v40_show_perf_link and v40_perf_pending %}
+              <span title="Performance step pending" style="margin-left:auto;background:#fb923c;color:white;border-radius:9px;padding:1px 7px;font-size:.65rem;font-weight:700;">1/2</span>
+            {% endif %}
+          </a>
+<a href="{{ url_for('my_attendance') }}" class="nav-a {% if request.endpoint == 'my_attendance' %}active{% endif %}">
+            🕐 My Attendance
+          </a>
+          <a href="{{ url_for('my_history') }}" class="nav-a {% if request.endpoint in ['my_history', 'my_submission'] %}active{% endif %}">
+            📜 My History
+          </a>
+        {% endif %}
+        {% if session.get('role') == 'dept_head' %}
+          <a href="{{ url_for('dh_dashboard') }}" class="nav-a {% if request.endpoint == 'dh_dashboard' %}active{% endif %}">
+            🏛️ Team Overview
+          </a>
+          <a href="{{ url_for('dh_team') }}" class="nav-a {% if request.endpoint == 'dh_team' %}active{% endif %}">
+            👥 My Team
+          </a>
+          {# REDESIGN: hidden legacy item — Quick Approvals #}
+        {# {% if False %}<a href="{{ url_for('quick_approvals_hub') }}" class="nav-a {% if request.endpoint == 'quick_approvals_hub' %}active{% endif %}">
+            ⏳ ⚡ Quick Approvals
+          </a>{% endif %} #}
+          <a href="{{ url_for('my_attendance') }}" class="nav-a {% if request.endpoint == 'my_attendance' %}active{% endif %}">
+            🕐 My Attendance
+          </a>
+        {% endif %}
+        {% if session.get('role') == 'hr_officer' and session.get('hr_officer_type') == 'analyst' %}
+          <a href="{{ url_for('an_pending_predictions') }}" class="nav-a {% if request.endpoint == 'an_pending_predictions' %}active{% endif %}">
+            🤖 Pending Predictions
+          </a>
+        {% endif %}
+        {% if session.get('role') == 'hr_officer' and session.get('hr_officer_type') == 'business_partner' %}
+          <a href="{{ url_for('bp_decisions') }}" class="nav-a {% if request.endpoint == 'bp_decisions' %}active{% endif %}">
+            🎯 Decisions Hub
+          </a>
+        {% endif %}
+
+        {% if session.get('role') in ('dept_head', 'hr_officer', 'hr_head', 'institution_manager', 'super_admin') %}
+          {# REDESIGN: hidden legacy item — Manager 360 #}
+        {# {% if False %}<a href="{{ url_for('mgr360_hub') }}" class="nav-a {% if request.endpoint in ('mgr360_hub', 'mgr360_form') %}active{% endif %}">
+            👔 Manager 360°
+          </a>{% endif %} #}
+        {% endif %}
+
+        {% if session.get('role') in ('hr_head', 'institution_manager', 'super_admin') %}
+          <a href="{{ url_for('bias_monitor') }}" class="nav-a {% if request.endpoint == 'bias_monitor' %}active{% endif %}">
+            📊 Compliance Center
+          </a>
+        {% endif %}
+
+        {% if session.get('role') in ('hr_head', 'institution_manager', 'super_admin') %}
+          <a href="{{ url_for('security_incidents_page') }}" class="nav-a {% if request.endpoint == 'security_incidents_page' %}active{% endif %}">
+            🚨 Security
+          </a>
+        {% endif %}
+
+        {% if session.get('role') in ('hr_head', 'institution_manager', 'super_admin') %}
+          <a href="{{ url_for('compliance_home') }}" class="nav-a {% if request.endpoint in ('compliance_home', 'bias_monitor', 'security_incidents_page', 'approval_chain_page', 'audit_log_page') %}active{% endif %}">
+            📜 Compliance Center
+          </a>
+        {% endif %}
+{# ═══ END WORKFLOW SIDEBAR LINKS ═══ #}
+
+
+        
+
+            {# ============ EMPLOYEE ONLY: My Reviews ============ #}
+{% if is_emp %}
+{% endif %}
+
+{# ============ EMPLOYEE: Self-Assessment ============ #}
+{% if is_emp %}
+{% endif %}
+
+
+{# ============ HR EMPLOYEE: Prediction tools ============ #}
+{# Hide HR Tools for HR Operations & Generalist officers — they only need records/attendance/leave/docs #}
+{% set _hr_type = session.get('hr_officer_type') %}
+{# V4.5: Manage Users restricted to operations + generalist only (Workday/SAP standard) #}
+{% set _hr_can_manage_users = (role == 'hr_officer' and _hr_type in ['operations','generalist']) %}
+{# Only Analyst + Business Partner should see HR Tools (ML/predictions/analytics) #}
+{# V4.5 ROLE DESIGN: analyst/business_partner = ML specialists; generalist = all-rounder (small-institution HR who does everything, SHRM standard) — all see HR Tools #}
+{% set _ml_focused_types = ['analyst', 'business_partner', 'generalist'] %}
+{% set is_hr_non_ml_type = (role == 'hr_officer' and _hr_type not in _ml_focused_types) %}
+{% set is_hr_ops_type = is_hr_non_ml_type %}{# legacy alias #}
+{% if is_hr and not is_hr_ops_type %}
+<div class="nav-section">HR Tools</div>
+
+{% if role in ['super_admin','institution_manager','hr_head','dept_head'] or (role == 'hr_officer' and can_user_do('create_predictions')) %}
+<a href="{{ url_for('predict') }}" class="sidebar-link {% if request.endpoint == 'predict' %}active{% endif %}" style="position:relative;">
+  🧠 Run Prediction
+  {% if sidebar_predict_badge and sidebar_predict_badge > 0 %}
+    <span style="position:absolute;right:1.3rem;top:50%;transform:translateY(-50%);background:#22c55e;color:white;font-size:0.62rem;font-weight:700;padding:2px 7px;border-radius:10px;min-width:18px;text-align:center;box-shadow:0 0 0 2px rgba(34,197,94,0.15);">{{ sidebar_predict_badge }}</span>
+  {% endif %}
+</a>
+{% if role in ['hr_head','institution_manager','super_admin','hr_officer'] %}
+<a href="{{ url_for('predictions_pending') }}" class="sidebar-link {% if request.endpoint == 'predictions_pending' %}active{% endif %}">
+  📋 Pending Queue
+</a>
+{% endif %}
+{% endif %}
+
+{% if role in ['super_admin','institution_manager','hr_head','dept_head'] or (role == 'hr_officer' and can_user_do('view_predictions')) %}
+<a href="{{ url_for('history') }}" class="sidebar-link">
+  🕐 History
+</a>
+{% endif %}
+
+{% if is_admin %}
+{% if role in ['super_admin','institution_manager','hr_head'] or (role == 'hr_officer' and can_user_do('export_data')) %}
+<a href="{{ url_for('upload_csv') }}" class="sidebar-link">
+  📤 Bulk Upload
+</a>
+{% endif %}
+{% endif %}
+
+{% if role in ['super_admin','institution_manager','hr_head','dept_head'] or (role == 'hr_officer' and can_user_do('view_predictions')) %}
+<a href="{{ url_for('analytics') }}" class="sidebar-link">
+  📈 Analytics
+</a>
+{% endif %}
+
+{% endif %}{# /HR Tools (was: is_hr and not is_hr_ops_type) #}
+
+{# ═══════════════════════════════════════════════════ #}
+{# HR Type-Specific Sidebar Items (visible to ALL hr_officers regardless of type)
+   This is the section that has Operations Hub: Records, Attendance, Leave, Docs #}
+{# ═══════════════════════════════════════════════════ #}
+{% if session.get('role') == 'hr_officer' and hr_type_profile and hr_type_profile.sidebar_items %}
+<div class="nav-section" style="color: {{ hr_type_profile.theme_color }};">
+  {{ hr_type_profile.tagline if hr_type_profile.tagline else 'My Tools' }}
+</div>
+{% for item in hr_type_profile.sidebar_items %}
+{% set safe_endpoints = ['analytics', 'predict', 'history', 'upload_csv', 'admin_users', 'employees_list', 'reviews_list', 'ops_records', 'ops_attendance', 'ops_leave', 'ops_documents', 'rec_jobs', 'rec_candidates', 'rec_interviews', 'rec_onboarding', 'rec_new_hires', 'hrbp_departments', 'hrbp_at_risk', 'hrbp_interventions', 'hrbp_insights', 'hrbp_reports', 'an_ml_insights', 'an_reports', 'an_exports', 'an_features', 'tm_pool', 'tm_approvals', 'tm_recognition', 'tm_career_paths', 'tm_succession', 'cb_salary', 'cb_equity', 'cb_benefits', 'cb_bonuses', 'cb_benchmarks', 'er_cases', 'er_grievances', 'er_investigations', 'er_exits', 'er_policies', 'ld_catalog', 'ld_skills', 'ld_assignments', 'ld_certifications', 'ld_gaps', 'an_advanced'] %}
+<a href="{% if item.endpoint in safe_endpoints %}{{ url_for(item.endpoint) }}{% else %}#{{ item.endpoint }}{% endif %}" class="nav-a" 
+   title="{{ item.label }}"
+   {% if item.endpoint not in safe_endpoints %}onclick="alert('🚧 Coming soon: {{ item.label }}'); return false;"{% endif %}>
+  <span style="margin-right:.4rem;">{{ item.icon }}</span> {{ item.label }}
+</a>
+{% endfor %}
+{% endif %}
+
+{# ============ HR HEAD: Calibration ============ #}
+{% if is_hrh %}
+<div class="nav-section">Calibration Hub</div>
+<a href="{{ url_for('hr_head_dashboard') }}" class="sidebar-link {% block nav_hr_head_dashboard %}{% endblock %}">
+  ⚖️ Pending Decisions
+</a>
+<a href="{{ url_for('hr_head_overview') }}" class="sidebar-link {% block nav_hr_head_overview %}{% endblock %}">
+  🗂️ Workflow Overview
+</a>
+<a href="{{ url_for('hr_head_decisions_list') }}" class="sidebar-link {% block nav_hr_head_decisions %}{% endblock %}">
+  📜 Decisions History
+</a>
+{% endif %}
+
+{# ============ HR OFFICER: Workflow ============ #}
+{% if is_hre %}
+<div class="nav-section">My Workflow</div>
+<a href="{{ url_for('hr_officer_dashboard') }}" class="sidebar-link {% block nav_hr_officer_dashboard %}{% endblock %}">
+  📋 My Assignments
+</a>
+<a href="{{ url_for('hr_officer_history') }}" class="sidebar-link {% block nav_hr_officer_history %}{% endblock %}">
+  📜 Review History
+</a>
+{% endif %}
+
+{# ============ HR EMPLOYEE: Employees ============ #}
+{% if is_hr and (is_dph or not is_hr_non_ml_type) %}
+<div class="nav-section">{% if is_dph %}My Department{% else %}Employees{% endif %}</div>
+
+{% if is_dph %}
+<a href="{{ url_for('my_staff') }}" class="sidebar-link {% block nav_my_staff %}{% endblock %}">
+  👥 My Employee
+</a>
+{% endif %}
+
+{% if not is_dph and not is_hr_non_ml_type %}
+<a href="{{ url_for('employees_list') }}" class="sidebar-link">
+  📋 Performance Reviews
+</a>
+{% endif %}
+
+{% if is_admin %}
+<a href="{{ url_for('dept_heads_list') }}" class="sidebar-link">
+  🏛️ Department Heads
+</a>
+{% endif %}
+{% endif %}
+
+{# ============ ADMIN SECTION: Manager/HR Head/Dept Head/Super Admin ============ #}
+{% if is_mgr or is_sa or is_hrh or _hr_can_manage_users %}
+<div class="nav-section">Administration</div>
+
+{% if session.get('role') in ['super_admin', 'institution_manager', 'hr_head'] or _hr_can_manage_users %}
+<a href="{{ url_for('admin_users') }}" class="sidebar-link">
+  👤 Manage Users
+</a>
+{% endif %}
+{% if session.get('role') in ('super_admin', 'hr_head', 'institution_manager') %}
+          <a href="{{ url_for('pending_approvals') }}" class="sidebar-link" style="color:#fcd34d;">
+  ⏳ Pending Approvals
+  {% if pending_count is defined and pending_count > 0 %}
+  <span style="background:#f59e0b;color:#000;font-size:.6rem;font-weight:700;padding:.1rem .4rem;border-radius:99px;margin-left:.3rem;">{{ pending_count }}</span>
+  {% endif %}
+</a>
+        {% endif %}
+
+{% if is_hrh or is_mgr or is_sa %}
+<a href="{{ url_for('hr_secret_codes') }}" class="sidebar-link">
+  🔑 Secret Codes
+</a>
+{% endif %}
+
+{% if is_mgr or is_sa %}
+<a href="{{ url_for('hr_portal_manage') }}" class="sidebar-link">
+  🏛️ My Portal
+</a>
+{% endif %}
+
+{% endif %}
+
+{# ============ SUPER ADMIN: Platform ============ #}
+{% if is_sa %}
+<div class="nav-section">Platform</div>
+
+<a href="{{ url_for('admin_institutions') }}" class="sidebar-link">
+  🏛️ Institutions
+</a>
+
+<a href="{{ url_for('audit_log') }}" class="sidebar-link">
+  📋 Audit Log
+</a>
+{% endif %}
+
+{# ============ COMMON: Settings + Profile + Logout ============ #}
+<div class="nav-section">Account</div>
+
+<a href="{{ url_for('settings') }}" class="sidebar-link">
+  ⚙️ Settings
+</a>
+
+
+
+{# User Info Card - shows logged-in user + role #}
+{% if session.get('user_id') %}
+<div class="user-info-card">
+  <div class="ui-avatar">
+    {{ (session.get('full_name', 'U')[:1] | upper) }}
+  </div>
+  <div class="ui-text">
+    <div class="ui-name">{{ session.get('full_name', 'User') }}</div>
+    <div class="ui-role">
+      {% if session.get('role') == 'super_admin' %}✨ Super Admin
+      {% elif session.get('role') == 'institution_manager' %}★ Manager
+      {% elif session.get('role') == 'hr_head' %}◆ HR Head
+      {% elif session.get('role') == 'hr_officer' %}
+        {%- set t = session.get('hr_officer_type') -%}
+        {%- if t == 'operations' %}📋 HR Operations
+        {%- elif t == 'recruiter' %}🎯 HR Recruiter
+        {%- elif t == 'business_partner' %}🤝 HR Business Partner
+        {%- elif t == 'analyst' %}📊 HR Analyst
+        {%- elif t == 'talent_management' %}⭐ Talent Management
+        {%- elif t == 'compensation_benefits' %}💰 Comp & Benefits
+        {%- elif t == 'employee_relations' %}🤲 Employee Relations
+        {%- elif t == 'learning_development' %}📚 Learning & Dev
+        {%- elif t == 'generalist' %}🌐 HR Generalist
+        {%- else %}● HR Officer{%- endif %}
+      {% elif session.get('role') == 'dept_head' %}🎓 Department Head
+      {% elif session.get('role') == 'staff_member' %}▸ Staff Member
+      {% elif session.get('role') == 'employee' %}▸ Employee{% else %}{{ session.get('role', 'User') | title }}{% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<a href="{{ url_for('logout') }}" class="nav-a" style="color:#f87171;margin-top:0.5rem;">
+  ↩ Sign out
+</a>
+
+        {# === redesign_sidebar_marker === #}
+        {# New redesigned workflow links #}
+        {% if session.get('role') == 'dept_head' %}
+        <a href="{{ url_for('dept_review_pending_list') if 'dept_review_pending_list' in url_for.__globals__.get('current_app').view_functions else '/dashboard' }}" class="sidebar-link">
+          📊 Reviews to Complete
+        </a>
+        {% endif %}
+        
+        {% if session.get('role') in ['hr_officer', 'hr_head', 'institution_manager', 'super_admin'] %}
+        <a href="{{ url_for('hr_audits_hub') }}" class="sidebar-link">
+          🔍 HR Audits
+        </a>
+        {% endif %}
+        
+        {% if session.get('role') in ['hr_head', 'institution_manager', 'super_admin'] %}
+        <a href="{{ url_for('hr_decisions_hub') }}" class="sidebar-link">
+          🎯 HR Decisions
+        </a>
+        {% endif %}
+        {# === end_redesign_sidebar_marker === #}
+
+</nav>
+
+<style>
+.nav-section {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mut);
+  margin: 0.8rem 0.7rem 0.3rem;
+  font-weight: 600;
+  opacity: 0.65;
+}
+.nav-section:first-child { margin-top: 0; }
+.sidebar-nav { display: flex; flex-direction: column; gap: 0.15rem; }
+.user-info-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  margin: 0.5rem 0;
+  background: var(--s1);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+}
+.ui-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #7c3aed);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+.ui-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.ui-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-role {
+  font-size: 0.65rem;
+  color: var(--mut);
+  margin-top: 0.1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+</style>
+
+  </div>
+  </aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+<!-- ULTRA 4: Global Search Bar -->
+<div class="global-search-wrapper">
+  <div class="gs-input-wrap">
+    <span class="gs-icon">🔍</span>
+    <input type="text" id="global-search" placeholder="Search employees, predictions, reviews..." autocomplete="off">
+    <kbd class="gs-kbd">Ctrl+K</kbd>
+  </div>
+  <div id="gs-results" class="gs-results"></div>
+</div>
+
+<style>
+.global-search-wrapper {
+  position: relative;
+  flex: 1;
+  max-width: 480px;
+  margin-right: 1rem;
+}
+.gs-input-wrap {
+  display: flex;
+  align-items: center;
+  background: var(--s1);
+  border: 1px solid var(--bd2);
+  border-radius: 8px;
+  padding: 0.4rem 0.7rem;
+  gap: 0.5rem;
+}
+.gs-input-wrap:focus-within { border-color: var(--ac); box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+#global-search {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 0.82rem;
+}
+.gs-icon { font-size: 0.95rem; color: var(--mut); }
+.gs-kbd {
+  font-size: 0.65rem;
+  background: var(--s2);
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  color: var(--mut);
+  border: 1px solid var(--bd);
+}
+.gs-results {
+  position: absolute;
+  top: 100%; left: 0; right: 0;
+  margin-top: 0.3rem;
+  background: var(--bg);
+  border: 1px solid var(--bd2);
+  border-radius: 10px;
+  max-height: 480px;
+  overflow-y: auto;
+  z-index: 1000;
+  display: none;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+}
+.gs-results.show { display: block; }
+.gs-section {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.65rem;
+  color: var(--mut);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  background: var(--s1);
+  border-bottom: 1px solid var(--bd);
+}
+.gs-item {
+  display: block;
+  padding: 0.6rem 0.8rem;
+  text-decoration: none;
+  color: inherit;
+  border-bottom: 1px solid var(--bd);
+  font-size: 0.8rem;
+}
+.gs-item:hover { background: var(--s2); }
+.gs-item-title { font-weight: 600; color: var(--text); }
+.gs-item-meta { font-size: 0.7rem; color: var(--mut); margin-top: 0.15rem; }
+.gs-empty { padding: 1rem; text-align: center; color: var(--mut); font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+  .global-search-wrapper { max-width: 100%; margin-right: 0.5rem; }
+  .gs-kbd { display: none; }
+}
+</style>
+
+<script>
+(function() {
+  const input = document.getElementById('global-search');
+  const results = document.getElementById('gs-results');
+  if (!input) return;
+  let timer = null;
+
+  // Keyboard shortcut
+  document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      e.preventDefault();
+      input.focus();
+    }
+    if (e.key === 'Escape') {
+      results.classList.remove('show');
+      input.blur();
+    }
+  });
+
+  input.addEventListener('input', function() {
+    clearTimeout(timer);
+    const q = this.value.trim();
+    if (q.length < 2) { results.classList.remove('show'); return; }
+
+    timer = setTimeout(function() {
+      fetch('/api/global-search?q=' + encodeURIComponent(q))
+        .then(r => r.json())
+        .then(data => {
+          const r = data.results || {};
+          let html = '';
+
+          if (r.employees && r.employees.length) {
+            html += '<div class="gs-section">▸ Employees (' + r.employees.length + ')</div>';
+            r.employees.forEach(e => {
+              html += '<a href="/employees/' + e.id + '" class="gs-item">';
+              html += '<div class="gs-item-title">' + e.full_name + '</div>';
+              html += '<div class="gs-item-meta">' + e.employee_code + ' · ' + e.department + ' · ' + (e.job_category || '') + '</div>';
+              html += '</a>';
+            });
+          }
+          if (r.predictions && r.predictions.length) {
+            html += '<div class="gs-section">🧠 Predictions (' + r.predictions.length + ')</div>';
+            r.predictions.forEach(p => {
+              html += '<div class="gs-item">';
+              html += '<div class="gs-item-title">' + p.employee_name + ' — ' + p.risk_level + '</div>';
+              html += '<div class="gs-item-meta">Churn: ' + p.churn_result + ' · ' + (p.created_at || '').substr(0,16) + '</div>';
+              html += '</div>';
+            });
+          }
+          if (r.reviews && r.reviews.length) {
+            html += '<div class="gs-section">📋 Reviews (' + r.reviews.length + ')</div>';
+            r.reviews.forEach(rev => {
+              html += '<a href="/reviews/' + rev.id + '" class="gs-item">';
+              html += '<div class="gs-item-title">' + rev.emp_name + ' (' + rev.cycle_label + ')</div>';
+              html += '<div class="gs-item-meta">Status: ' + rev.status.replace('_',' ') + '</div>';
+              html += '</a>';
+            });
+          }
+          if (!html) html = '<div class="gs-empty">No results for "' + q + '"</div>';
+          results.innerHTML = html;
+          results.classList.add('show');
+        });
+    }, 250);
+  });
+
+  // Hide on outside click
+  document.addEventListener('click', function(e) {
+    if (!input.contains(e.target) && !results.contains(e.target)) {
+      results.classList.remove('show');
+    }
+  });
+})();
+</script>
+<!-- ULTRA 7: Notification bell + dropdown -->
+<div class="notif-wrapper">
+  <button id="notif-bell" class="notif-bell" aria-label="Notifications">
+    🔔
+    <span id="notif-count" class="notif-count" style="display:none;">0</span>
+  </button>
+  <div id="notif-dropdown" class="notif-dropdown">
+    <div class="notif-head">
+      <strong>Notifications</strong>
+      <button id="mark-all-read" class="notif-action">Mark all read</button>
+    </div>
+    <div id="notif-list" class="notif-list">
+      <div class="notif-empty">Loading...</div>
+    </div>
+  </div>
+</div>
+
+<style>
+.notif-wrapper { position: relative; }
+.notif-bell {
+  background: var(--s1);
+  border: 1px solid var(--bd2);
+  border-radius: 8px;
+  padding: 0.45rem 0.7rem;
+  cursor: pointer;
+  font-size: 1.05rem;
+  position: relative;
+  transition: all 0.15s;
+}
+.notif-bell:hover { background: var(--s2); }
+.notif-count {
+  position: absolute;
+  top: -4px; right: -4px;
+  background: #ef4444;
+  color: white;
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 0.1rem 0.35rem;
+  border-radius: 10px;
+  min-width: 16px;
+  text-align: center;
+}
+.notif-dropdown {
+  position: absolute;
+  top: 100%; right: 0;
+  margin-top: 0.4rem;
+  width: 340px;
+  max-height: 480px;
+  background: var(--bg);
+  border: 1px solid var(--bd2);
+  border-radius: 10px;
+  display: none;
+  z-index: 1000;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  overflow: hidden;
+}
+.notif-dropdown.show { display: block; }
+.notif-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--bd);
+  background: var(--s1);
+}
+.notif-action {
+  background: transparent;
+  border: none;
+  color: var(--ac);
+  font-size: 0.72rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.notif-list {
+  max-height: 420px;
+  overflow-y: auto;
+}
+.notif-item {
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--bd);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.notif-item:hover { background: var(--s2); }
+.notif-item.unread { background: rgba(59,130,246,0.05); border-left: 3px solid #3b82f6; }
+.ni-title { font-size: 0.82rem; font-weight: 600; color: var(--text); }
+.ni-msg { font-size: 0.74rem; color: var(--mut); margin-top: 0.2rem; line-height: 1.4; }
+.ni-time { font-size: 0.65rem; color: var(--mut); margin-top: 0.25rem; }
+.notif-empty { padding: 1.5rem; text-align: center; color: var(--mut); font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+  .notif-dropdown { width: 280px; }
+}
+</style>
+
+<script>
+(function() {
+  const bell = document.getElementById('notif-bell');
+  const dropdown = document.getElementById('notif-dropdown');
+  const countBadge = document.getElementById('notif-count');
+  const list = document.getElementById('notif-list');
+  const markAll = document.getElementById('mark-all-read');
+  if (!bell) return;
+
+  function loadNotifications() {
+    fetch('/api/notifications')
+      .then(r => r.json())
+      .then(data => {
+        const notifs = data.notifications || [];
+        const unread = data.unread_count || 0;
+        
+        // Update badge
+        if (unread > 0) {
+          countBadge.textContent = unread > 9 ? '9+' : unread;
+          countBadge.style.display = 'block';
+        } else {
+          countBadge.style.display = 'none';
+        }
+        
+        // Render list
+        if (notifs.length === 0) {
+          list.innerHTML = '<div class="notif-empty">No notifications yet</div>';
+          return;
+        }
+        list.innerHTML = notifs.map(n => {
+          const unreadClass = n.is_read ? '' : ' unread';
+          const link = n.link || '#';
+          const time = n.created_at ? new Date(n.created_at).toLocaleString() : '';
+          return '<div class="notif-item' + unreadClass + '" data-id="' + n.id + '" data-link="' + link + '">'
+            + '<div class="ni-title">' + (n.title || n.type) + '</div>'
+            + '<div class="ni-msg">' + (n.message || '') + '</div>'
+            + '<div class="ni-time">' + time + '</div>'
+            + '</div>';
+        }).join('');
+        
+        // Click handler
+        list.querySelectorAll('.notif-item').forEach(item => {
+          item.addEventListener('click', function() {
+            const id = this.dataset.id;
+            const link = this.dataset.link;
+            // Mark as read
+            fetch('/api/notifications/' + id + '/read', {method: 'POST'});
+            // Navigate
+            if (link && link !== '#') window.location.href = link;
+          });
+        });
+      })
+      .catch(e => { list.innerHTML = '<div class="notif-empty">Failed to load</div>'; });
+  }
+
+  function checkUnread() {
+    fetch('/api/notifications/unread-count')
+      .then(r => r.json())
+      .then(data => {
+        const c = data.unread_count || 0;
+        if (c > 0) {
+          countBadge.textContent = c > 9 ? '9+' : c;
+          countBadge.style.display = 'block';
+        } else {
+          countBadge.style.display = 'none';
+        }
+      })
+      .catch(() => {});
+  }
+
+  bell.addEventListener('click', function(e) {
+    e.stopPropagation();
+    dropdown.classList.toggle('show');
+    if (dropdown.classList.contains('show')) loadNotifications();
+  });
+
+  markAll.addEventListener('click', function(e) {
+    e.stopPropagation();
+    fetch('/api/notifications/mark-all-read', {method: 'POST'})
+      .then(() => loadNotifications());
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!bell.contains(e.target) && !dropdown.contains(e.target)) {
+      dropdown.classList.remove('show');
+    }
+  });
+
+  // Initial + polling every 30 seconds
+  checkUnread();
+  setInterval(checkUnread, 30000);
+})();
+</script>
+
+
+    <span class="topbar-title">{% block page_title %}ChurnSense{% endblock %}</span>
+    {% block topbar_actions %}{% endblock %}
+    <!-- Notifications — shown on all pages -->
+    <div class="notif-wrap">
+      <div class="btn-icon" onclick="toggleNotif()">
+        🔔
+        {% if unread_count > 0 %}
+        <span class="nbadge">{{ unread_count }}</span>
+        {% endif %}
+      </div>
+      <div class="notif-drop" id="notif-drop">
+        <div class="notif-head">Notifications</div>
+        {% if notifications %}
+          {% for n in notifications %}
+          <div class="notif-item" onclick="readNotif({{ n.id }})">
+            <div class="notif-title">{{ n.title }}</div>
+            <div class="notif-msg">{{ n.message[:60] }}{% if n.message|length > 60 %}…{% endif %}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="padding:1rem;text-align:center;font-size:.76rem;color:var(--muted);">No new notifications</div>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- PAGE CONTENT -->
+  <div class="content">
+    {% with _flash = get_flashed_messages(with_categories=true) %}
+  {% if _flash %}
+  <div style="position:fixed; top:1rem; right:1rem; z-index:9999; max-width:380px;">
+    {% for category, message in _flash %}
+    <div style="padding:.85rem 1.1rem; margin-bottom:.6rem; border-radius:10px; font-size:.85rem; box-shadow:0 4px 20px rgba(0,0,0,.3);
+                background:{{ '#ef4444' if category=='error' else '#22c55e' if category=='success' else '#3b82f6' }};
+                color:#fff;">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+{% block content %}{% endblock %}
+  </div>
+
+</div>
+
+<script>
+function toggleNotif(){document.getElementById('notif-drop').classList.toggle('open');}
+document.addEventListener('click',function(e){if(!e.target.closest('.notif-wrap')){var d=document.getElementById('notif-drop');if(d)d.classList.remove('open');}});
+function readNotif(id){fetch('/notifications/read/'+id,{method:'POST'});}
+function confirmDelete(url,name){
+  document.getElementById('deleteForm').action=url;
+  document.getElementById('deleteMsg').textContent=`Are you sure you want to delete "${name}"?`;
+  document.getElementById('deleteModal').classList.add('show');
+}
+function closeModal(){document.getElementById('deleteModal').classList.remove('show');}
+{% block extra_js %}{% endblock %}
+</script>
+
+<!-- ══ CHAT PANEL ══ -->
+{% if current_user %}
+<button class="chat-btn" onclick="toggleChat()" id="chatBtn">
+  💬
+  <span class="chat-badge" id="chatBadge" style="display:none;">0</span>
+</button>
+
+<div class="chat-panel" id="chatPanel">
+  <div class="chat-header">
+    <div style="font-size:1rem;">💬</div>
+    <div class="chat-header-title">Messages</div>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-body">
+    <!-- Contact List -->
+    <div class="chat-list" id="chatContactList">
+      <div style="padding:.5rem .7rem;font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);">Contacts</div>
+      <div id="chatContacts"></div>
+    </div>
+    <!-- Messages Area -->
+    <div class="chat-msgs" id="chatMsgsArea">
+      <div class="chat-no-sel" id="chatNoSel">
+        <div style="font-size:1.5rem;">💬</div>
+        <div>Select a contact<br/>to start chatting</div>
+      </div>
+      <div class="chat-msgs-list" id="chatMsgsList" style="display:none;"></div>
+      <div class="chat-input-wrap" id="chatInputWrap" style="display:none;">
+        <input type="text" class="chat-input" id="chatInput" placeholder="Type a message..." 
+               onkeydown="if(event.key==='Enter')sendMsg()"/>
+        <button class="chat-send" onclick="sendMsg()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let chatOpen = false;
+let currentReceiver = null;
+let chatPollInterval = null;
+let lastMsgId = 0;
+
+function toggleChat() {
+  chatOpen = !chatOpen;
+  document.getElementById('chatPanel').classList.toggle('open', chatOpen);
+  if (chatOpen) {
+    loadContacts();
+    startPolling();
+  } else {
+    stopPolling();
+  }
+}
+
+function loadContacts() {
+  fetch('/chat/contacts')
+    .then(r => r.json())
+    .then(data => {
+      const list = document.getElementById('chatContacts');
+      list.innerHTML = '';
+      if (!data.contacts || data.contacts.length === 0) {
+        list.innerHTML = '<div style="padding:.7rem;font-size:.65rem;color:var(--muted);text-align:center;">No contacts</div>';
+        return;
+      }
+      // Group by role
+      const groups = {};
+      data.contacts.forEach(c => {
+        const role = c.role.replace('_',' ');
+        if (!groups[role]) groups[role] = [];
+        groups[role].push(c);
+      });
+      Object.entries(groups).forEach(([role, contacts]) => {
+        const lbl = document.createElement('div');
+        lbl.style = 'padding:.3rem .7rem;font-size:.52rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);opacity:.7;';
+        lbl.textContent = role;
+        list.appendChild(lbl);
+        contacts.forEach(c => {
+          const item = document.createElement('div');
+          item.className = 'chat-list-item' + (currentReceiver === c.id ? ' active' : '');
+          item.onclick = () => selectContact(c.id, c.full_name, c.role);
+          item.innerHTML = `
+            <div class="chat-list-av">${c.full_name.substring(0,2).toUpperCase()}</div>
+            <div style="min-width:0;">
+              <div class="chat-list-name">${c.full_name.split(' ')[0]}</div>
+              <div class="chat-list-role">${c.role.replace('_',' ')}</div>
+            </div>
+            ${c.unread > 0 ? '<div class="chat-unread-dot"></div>' : ''}
+          `;
+          list.appendChild(item);
+        });
+      });
+      // Update badge
+      const totalUnread = data.contacts.reduce((a,c) => a + (c.unread||0), 0);
+      const badge = document.getElementById('chatBadge');
+      if (totalUnread > 0) { badge.style.display='flex'; badge.textContent=totalUnread; }
+      else { badge.style.display='none'; }
+    });
+}
+
+function selectContact(id, name, role) {
+  currentReceiver = id;
+  lastMsgId = 0;
+  document.getElementById('chatNoSel').style.display = 'none';
+  document.getElementById('chatMsgsList').style.display = 'flex';
+  document.getElementById('chatInputWrap').style.display = 'flex';
+  document.getElementById('chatMsgsList').innerHTML = '';
+  loadContacts();
+  loadMessages();
+}
+
+function loadMessages() {
+  if (!currentReceiver) return;
+  fetch(`/chat/messages/${currentReceiver}?after=${lastMsgId}`)
+    .then(r => r.json())
+    .then(data => {
+      const list = document.getElementById('chatMsgsList');
+      if (data.messages && data.messages.length > 0) {
+        data.messages.forEach(m => {
+          const div = document.createElement('div');
+          div.className = 'chat-msg ' + (m.is_mine ? 'sent' : 'recv');
+          div.innerHTML = `${m.message}<div class="chat-msg-time">${m.time}</div>`;
+          list.appendChild(div);
+          lastMsgId = Math.max(lastMsgId, m.id);
+        });
+        list.scrollTop = list.scrollHeight;
+      }
+    });
+}
+
+function sendMsg() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg || !currentReceiver) return;
+  input.value = '';
+  fetch('/chat/send', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({receiver_id: currentReceiver, message: msg})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) loadMessages();
+  });
+}
+
+function startPolling() {
+  if (chatPollInterval) return;
+  chatPollInterval = setInterval(() => {
+    loadContacts();
+    if (currentReceiver) loadMessages();
+  }, 3000);
+}
+
+function stopPolling() {
+  if (chatPollInterval) { clearInterval(chatPollInterval); chatPollInterval = null; }
+}
+
+// Check unread on load
+setTimeout(() => {
+  fetch('/chat/unread-count')
+    .then(r => r.json())
+    .then(data => {
+      if (data.count > 0) {
+        const b = document.getElementById('chatBadge');
+        b.style.display = 'flex';
+        b.textContent = data.count;
+      }
+    });
+}, 1000);
+</script>
+{% endif %}
+
+
+<!-- ══ CHAT PANEL ══ -->
+{% if current_user %}
+<button class="chat-btn" onclick="toggleChat()" id="chatBtn">
+  💬
+  <span class="chat-badge" id="chatBadge" style="display:none;">0</span>
+</button>
+
+<div class="chat-panel" id="chatPanel">
+  <div class="chat-header">
+    <div style="font-size:1rem;">💬</div>
+    <div class="chat-header-title">Messages</div>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-body">
+    <!-- Contact List -->
+    <div class="chat-list" id="chatContactList">
+      <div style="padding:.5rem .7rem;font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);">Contacts</div>
+      <div id="chatContacts"></div>
+    </div>
+    <!-- Messages Area -->
+    <div class="chat-msgs" id="chatMsgsArea">
+      <div class="chat-no-sel" id="chatNoSel">
+        <div style="font-size:1.5rem;">💬</div>
+        <div>Select a contact<br/>to start chatting</div>
+      </div>
+      <div class="chat-msgs-list" id="chatMsgsList" style="display:none;"></div>
+      <div class="chat-input-wrap" id="chatInputWrap" style="display:none;">
+        <input type="text" class="chat-input" id="chatInput" placeholder="Type a message..." 
+               onkeydown="if(event.key==='Enter')sendMsg()"/>
+        <button class="chat-send" onclick="sendMsg()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endif %}
+
+
+<script>
+function mbToggle(){
+  var sb = document.querySelector('.sidebar');
+  var btn = document.getElementById('mb-toggle');
+  var ov = document.getElementById('mb-overlay');
+  if(!sb) return;
+  sb.classList.toggle('open');
+  if(btn) btn.classList.toggle('active');
+  if(ov) ov.classList.toggle('active');
+  document.body.style.overflow = sb.classList.contains('open') ? 'hidden' : '';
+}
+// Close sidebar when nav link clicked on mobile
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('.nav-a').forEach(function(a){
+    a.addEventListener('click', function(){
+      if(window.innerWidth <= 900){
+        var sb = document.querySelector('.sidebar');
+        if(sb && sb.classList.contains('open')){
+          mbToggle();
+        }
+      }
+    });
+  });
+});
+// ESC closes
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){
+    var sb = document.querySelector('.sidebar.open');
+    if(sb) mbToggle();
+  }
+});
+</script>
+
+</body>
+</html>

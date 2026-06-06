@@ -1,0 +1,483 @@
+{% extends "base.html" %}
+{% block title %}My Employee — ChurnSense{% endblock %}
+{% block nav_my_staff %}active{% endblock %}
+{% block page_title %}My Employee{% endblock %}
+
+{% block extra_styles %}
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444;
+}
+.ms-wrap{ max-width:1340px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+
+/* Hero */
+.ms-hero{
+  background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,197,94,.06));
+  border:1px solid rgba(99,102,241,.25); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+  display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;
+}
+.ms-hero h1{ font-size:22px; font-weight:600; margin:0 0 4px; color:var(--w-text); letter-spacing:-.01em; }
+.ms-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.ms-hero-badge{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:8px 14px; background:rgba(99,102,241,.15); border:1px solid rgba(99,102,241,.35);
+  border-radius:20px; font-size:11px; color:var(--w-accent-2); font-weight:600;
+  text-transform:uppercase; letter-spacing:.05em;
+}
+
+/* KPI tiles */
+.ms-kpis{ display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:18px; }
+@media (max-width:680px){ .ms-kpis{ grid-template-columns:1fr; } }
+.ms-kpi{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:12px;
+  padding:16px 20px; position:relative;
+}
+.ms-kpi::before{ content:""; position:absolute; left:0; top:0; width:3px; height:100%; background:var(--w-accent); }
+.ms-kpi.warn::before{ background:var(--w-warn); }
+.ms-kpi.danger::before{ background:var(--w-danger); }
+.ms-kpi-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:6px; }
+.ms-kpi-value{ font-size:24px; font-weight:700; color:var(--w-accent-2); line-height:1; }
+.ms-kpi.warn .ms-kpi-value{ color:#facc15; }
+.ms-kpi.danger .ms-kpi-value{ color:#fca5a5; }
+
+/* Section title */
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:18px 0 10px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+
+/* Layout */
+.ms-layout{ display:grid; grid-template-columns:1fr 320px; gap:18px; align-items:start; }
+@media (max-width:980px){ .ms-layout{ grid-template-columns:1fr; } }
+
+/* Main panel */
+.ms-panel{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:18px 22px; margin-bottom:14px;
+}
+.ms-panel-title{
+  font-size:14px; font-weight:600; color:var(--w-text); margin:0 0 14px;
+  display:flex; align-items:center; gap:8px; padding-bottom:10px;
+  border-bottom:1px solid var(--w-border);
+}
+
+/* Tabs */
+.tabs-bar{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:12px;
+  padding:5px; margin-bottom:14px; display:flex; gap:4px; flex-wrap:wrap;
+}
+.tab-btn{
+  padding:9px 16px; color:var(--w-text-dim); border:none; background:transparent;
+  border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; transition:all .15s;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.tab-btn:hover{ background:rgba(99,102,241,.06); color:var(--w-text); }
+.tab-btn.active{
+  background:linear-gradient(135deg, #6366f1, #4f46e5); color:white;
+  box-shadow:0 3px 10px rgba(99,102,241,.35);
+}
+.tab-badge{
+  background:rgba(255,255,255,.18); color:white; padding:2px 8px; border-radius:10px;
+  font-size:10px; font-weight:700; min-width:18px; text-align:center;
+}
+.tab-btn:not(.active) .tab-badge{ background:rgba(99,102,241,.18); color:var(--w-accent-2); }
+.tab-content{ display:none; }
+.tab-content.active{ display:block; }
+
+/* Tables */
+.tbl{ width:100%; border-collapse:collapse; }
+.tbl thead th{
+  text-align:left; padding:11px 14px; font-size:10px; color:var(--w-text-dim);
+  text-transform:uppercase; letter-spacing:.05em; font-weight:600;
+  background:var(--w-panel-2); border-bottom:1px solid var(--w-border);
+}
+.tbl thead th:first-child{ border-radius:8px 0 0 0; }
+.tbl thead th:last-child{ border-radius:0 8px 0 0; }
+.tbl tbody td{
+  padding:12px 14px; font-size:13px; color:var(--w-text);
+  border-bottom:1px solid rgba(148,163,184,.08); vertical-align:middle;
+}
+.tbl tbody tr:hover td{ background:rgba(99,102,241,.04); }
+.tbl tbody tr:last-child td{ border-bottom:none; }
+
+.emp-cell{ display:flex; align-items:center; gap:10px; }
+.emp-avatar{
+  width:32px; height:32px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, #6366f1, #4f46e5); color:white;
+  font-size:12px; font-weight:600;
+}
+.emp-name{ font-weight:600; color:var(--w-text); }
+
+.pill{
+  display:inline-block; font-size:10px; padding:3px 9px; border-radius:10px;
+  text-transform:uppercase; letter-spacing:.05em; font-weight:700;
+}
+.pill.active{ background:rgba(34,197,94,.15); color:#4ade80; border:1px solid rgba(34,197,94,.3); }
+.pill.pending{ background:rgba(234,179,8,.15); color:#facc15; border:1px solid rgba(234,179,8,.3); }
+.pill.expired{ background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.3); }
+
+.actions-cell{ display:flex; gap:6px; flex-wrap:nowrap; }
+.act-btn{
+  padding:6px 10px; font-size:11px; font-weight:600; border-radius:6px;
+  border:1px solid var(--w-border); background:var(--w-panel-2); color:var(--w-text);
+  cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:4px;
+  transition:all .15s; white-space:nowrap;
+}
+.act-btn:hover{ border-color:var(--w-border-hi); }
+.act-btn.primary{
+  background:rgba(99,102,241,.12); color:var(--w-accent-2); border-color:rgba(99,102,241,.3);
+}
+.act-btn.success{
+  background:rgba(34,197,94,.12); color:#4ade80; border-color:rgba(34,197,94,.3);
+}
+.act-btn.danger{
+  background:rgba(239,68,68,.12); color:#fca5a5; border-color:rgba(239,68,68,.3);
+}
+
+/* Invite form (right sidebar) */
+.invite-form-panel{
+  background:linear-gradient(135deg, rgba(34,197,94,.06), rgba(99,102,241,.04));
+  border:1px solid rgba(34,197,94,.25); border-radius:14px;
+  padding:20px 22px; position:sticky; top:80px;
+}
+.invite-form-panel h3{
+  font-size:14px; font-weight:600; color:#4ade80; margin:0 0 4px;
+  display:flex; align-items:center; gap:8px;
+}
+.invite-form-panel .sub{
+  font-size:12px; color:var(--w-text-dim); margin:0 0 14px;
+}
+.invite-form-panel label{
+  display:block; font-size:10px; color:var(--w-text-dim); text-transform:uppercase;
+  letter-spacing:.06em; margin-bottom:6px; margin-top:12px; font-weight:600;
+}
+.invite-form-panel input, .invite-form-panel select{
+  width:100%; padding:10px 12px; background:var(--w-panel-2);
+  border:1px solid var(--w-border); border-radius:8px;
+  color:var(--w-text); font-size:13px; font-family:inherit; box-sizing:border-box;
+}
+.invite-form-panel input:focus, .invite-form-panel select:focus{
+  outline:none; border-color:rgba(99,102,241,.5);
+}
+.invite-form-panel button[type="submit"]{
+  width:100%; padding:11px 20px; margin-top:14px;
+  background:linear-gradient(135deg, #22c55e, #16a34a); color:white; border:none;
+  border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;
+  box-shadow:0 4px 14px rgba(34,197,94,.35); transition:all .15s;
+}
+.invite-form-panel button[type="submit"]:hover{
+  transform:translateY(-1px); box-shadow:0 6px 18px rgba(34,197,94,.5);
+}
+.invite-info{
+  background:rgba(99,102,241,.08); border:1px solid rgba(99,102,241,.2);
+  border-radius:8px; padding:10px 12px; font-size:11px; color:var(--w-accent-2);
+  margin-top:12px; line-height:1.5;
+}
+
+/* Empty state */
+.empty-state{ text-align:center; padding:50px 20px; color:var(--w-text-dim); }
+.empty-icon{ font-size:40px; margin-bottom:12px; opacity:.5; }
+.empty-title{ font-size:14px; color:var(--w-text); font-weight:600; margin-bottom:6px; }
+.empty-text{ font-size:12px; }
+
+/* Invite-created modal */
+.copy-link-modal{
+  position:fixed; top:0; left:0; right:0; bottom:0; z-index:9999;
+  background:rgba(0,0,0,.7); backdrop-filter:blur(6px);
+  display:none; align-items:center; justify-content:center; padding:20px;
+}
+.copy-link-modal.show{ display:flex; }
+.copy-link-box{
+  background:var(--w-panel); border:1px solid rgba(34,197,94,.3); border-radius:16px;
+  padding:30px; max-width:540px; width:100%;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+.copy-link-box h2{ font-size:18px; margin:0 0 6px; color:#4ade80; display:flex; align-items:center; gap:10px; }
+.copy-link-box p{ font-size:13px; color:var(--w-text-dim); margin:0 0 18px; }
+.copy-link-input-wrap{
+  display:flex; gap:8px; margin-bottom:12px;
+}
+.copy-link-input{
+  flex:1; padding:11px 14px; background:var(--w-panel-2);
+  border:1px solid var(--w-border); border-radius:8px;
+  color:var(--w-text); font-size:12px; font-family:'SF Mono', monospace;
+}
+.copy-link-btn{
+  padding:11px 18px; background:linear-gradient(135deg, #6366f1, #4f46e5);
+  border:none; color:white; border-radius:8px; font-weight:600; font-size:13px;
+  cursor:pointer; transition:all .15s; white-space:nowrap;
+}
+.copy-link-btn:hover{ transform:translateY(-1px); }
+.copy-link-status{
+  padding:10px 14px; border-radius:8px; font-size:12px; margin-bottom:14px;
+  display:flex; align-items:center; gap:8px;
+}
+.copy-link-status.email-sent{ background:rgba(34,197,94,.1); color:#4ade80; border:1px solid rgba(34,197,94,.25); }
+.copy-link-status.email-failed{ background:rgba(234,179,8,.1); color:#facc15; border:1px solid rgba(234,179,8,.25); }
+.copy-link-actions{
+  display:flex; gap:8px; justify-content:flex-end; margin-top:18px;
+}
+.copy-link-actions button{
+  padding:9px 16px; font-size:13px; font-weight:600; border-radius:7px; cursor:pointer;
+}
+.btn-close{
+  background:var(--w-panel-2); border:1px solid var(--w-border); color:var(--w-text);
+}
+.dim{ color:var(--w-text-dim); }
+.mute{ color:var(--w-text-mute); font-size:11px; }
+{% endblock %}
+
+{% block content %}
+<div class="ms-wrap">
+
+  <!-- Hero -->
+  <div class="ms-hero">
+    <div>
+      <h1>👥 My Employee</h1>
+      <p>Manage staff in <strong style="color:var(--w-accent-2);">{{ dept_name }}</strong> — invite, track, and oversee your team</p>
+    </div>
+    <div class="ms-hero-badge">🎓 Department Head</div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="ms-kpis">
+    <div class="ms-kpi">
+      <div class="ms-kpi-label">✓ Active Employee</div>
+      <div class="ms-kpi-value">{{ stats.active_count }}</div>
+    </div>
+    <div class="ms-kpi warn">
+      <div class="ms-kpi-label">⏳ Pending Invites</div>
+      <div class="ms-kpi-value">{{ stats.pending_count }}</div>
+    </div>
+    <div class="ms-kpi danger">
+      <div class="ms-kpi-label">❌ Expired Invites</div>
+      <div class="ms-kpi-value">{{ stats.expired_count }}</div>
+    </div>
+  </div>
+
+  <!-- Layout: tables on left, invite form on right -->
+  <div class="ms-layout">
+    <div>
+      <!-- Tabs -->
+      <div class="tabs-bar">
+        <button class="tab-btn active" onclick="showTab('active')">
+          ✓ Active <span class="tab-badge">{{ stats.active_count }}</span>
+        </button>
+        <button class="tab-btn" onclick="showTab('pending')">
+          ⏳ Pending <span class="tab-badge">{{ stats.pending_count + stats.expired_count }}</span>
+        </button>
+      </div>
+
+      <!-- Active Employee Tab -->
+      <div id="tab-active" class="tab-content active">
+        <div class="ms-panel">
+          {% if active_staff and active_staff|length > 0 %}
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Employee Name</th>
+                <th>Email</th>
+                <th>Employee ID</th>
+                <th>Status</th>
+                <th>Last Login</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in active_staff %}
+              <tr>
+                <td>
+                  <div class="emp-cell">
+                    <div class="emp-avatar">{{ (s.full_name or '?')[:1]|upper }}</div>
+                    <div class="emp-name">{{ s.full_name or '—' }}</div>
+                  </div>
+                </td>
+                <td><span class="dim">{{ s.email or '—' }}</span></td>
+                <td><code style="background:var(--w-panel-2);padding:3px 8px;border-radius:5px;color:var(--w-accent-2);font-size:11px;">{{ s.employee_code or '—' }}</code></td>
+                <td><span class="pill active">Active</span></td>
+                <td>
+                  <span class="mute">
+                    {% if s.last_login %}{{ s.last_login.strftime('%d %b %Y') }}
+                    {% else %}Never{% endif %}
+                  </span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="empty-state">
+            <div class="empty-icon">👥</div>
+            <div class="empty-title">No active staff yet</div>
+            <div class="empty-text">Invite your first staff member using the form on the right →</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Pending Invites Tab -->
+      <div id="tab-pending" class="tab-content">
+        <div class="ms-panel">
+          {% if pending_invites and pending_invites|length > 0 %}
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Invitee</th>
+                <th>Email</th>
+                <th>Access Code</th>
+                <th>Status</th>
+                <th>Expires</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for inv in pending_invites %}
+              <tr>
+                <td>
+                  <div class="emp-cell">
+                    <div class="emp-avatar" style="background:linear-gradient(135deg, #eab308, #ca8a04);">{{ (inv.full_name or '?')[:1]|upper }}</div>
+                    <div class="emp-name">{{ inv.full_name or '—' }}</div>
+                  </div>
+                </td>
+                <td><span class="dim">{{ inv.email }}</span></td>
+                <td><code style="background:var(--w-panel-2);padding:3px 8px;border-radius:5px;color:#facc15;font-size:11px;">{{ inv.generation_code or '—' }}</code></td>
+                <td>
+                  {% if inv.is_expired %}<span class="pill expired">Expired</span>
+                  {% else %}<span class="pill pending">Pending</span>{% endif %}
+                </td>
+                <td><span class="mute">{{ inv.expires_at.strftime('%d %b %H:%M') if inv.expires_at else '—' }}</span></td>
+                <td>
+                  <div class="actions-cell">
+                    <button onclick="showCopyLink('{{ inv.token }}', false, true)" class="act-btn primary">🔗 Copy Link</button>
+                    <form method="POST" action="{{ url_for('my_staff_invite_resend', inv_id=inv.id) }}" style="display:inline;">
+                      <button type="submit" class="act-btn success">🔄 Resend</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('my_staff_invite_revoke', inv_id=inv.id) }}" style="display:inline;" onsubmit="return confirm('Revoke this invitation?');">
+                      <button type="submit" class="act-btn danger">🗑️ Revoke</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <div class="empty-title">No pending invitations</div>
+            <div class="empty-text">All invitations have been accepted or revoked.</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Sidebar: Invite Form -->
+    <div>
+      <div class="invite-form-panel">
+        <h3>➕ Invite New Employee</h3>
+        <p class="sub">Send a registration invitation to a new team member</p>
+
+        <form method="POST" action="{{ url_for('my_staff_invite') }}">
+          <label>👤 Full Name *</label>
+          <input type="text" name="full_name" placeholder="e.g., Ahmed Al-Balushi" required/>
+
+          <label>✉️ Email *</label>
+          <input type="email" name="email" placeholder="staff@institution.edu.om" required/>
+
+          <label>💼 Job Title (Optional)</label>
+          <input type="text" name="job_title" placeholder="e.g., Lecturer, Senior Lecturer"/>
+
+          <button type="submit">✉️ Send Invitation</button>
+
+          <div class="invite-info">
+            💡 The system will auto-generate a Employee ID and send a registration link valid for 72 hours. If email fails, you can copy the link manually.
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Copy Link Modal -->
+<div class="copy-link-modal" id="copyLinkModal">
+  <div class="copy-link-box">
+    <h2>✅ Invitation Created</h2>
+    <p>Share this registration link with the staff member. They have <strong>72 hours</strong> to complete registration.</p>
+
+    <div class="copy-link-status" id="emailStatus" style="display:none;"></div>
+
+    <label style="font-size:10px;color:var(--w-text-dim);text-transform:uppercase;font-weight:600;display:block;margin-bottom:6px;">🔗 Registration Link</label>
+    <div class="copy-link-input-wrap">
+      <input type="text" class="copy-link-input" id="copyLinkInput" readonly/>
+      <button class="copy-link-btn" onclick="copyLink()" id="copyBtn">📋 Copy</button>
+    </div>
+
+    <div class="copy-link-actions">
+      <button class="btn-close" onclick="closeCopyLink()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTab(name){
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  event.target.closest('.tab-btn').classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function showCopyLink(token, emailSent, fromTable){
+  const url = window.location.origin + '/accept-invite/' + token;
+  document.getElementById('copyLinkInput').value = url;
+  const statusEl = document.getElementById('emailStatus');
+  if(fromTable){
+    statusEl.style.display = 'none';
+  } else if(emailSent){
+    statusEl.className = 'copy-link-status email-sent';
+    statusEl.innerHTML = '✓ Email sent successfully. The copy link below is a backup.';
+    statusEl.style.display = 'flex';
+  } else {
+    statusEl.className = 'copy-link-status email-failed';
+    statusEl.innerHTML = '⚠️ Email could not be sent. Please share this link manually.';
+    statusEl.style.display = 'flex';
+  }
+  document.getElementById('copyLinkModal').classList.add('show');
+}
+
+function closeCopyLink(){
+  document.getElementById('copyLinkModal').classList.remove('show');
+}
+
+function copyLink(){
+  const input = document.getElementById('copyLinkInput');
+  input.select();
+  navigator.clipboard.writeText(input.value).then(() => {
+    const btn = document.getElementById('copyBtn');
+    const orig = btn.innerHTML;
+    btn.innerHTML = '✓ Copied!';
+    btn.style.background = 'linear-gradient(135deg, #22c55e, #16a34a)';
+    setTimeout(() => { btn.innerHTML = orig; btn.style.background = ''; }, 2000);
+  });
+}
+
+// Parse flash messages for invite_created::token::email_sent
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+    {% if msg.startswith('invite_created::') or msg.startswith('invite_resent::') %}
+      (function(){
+        const parts = "{{ msg|safe }}".split('::');
+        const token = parts[1];
+        const emailSent = parts[2] === 'True';
+        setTimeout(() => showCopyLink(token, emailSent, false), 200);
+      })();
+    {% endif %}
+  {% endfor %}
+{% endwith %}
+</script>
+{% endblock %}

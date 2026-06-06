@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Documents & Letters — ChurnSense{% endblock %}
+{% block page_title %}Documents{% endblock %}
+
+{% block extra_styles %}
+
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444;
+}
+.ops-wrap{ max-width:1380px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+.ops-hero{
+  background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,197,94,.06));
+  border:1px solid rgba(99,102,241,.25); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+  display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;
+}
+.ops-hero h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 6px !important; color:var(--w-text); display:flex; align-items:center; gap:10px; }
+.ops-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:20px 0 12px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+.kpi-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:18px; }
+@media (max-width:900px){ .kpi-grid{ grid-template-columns:repeat(2, 1fr); } }
+.kpi-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:18px 20px; position:relative; overflow:hidden;
+}
+.kpi-card::before{ content:""; position:absolute; left:0; top:0; width:3px; height:100%; background:var(--w-accent); }
+.kpi-card.success::before{ background:var(--w-success); }
+.kpi-card.warn::before{ background:var(--w-warn); }
+.kpi-card.danger::before{ background:var(--w-danger); }
+.kpi-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:8px; }
+.kpi-value{ font-size:28px; font-weight:700; color:var(--w-accent-2); line-height:1; }
+.kpi-card.success .kpi-value{ color:#4ade80; }
+.kpi-card.warn .kpi-value{ color:#facc15; }
+.kpi-card.danger .kpi-value{ color:#fca5a5; }
+.kpi-sub{ font-size:11px; color:var(--w-text-mute); margin-top:6px; }
+.card{ background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px; padding:18px 22px; margin-bottom:14px; }
+.tbl{ width:100%; border-collapse:collapse; }
+.tbl thead th{ text-align:left; padding:11px 14px; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; font-weight:600; background:var(--w-panel-2); border-bottom:1px solid var(--w-border); }
+.tbl tbody td{ padding:12px 14px; font-size:13px; color:var(--w-text); border-bottom:1px solid rgba(148,163,184,.08); vertical-align:middle; }
+.tbl tbody tr:hover td{ background:rgba(99,102,241,.04); }
+.tbl tbody tr:last-child td{ border-bottom:none; }
+.staff-cell{ display:flex; align-items:center; gap:10px; }
+.staff-avatar{ width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#6366f1,#4f46e5); color:white; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; flex-shrink:0; }
+.staff-name{ font-weight:600; color:var(--w-text); }
+.staff-email{ font-size:11px; color:var(--w-text-mute); }
+.dim{ color:var(--w-text-dim); }
+.mute{ color:var(--w-text-mute); font-size:11px; }
+.empty-state{ text-align:center; padding:50px 20px; color:var(--w-text-dim); }
+.empty-icon{ font-size:42px; margin-bottom:12px; opacity:.5; }
+.btn-primary{ padding:10px 18px; background:linear-gradient(135deg, var(--w-accent), #4f46e5); color:white; border:none; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; text-transform:uppercase; letter-spacing:.04em; transition:all .15s; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+.btn-primary:hover{ transform:translateY(-1px); box-shadow:0 4px 12px rgba(99,102,241,.4); color:white; }
+.btn-secondary{ padding:10px 16px; background:var(--w-panel-2); color:var(--w-text); border:1px solid var(--w-border); border-radius:8px; font-size:12px; font-weight:600; text-decoration:none; cursor:pointer; }
+.btn-secondary:hover{ border-color:var(--w-border-hi); }
+
+.gen-grid{ display:grid; grid-template-columns:1fr 1fr auto; gap:14px; align-items:end; }
+@media (max-width:780px){ .gen-grid{ grid-template-columns:1fr; } }
+.gen-grid label{ display:block; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:6px; }
+.gen-grid select{ width:100%; padding:11px 13px; background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:8px; color:var(--w-text); font-size:13px; font-family:inherit; box-sizing:border-box; }
+.gen-grid select:focus{ outline:none; border-color:var(--w-accent); box-shadow:0 0 0 3px rgba(99,102,241,.15); }
+.doc-types{ display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+@media (max-width:1100px){ .doc-types{ grid-template-columns:repeat(2, 1fr); } }
+@media (max-width:600px){ .doc-types{ grid-template-columns:1fr; } }
+.doc-type-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:22px 20px; transition:all .15s; cursor:pointer;
+}
+.doc-type-card:hover{ border-color:var(--w-accent); transform:translateY(-2px); box-shadow:0 6px 20px rgba(99,102,241,.15); }
+.doc-icon{ font-size:36px; margin-bottom:12px; }
+.doc-title{ font-size:15px; font-weight:700; color:var(--w-text); margin-bottom:6px; }
+.doc-desc{ font-size:12px; color:var(--w-text-dim); line-height:1.5; }
+
+.modal-backdrop{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:999; align-items:center; justify-content:center; padding:20px; }
+.modal-backdrop.show{ display:flex; }
+.modal-box{ background:var(--w-panel); border:1px solid var(--w-border-hi); border-radius:14px; padding:24px; max-width:520px; width:100%; max-height:90vh; overflow-y:auto; }
+.modal-box h3{ font-size:16px; font-weight:600; color:var(--w-text); margin:0 0 16px; padding-bottom:12px; border-bottom:1px solid var(--w-border); display:flex; align-items:center; gap:8px; }
+.modal-box .form-group{ margin-bottom:14px; }
+.modal-box label{ display:block; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:6px; }
+.modal-box label .req{ color:#fca5a5; }
+.modal-box input, .modal-box select, .modal-box textarea{ width:100%; padding:10px 12px; background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:8px; color:var(--w-text); font-size:13px; font-family:inherit; box-sizing:border-box; }
+.modal-box textarea{ min-height:80px; resize:vertical; }
+.modal-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:18px; }
+.btn-cancel{ padding:10px 16px; background:var(--w-panel-2); color:var(--w-text); border:1px solid var(--w-border); border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; }
+.toast{ position:fixed; top:80px; right:20px; padding:14px 20px; border-radius:10px; font-size:13px; font-weight:600; z-index:1000; opacity:0; transform:translateX(20px); transition:all .25s; max-width:380px; }
+.toast.show{ opacity:1; transform:translateX(0); }
+.toast.success{ background:rgba(34,197,94,.15); border:1px solid rgba(34,197,94,.4); color:#4ade80; }
+.toast.error{ background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.4); color:#fca5a5; }
+
+{% endblock %}
+
+{% block content %}
+<div class="ops-wrap">
+  <div class="ops-hero">
+    <div>
+      <h1>📜 Documents & Letters</h1>
+      <p>Generate and manage employee documents</p>
+    </div>
+  </div>
+
+  <div class="section-title">Generate Document</div>
+  <div class="card">
+    <p style="font-size:13px; color:var(--w-text-dim); margin:0 0 14px;">Select an employee and document type to generate</p>
+    <div class="gen-grid">
+      <div>
+        <label>Employee</label>
+        <select id="emp-select">
+          <option value="">— Choose Employee —</option>
+          {% for u in recent_users %}
+          <option value="{{ u.id }}">{{ u.full_name }} ({{ u.employee_code or u.email }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Document Type</label>
+        <select id="doc-select">
+          <option value="employment_letter">📄 Employment Letter</option>
+          <option value="salary_cert">💰 Salary Certificate</option>
+          <option value="experience_cert">🎓 Experience Certificate</option>
+          <option value="noc">📝 NOC Letter</option>
+        </select>
+      </div>
+      <button type="button" class="btn-primary" onclick="generateDocument()">📄 Generate</button>
+    </div>
+  </div>
+
+  <div class="section-title">Document Types</div>
+  <div class="doc-types">
+    <div class="doc-type-card">
+      <div class="doc-icon">📄</div>
+      <div class="doc-title">Employment Letter</div>
+      <div class="doc-desc">Verify active employment for visa or banking</div>
+    </div>
+    <div class="doc-type-card">
+      <div class="doc-icon">💰</div>
+      <div class="doc-title">Salary Certificate</div>
+      <div class="doc-desc">For bank/loan applications</div>
+    </div>
+    <div class="doc-type-card">
+      <div class="doc-icon">🎓</div>
+      <div class="doc-title">Experience Certificate</div>
+      <div class="doc-desc">For departing staff</div>
+    </div>
+    <div class="doc-type-card">
+      <div class="doc-icon">📝</div>
+      <div class="doc-title">NOC Letter</div>
+      <div class="doc-desc">No objection certificate</div>
+    </div>
+  </div>
+
+<script>
+
+function showToast(msg, type){
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type || 'success');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.classList.add('show'), 10);
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(), 300); }, 3500);
+}
+async function apiPost(url, formData){
+  try{
+    const r = await fetch(url, { method:'POST', body: formData, credentials:'same-origin' });
+    const data = await r.json().catch(()=>({success:false, message:'Invalid response'}));
+    return data;
+  } catch(e) { return { success:false, message:e.message }; }
+}
+
+
+async function generateDocument(){
+  const emp = document.getElementById('emp-select').value;
+  const doc = document.getElementById('doc-select').value;
+  if(!emp){ showToast('Please choose an employee first', 'error'); return; }
+  
+  const fd = new FormData();
+  fd.append('employee_id', emp);
+  fd.append('document_type', doc);
+  
+  const data = await apiPost('/api/documents/generate', fd);
+  if(data.success){
+    showToast('Document generated! Opening preview…', 'success');
+    if(data.print_url){
+      setTimeout(()=>window.open(data.print_url, '_blank'), 500);
+    }
+  } else {
+    showToast(data.message || 'Failed to generate', 'error');
+  }
+}
+
+// Make doc-type cards clickable to set the dropdown
+document.querySelectorAll('.doc-type-card').forEach((card, i) => {
+  const types = ['employment_letter','salary_cert','experience_cert','noc'];
+  card.addEventListener('click', () => {
+    document.getElementById('doc-select').value = types[i];
+    document.getElementById('doc-select').focus();
+    showToast('Selected: ' + card.querySelector('.doc-title').textContent, 'success');
+  });
+});
+</script>
+</div>
+{% endblock %}

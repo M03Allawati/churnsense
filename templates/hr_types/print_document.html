@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<title>{{ doc_type.replace('_',' ').title() }} - {{ employee.full_name }}</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: 'Times New Roman', serif; background: white; color: #000; max-width: 800px; margin: 0 auto; padding: 40px; line-height: 1.7; }
+.toolbar { background: #6d28d9; color: white; padding: 10px 20px; margin: -40px -40px 40px; display: flex; justify-content: space-between; }
+.toolbar button { background: white; color: #6d28d9; border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-weight: 700; }
+.header { text-align: center; border-bottom: 3px double #6d28d9; padding-bottom: 20px; margin-bottom: 30px; }
+.header h1 { color: #6d28d9; margin: 0; font-size: 1.6rem; }
+.header .org { color: #555; margin-top: 5px; }
+.date { text-align: right; margin-bottom: 25px; color: #666; }
+.salutation { margin-bottom: 20px; font-weight: 600; }
+.content { margin-bottom: 30px; text-align: justify; }
+.signature { margin-top: 60px; }
+.signature .line { border-top: 1px solid #000; width: 250px; padding-top: 5px; }
+@page { size: A4; margin: 20mm; }
+@media print { .toolbar { display: none; } body { padding: 0; max-width: 100%; } }
+</style></head><body>
+<div class="toolbar">
+  <h3>📄 Ready to Print/Save as PDF</h3>
+  <button onclick="window.print()">🖨️ Print / Save PDF</button>
+</div>
+
+<div class="header">
+  <h1>{{ institution.name or 'Institution Name' }}</h1>
+  <div class="org">Human Resources Department</div>
+  <div class="org" style="font-size:.85rem; opacity:.7;">Sultanate of Oman</div>
+</div>
+
+<div class="date">Date: {{ generated_at.strftime('%B %d, %Y') }}</div>
+
+{% if doc_type == 'employment_letter' %}
+<h2 style="color:#6d28d9; text-align:center;">EMPLOYMENT VERIFICATION LETTER</h2>
+<div class="salutation">TO WHOM IT MAY CONCERN,</div>
+<div class="content">
+<p>This is to certify that <strong>{{ employee.full_name }}</strong>, holding employee code <strong>{{ employee.employee_code or 'N/A' }}</strong>, is currently employed at <strong>{{ institution.name }}</strong> as a <strong>{{ employee.role.replace('_',' ').title() if employee.role else 'Staff Member' }}</strong> in the <strong>{{ employee.department or 'organization' }}</strong> department.</p>
+<p>Their employment commenced on <strong>{{ employee.hire_date.strftime('%B %d, %Y') if employee.hire_date else 'N/A' }}</strong>.</p>
+<p>This letter is issued upon their request for whatever legitimate purpose it may serve.</p>
+</div>
+
+{% elif doc_type == 'salary_certificate' %}
+<h2 style="color:#6d28d9; text-align:center;">SALARY CERTIFICATE</h2>
+<div class="salutation">TO WHOM IT MAY CONCERN,</div>
+<div class="content">
+<p>This is to certify that <strong>{{ employee.full_name }}</strong> (Employee Code: <strong>{{ employee.employee_code or 'N/A' }}</strong>) has been employed at <strong>{{ institution.name }}</strong> since <strong>{{ employee.hire_date.strftime('%B %d, %Y') if employee.hire_date else 'N/A' }}</strong>.</p>
+<p>Their current monthly gross salary is <strong>{{ "%.2f"|format(employee.salary or 0) }} OMR</strong> (Omani Rials).</p>
+<p>This certificate is issued at the employee's request for banking and financial purposes.</p>
+</div>
+
+{% elif doc_type == 'experience_certificate' %}
+<h2 style="color:#6d28d9; text-align:center;">EXPERIENCE CERTIFICATE</h2>
+<div class="salutation">TO WHOM IT MAY CONCERN,</div>
+<div class="content">
+<p>This is to certify that <strong>{{ employee.full_name }}</strong> was employed at <strong>{{ institution.name }}</strong> as a <strong>{{ employee.role.replace('_',' ').title() if employee.role else 'Employee Member' }}</strong> in the <strong>{{ employee.department or 'organization' }}</strong> department.</p>
+<p>During their tenure with us, they displayed professionalism, dedication, and commitment to their responsibilities.</p>
+<p>We wish them success in their future endeavors.</p>
+</div>
+
+{% elif doc_type == 'noc_letter' %}
+<h2 style="color:#6d28d9; text-align:center;">NO OBJECTION CERTIFICATE (NOC)</h2>
+<div class="salutation">TO WHOM IT MAY CONCERN,</div>
+<div class="content">
+<p>This is to certify that we have <strong>no objection</strong> to <strong>{{ employee.full_name }}</strong>, our employee (Employee Code: <strong>{{ employee.employee_code or 'N/A' }}</strong>), undertaking the activity for which this NOC is requested.</p>
+<p>This letter is issued without any commitment or liability on the part of {{ institution.name }}.</p>
+</div>
+
+{% else %}
+<h2 style="color:#6d28d9; text-align:center;">{{ doc_type.replace('_',' ').upper() }}</h2>
+<div class="content">
+<p>This document is issued for <strong>{{ employee.full_name }}</strong>.</p>
+</div>
+{% endif %}
+
+<div class="signature">
+<div class="line"><strong>Authorized Signatory</strong></div>
+<p style="margin-top:5px; font-size:.85rem;">Human Resources Department<br>{{ institution.name }}</p>
+</div>
+
+</body></html>

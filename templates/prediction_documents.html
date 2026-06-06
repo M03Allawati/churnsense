@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Prediction Documents{% endblock %}
+
+{% block extra_styles %}
+.back-link{display:inline-flex;align-items:center;gap:.4rem;color:var(--ac);font-size:.78rem;font-weight:500;margin-bottom:1rem;}
+.back-link:hover{text-decoration:underline;}
+
+.pred-doc-head{margin-bottom:1.4rem;}
+.pred-doc-head h1{font-family:var(--fh);font-size:1.4rem;font-weight:700;margin-bottom:.4rem;}
+.emp-info{color:var(--muted);font-size:.85rem;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;}
+.emp-info strong{color:var(--text);}
+
+.docs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;}
+.doc-card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:1.2rem;display:flex;flex-direction:column;gap:.85rem;border-top:3px solid var(--ac);}
+.doc-card-icon{font-size:2.4rem;}
+.doc-card-name{font-family:var(--fh);font-size:.88rem;font-weight:600;color:var(--text);word-break:break-all;}
+.doc-card-meta{color:var(--muted);font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;}
+.doc-card-date{color:var(--muted);font-size:.68rem;}
+.doc-card-actions{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:auto;}
+
+.empty-state{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:3rem 1rem;text-align:center;}
+.empty-state-icon{font-size:3rem;opacity:.5;margin-bottom:.6rem;}
+.empty-state h3{font-family:var(--fh);font-size:1rem;font-weight:600;margin-bottom:.4rem;}
+.empty-state p{color:var(--muted);font-size:.83rem;}
+{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('history') }}" class="back-link">← Back to History</a>
+
+<div class="pred-doc-head">
+    <h1>📎 Documents for Prediction #{{ prediction.id }}</h1>
+    <div class="emp-info">
+        <strong>{{ prediction.employee_name or 'Unnamed' }}</strong>
+        {% if prediction.job_subtype %}<span>·</span><span>{{ prediction.job_subtype }}</span>{% endif %}
+        <span>·</span>
+        <span class="rp rp-{{ prediction.risk_level }}">{{ prediction.risk_level }}</span>
+    </div>
+</div>
+
+{% if documents %}
+<div class="docs-grid">
+    {% for doc in documents %}
+    <div class="doc-card">
+        <div class="doc-card-icon">{% if doc.document_type == 'cv' %}📄{% elif doc.document_type == 'certificate' %}🏆{% elif doc.document_type == 'course' %}📚{% elif doc.document_type == 'task_list' %}📋{% else %}📎{% endif %}</div>
+        <div>
+            <div class="doc-card-name">{{ doc.file_name }}</div>
+            <div class="doc-card-meta">{{ doc.document_type|replace('_', ' ')|title }}{% if doc.file_size %} · {% if doc.file_size > 1048576 %}{{ '%.1f'|format(doc.file_size / 1048576) }} MB{% else %}{{ '%.0f'|format(doc.file_size / 1024) }} KB{% endif %}{% endif %}</div>
+            <div class="doc-card-date">{{ doc.uploaded_at.strftime('%Y-%m-%d %H:%M') if doc.uploaded_at else '—' }}</div>
+        </div>
+        <div class="doc-card-actions">
+            <a href="{{ url_for('document_view', doc_id=doc.id) }}" target="_blank" class="btn btn-sm btn-edit">👁️ View</a>
+            <a href="{{ url_for('document_download', doc_id=doc.id) }}" class="btn btn-sm btn-pdf">⬇️ Download</a>
+            {% if role in ('super_admin', 'institution_manager', 'hr_head') %}
+            <form method="POST" action="{{ url_for('document_delete', doc_id=doc.id) }}" style="display:inline" onsubmit="return confirm('Delete this document?');">
+                <button type="submit" class="btn btn-sm btn-delete">🗑️ Delete</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-state-icon">📂</div>
+    <h3>No documents uploaded</h3>
+    <p>This prediction was made without any supporting documents.</p>
+</div>
+{% endif %}
+{% endblock %}

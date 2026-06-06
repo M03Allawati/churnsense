@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">⚖️ Approval Chain (Let-Go Decisions)</h1>
+</div>
+
+<div style="background:linear-gradient(135deg, #f59e0b15, transparent); border:1px solid #f59e0b40; border-radius:14px; padding:1.3rem; margin-bottom:1.2rem;">
+  <h3 style="margin:0 0 .3rem 0; color:#f59e0b;">Two-Eyes Approval (let_go)</h3>
+  <p style="margin:0; opacity:.85; font-size:.85rem;">
+    Every "let_go" recommendation requires HR Head approval. 30-day cooling period applies.
+  </p>
+</div>
+
+<div class="card">
+  <h3 style="margin:0 0 .8rem 0; font-size:.95rem;">Pending Approvals</h3>
+  {% if chains %}
+  <table style="width:100%; border-collapse:collapse; font-size:.85rem;">
+    <thead><tr style="border-bottom:1px solid var(--bd);">
+      <th style="text-align:left; padding:.5rem; font-size:.72rem; opacity:.65;">STAFF</th>
+      <th style="text-align:left; padding:.5rem; font-size:.72rem; opacity:.65;">INITIATED BY</th>
+      <th style="text-align:left; padding:.5rem; font-size:.72rem; opacity:.65;">REASON</th>
+      <th style="text-align:center; padding:.5rem; font-size:.72rem; opacity:.65;">COOLING ENDS</th>
+      <th style="text-align:right; padding:.5rem; font-size:.72rem; opacity:.65;">STATUS</th>
+    </tr></thead>
+    <tbody>
+    {% for c in chains %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.5rem;"><strong>{{ c.employee_name }}</strong></td>
+      <td style="padding:.5rem;">{{ c.initiator_name }}</td>
+      <td style="padding:.5rem; font-size:.78rem; opacity:.8;">{{ (c.initiator_reason or '')[:80] }}{% if (c.initiator_reason or '')|length > 80 %}...{% endif %}</td>
+      <td style="text-align:center; padding:.5rem; font-size:.78rem;">{{ c.cooling_period_ends.strftime('%b %d') if c.cooling_period_ends else '—' }}</td>
+      <td style="text-align:right; padding:.5rem;">
+        <span style="padding:.15rem .5rem; border-radius:99px; font-size:.7rem; font-weight:600;
+              background:{% if c.final_status == 'pending' %}#f59e0b20; color:#f59e0b
+              {% elif c.final_status == 'approved' %}#22c55e20; color:#22c55e
+              {% else %}#ef444420; color:#ef4444{% endif %};">
+          {{ c.final_status|upper }}
+        </span>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="text-align:center; opacity:.6; padding:2rem;">No pending let-go approvals ✓</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Accept Invitation — ChurnSense</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#080c14;--s1:#0f1623;--s2:#151e2e;--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.13);--ac:#3b82f6;--text:#e2e8f0;--muted:#64748b;--label:#94a3b8;--r:12px;--fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;}
+.box{width:100%;max-width:480px;}
+.logo{display:flex;align-items:center;gap:.7rem;margin-bottom:2rem;justify-content:center;}
+.logo-icon{width:38px;height:38px;border-radius:10px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:.9rem;font-weight:800;color:#fff;}
+.logo-text{font-family:var(--fh);font-size:1.2rem;font-weight:700;}
+.logo-text span{color:var(--ac);}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:2rem;}
+.welcome-banner{background:linear-gradient(135deg,#1e3a5f,#1e293b);border-radius:12px;padding:1.4rem;text-align:center;margin-bottom:1.6rem;}
+.welcome-banner h2{font-family:var(--fh);font-size:1.1rem;font-weight:700;color:#fff;margin-bottom:.4rem;}
+.welcome-banner p{font-size:.82rem;color:#94a3b8;}
+.role-badge{display:inline-block;padding:.25rem .8rem;border-radius:99px;font-size:.7rem;font-weight:600;margin-top:.6rem;}
+.info-row{display:flex;justify-content:space-between;padding:.55rem 0;border-bottom:1px solid var(--bd);font-size:.82rem;}
+.info-row:last-child{border-bottom:none;}
+.info-label{color:var(--muted);}
+.info-val{color:var(--text);font-weight:500;}
+.fg{display:flex;flex-direction:column;gap:.28rem;margin-bottom:.85rem;}
+label{font-size:.67rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--label);}
+input{background:var(--s2);border:1px solid var(--bd);border-radius:9px;color:var(--text);font-family:var(--fb);font-size:.83rem;padding:.55rem .8rem;outline:none;transition:border-color .2s;width:100%;}
+input:focus{border-color:var(--ac);}
+input::placeholder{color:var(--muted);}
+input.error-field{border-color:#ef4444;}
+.hint{font-size:.63rem;color:var(--muted);margin-top:.2rem;}
+.btn{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:.55rem .9rem;border-radius:8px;font-family:var(--fh);font-size:.82rem;font-weight:600;cursor:pointer;transition:all .15s;border:none;width:100%;text-decoration:none;}
+.btn-primary{background:var(--ac);color:#fff;}.btn-primary:hover{background:#2563eb;}
+.btn-outline{background:transparent;color:var(--label);border:1px solid var(--bd2);margin-top:.6rem;}.btn-outline:hover{color:var(--text);}
+.success-msg{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);border-radius:9px;padding:.75rem 1rem;font-size:.82rem;color:#4ade80;margin-bottom:1rem;text-align:center;}
+.error-msg{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:9px;padding:.75rem 1rem;font-size:.82rem;color:#f87171;margin-bottom:1rem;}
+.invalid-box{text-align:center;padding:2rem 0;}
+.invalid-box .icon{font-size:3rem;margin-bottom:1rem;}
+.invalid-box h3{font-family:var(--fh);font-size:1rem;font-weight:700;margin-bottom:.5rem;}
+.invalid-box p{font-size:.82rem;color:var(--muted);}
+.expire-note{background:rgba(234,179,8,.08);border:1px solid rgba(234,179,8,.2);border-radius:9px;padding:.65rem 1rem;font-size:.75rem;color:#fde047;margin-bottom:1rem;text-align:center;}
+.section-divider{border-top:1px solid var(--bd);margin:.8rem 0 1rem;padding-top:.8rem;}
+.section-label{font-size:.65rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ac);margin-bottom:.7rem;}
+.pending-box{background:rgba(234,179,8,.08);border:1px solid rgba(234,179,8,.2);border-radius:12px;padding:1.2rem;text-align:center;margin-bottom:1rem;}
+.pending-box .icon{font-size:2.5rem;margin-bottom:.6rem;}
+.pending-box h3{font-family:var(--fh);font-size:.95rem;font-weight:700;color:#fde047;margin-bottom:.4rem;}
+.pending-box p{font-size:.8rem;color:#94a3b8;line-height:1.6;}
+
+/* ═══ 2-COL LAYOUT (minimal) ═══ */
+body { padding: 1rem 1.5rem !important; }
+
+/* Widen the main wrapper to use more screen */
+.wrap, .auth-wrap, .card, .invite-card, body > div:first-of-type {
+    max-width: 880px !important;
+}
+
+/* Make form a 2-col grid */
+form[method="POST"] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .6rem .9rem;
+}
+
+/* Section labels + emp_id banner + warning notice + submit span full width */
+form[method="POST"] > .section-label,
+form[method="POST"] > button[type="submit"],
+form[method="POST"] > div[style*="rgba(99,102,241"],
+form[method="POST"] > div[style*="reviewed by"] {
+    grid-column: 1 / -1;
+}
+
+/* Inner grid wrappers we created (Joining+Phone, DOB+Gender, Salary+Overtime) → fall through */
+form[method="POST"] > div[style*="grid-template-columns:1fr 1fr"] {
+    display: contents !important;
+}
+
+/* Compact fields */
+.fg { margin-bottom: 0 !important; }
+.fg label { font-size: .65rem !important; margin-bottom: .15rem !important; letter-spacing: .3px; }
+.fg input, .fg select {
+    padding: .45rem .7rem !important;
+    font-size: .8rem !important;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.section-label {
+    font-size: .72rem !important;
+    margin: .5rem 0 .25rem 0 !important;
+    color: var(--ac);
+}
+
+button[type="submit"] {
+    padding: .65rem 1.5rem !important;
+    font-size: .9rem !important;
+    margin-top: .4rem;
+}
+
+/* Welcome card tighter */
+div[style*="text-align:center"][style*="background"] {
+    padding: 1rem !important;
+    margin-bottom: .7rem !important;
+}
+div[style*="text-align:center"] h2 { font-size: 1.05rem !important; margin: 0 0 .25rem 0 !important; }
+div[style*="text-align:center"] p { font-size: .78rem !important; margin: .15rem 0 .4rem 0 !important; }
+
+/* Email/Role rows compact */
+div[style*="justify-content:space-between"] { padding: .35rem 0 !important; font-size: .8rem !important; }
+
+/* Expires banner */
+div[style*="48 hours"] {
+    padding: .45rem .8rem !important;
+    font-size: .74rem !important;
+    margin: .5rem 0 !important;
+}
+
+@media (max-width: 600px) {
+    form[method="POST"] { grid-template-columns: 1fr; }
+}
+
+
+/* ═══ FINAL POLISH ═══ */
+/* Welcome card much tighter */
+div[style*="text-align:center"][style*="background"] {
+    padding: .8rem 1rem !important;
+    margin-bottom: .5rem !important;
+}
+div[style*="text-align:center"] h2 { font-size: 1rem !important; margin: 0 !important; }
+div[style*="text-align:center"] p { font-size: .72rem !important; margin: .15rem 0 .35rem 0 !important; }
+div[style*="text-align:center"] span[style*="background"] { 
+    font-size: .72rem !important; 
+    padding: .25rem .7rem !important; 
+}
+
+/* Email/Role rows - smaller */
+div[style*="justify-content:space-between"][style*="padding"] {
+    padding: .3rem 0 !important;
+    font-size: .78rem !important;
+    border-bottom: 1px solid var(--bd) !important;
+}
+
+/* Expires banner - tighter */
+div[style*="invitation expires"], div[style*="48 hours"] {
+    padding: .4rem .7rem !important;
+    font-size: .72rem !important;
+    margin: .4rem 0 !important;
+    text-align: center !important;
+}
+
+/* Style gender select to match dark theme */
+select[name="gender"] {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    background-color: var(--s2) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--bd) !important;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>") !important;
+    background-repeat: no-repeat !important;
+    background-position: right .7rem center !important;
+    padding-right: 2rem !important;
+    cursor: pointer;
+}
+select[name="gender"] option {
+    background: var(--s2) !important;
+    color: var(--text) !important;
+}
+
+/* Outer wrapper card - reduce padding */
+body > div:first-of-type,
+.invite-card, .auth-card {
+    padding: 1.2rem !important;
+}
+
+/* Logo smaller */
+img[src*="logo"], svg.logo { max-height: 32px !important; }
+
+
+/* ═══ TIGHTEN HEADER SECTION ═══ */
+/* Welcome card: tighter */
+div[style*="text-align:center"][style*="background"] {
+    padding: .7rem 1rem !important;
+    margin-bottom: .4rem !important;
+}
+div[style*="text-align:center"] h2 { 
+    font-size: .95rem !important; 
+    margin: 0 !important;
+    line-height: 1.2 !important;
+}
+div[style*="text-align:center"] > p {
+    font-size: .7rem !important;
+    margin: .15rem 0 .3rem 0 !important;
+    line-height: 1.2 !important;
+}
+div[style*="text-align:center"] span[style*="background"] {
+    font-size: .68rem !important;
+    padding: .2rem .65rem !important;
+}
+
+/* Email and Role rows - much tighter */
+div[style*="justify-content:space-between"][style*="padding"] {
+    padding: .35rem .8rem !important;
+    font-size: .78rem !important;
+    margin: 0 !important;
+}
+
+/* Expires banner */
+div[style*="invitation expires"], div[style*="48 hours"] {
+    padding: .4rem .7rem !important;
+    font-size: .72rem !important;
+    margin: .4rem 0 .5rem 0 !important;
+    text-align: center !important;
+}
+
+/* Outer card - less padding */
+body > div, .invite-card, .auth-card, [class*="card"] {
+    padding: 1rem 1.2rem !important;
+}
+
+/* Logo */
+img[src*="logo"] { max-height: 30px !important; margin: 0 !important; }
+
+
+/* ═══ SHRINK WELCOME (horizontal compact) ═══ */
+/* Welcome card → compact horizontal */
+div[style*="text-align:center"][style*="background"] {
+    padding: .7rem 1rem !important;
+    margin-bottom: .35rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: .8rem !important;
+    flex-wrap: wrap !important;
+}
+div[style*="text-align:center"][style*="background"] h2 { 
+    font-size: .9rem !important; 
+    margin: 0 !important;
+}
+div[style*="text-align:center"][style*="background"] p {
+    font-size: .68rem !important;
+    margin: 0 !important;
+    opacity: .8;
+}
+div[style*="text-align:center"][style*="background"] span[style*="background"] {
+    font-size: .65rem !important;
+    padding: .15rem .55rem !important;
+}
+
+/* Email + Role rows compact */
+div[style*="justify-content:space-between"][style*="padding"] {
+    padding: .25rem .6rem !important;
+    font-size: .76rem !important;
+    border-bottom: 1px solid var(--bd) !important;
+}
+
+/* Expires - compact */
+div[style*="48 hours"], div[style*="invitation expires"] {
+    padding: .35rem .7rem !important;
+    font-size: .7rem !important;
+    margin: .3rem 0 .5rem 0 !important;
+    text-align: center !important;
+}
+
+/* Reduce outer card padding */
+body > div, .invite-card, .auth-card {
+    padding: .9rem 1.1rem !important;
+}
+
+/* Reduce body padding */
+body { padding: .5rem !important; }
+
+/* Logo */
+img[src*="logo"] { max-height: 26px !important; }
+
+
+/* ═══ ROUND GENDER SELECT ═══ */
+select[name="gender"] {
+    border-radius: 9px !important;
+}
+
+
+
+
+/* Box 1: Welcome section */
+div[style*="text-align:center"][style*="background"] {
+    background: var(--s2) !important;
+    border: 1px solid var(--bd) !important;
+    border-radius: 12px !important;
+    padding: 1rem 1.2rem !important;
+    margin-bottom: .8rem !important;
+}
+
+/* Group Email + Role + Expires inside their own visual box */
+/* Target the wrapping div containing email row, role row, expires */
+div[style*="justify-content:space-between"][style*="padding"]:first-of-type {
+    background: var(--s2) !important;
+    border: 1px solid var(--bd) !important;
+    border-top-left-radius: 12px !important;
+    border-top-right-radius: 12px !important;
+    padding: .55rem .9rem !important;
+    margin-top: 0 !important;
+    border-bottom: none !important;
+}
+
+div[style*="justify-content:space-between"][style*="padding"] ~ div[style*="justify-content:space-between"][style*="padding"] {
+    background: var(--s2) !important;
+    border-left: 1px solid var(--bd) !important;
+    border-right: 1px solid var(--bd) !important;
+    padding: .55rem .9rem !important;
+    border-radius: 0 !important;
+}
+
+/* Expires becomes bottom of info box */
+div[style*="invitation expires"], div[style*="48 hours"] {
+    background: rgba(245,158,11,.08) !important;
+    border: 1px solid var(--bd) !important;
+    border-top: 1px solid rgba(245,158,11,.2) !important;
+    border-bottom-left-radius: 12px !important;
+    border-bottom-right-radius: 12px !important;
+    padding: .5rem .9rem !important;
+    margin-top: 0 !important;
+    margin-bottom: 1rem !important;
+}
+
+/* Form becomes the second BIG box */
+form[method="POST"] {
+    background: var(--s2) !important;
+    border: 1px solid var(--bd) !important;
+    border-radius: 12px !important;
+    padding: 1.2rem 1.4rem !important;
+}
+
+/* Outer wrapper card → invisible (we have boxes now) */
+body > div:first-of-type, .invite-card, .auth-card {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+}
+
+
+
+
+/* Find the inner wrapper that contains everything (welcome + info rows + form) */
+/* Use the OUTER card as a CSS grid container */
+body > div:first-of-type, .invite-card, .auth-card {
+    max-width: 1100px !important;
+    margin: 0 auto !important;
+    padding: 1rem !important;
+}
+
+/* The direct content wrapper becomes a 2-col grid */
+body > div:first-of-type > div:not(:first-child),
+.invite-card > div:not(:first-child),
+.auth-card > div:not(:first-child) {
+    /* fallback */
+}
+
+/* Easier: target the body's main wrapper as grid */
+body {
+    padding: 1rem !important;
+}
+
+/* Make the outer card use grid */
+body > div:first-of-type {
+    display: grid !important;
+    grid-template-columns: 1fr 1.5fr !important;
+    gap: 1rem !important;
+    align-items: start !important;
+    grid-template-areas: 
+        "logo logo"
+        "info form"
+        "info form" !important;
+}
+
+/* Logo spans full width on top */
+body > div:first-of-type > div:first-child {
+    grid-column: 1 / -1 !important;
+    text-align: center;
+}
+
+/* Welcome card → LEFT box */
+div[style*="text-align:center"][style*="background"] {
+    background: var(--s1) !important;
+    border: 1px solid var(--bd) !important;
+    border-radius: 12px !important;
+    padding: 1rem !important;
+    margin-bottom: .6rem !important;
+}
+
+/* Info rows + expires stay in LEFT column */
+div[style*="justify-content:space-between"][style*="padding"] {
+    padding: .35rem .8rem !important;
+    font-size: .76rem !important;
+    background: var(--s1) !important;
+    border-left: 1px solid var(--bd) !important;
+    border-right: 1px solid var(--bd) !important;
+    border-bottom: 1px solid var(--bd) !important;
+    margin: 0 !important;
+}
+
+div[style*="48 hours"], div[style*="invitation expires"] {
+    background: rgba(245,158,11,.08) !important;
+    border: 1px solid rgba(245,158,11,.25) !important;
+    border-radius: 0 0 12px 12px !important;
+    border-top: none !important;
+    padding: .4rem .8rem !important;
+    margin-bottom: 0 !important;
+    font-size: .72rem !important;
+}
+
+/* Form = RIGHT box (already styled as grid 2-col inside) */
+form[method="POST"] {
+    background: var(--s1) !important;
+    border: 1px solid var(--bd) !important;
+    border-radius: 12px !important;
+    padding: 1.2rem !important;
+}
+
+/* Mobile: stack vertically */
+@media (max-width: 800px) {
+    body > div:first-of-type {
+        grid-template-columns: 1fr !important;
+        grid-template-areas: 
+            "logo"
+            "info"
+            "form" !important;
+    }
+}
+
+
+
+
+/* Outer wrapper becomes the page container (wide) */
+body > div:first-of-type {
+    max-width: 1100px !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 1rem !important;
+    align-items: flex-start !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+}
+
+/* First child = logo (full width) */
+body > div:first-of-type > *:first-child {
+    width: 100% !important;
+    text-align: center !important;
+    flex: 0 0 100% !important;
+}
+
+/* Welcome card → LEFT, takes ~38% */
+body > div:first-of-type > div[style*="text-align:center"][style*="background"] {
+    flex: 0 0 38% !important;
+    background: var(--s1) !important;
+    border: 1px solid var(--bd) !important;
+    border-radius: 12px !important;
+    padding: 1rem !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Email + Role rows + Expires → stay UNDER the welcome (in LEFT column area) */
+/* These are siblings of welcome card */
+body > div:first-of-type > div[style*="justify-content:space-between"],
+body > div:first-of-type > div[style*="48 hours"],
+body > div:first-of-type > div[style*="invitation expires"] {
+    flex: 0 0 38% !important;
+    margin: 0 !important;
+    background: var(--s1) !important;
+    border: 1px solid var(--bd) !important;
+    border-top: none !important;
+    padding: .5rem .9rem !important;
+    font-size: .76rem !important;
+    box-sizing: border-box !important;
+}
+
+/* Expires gets rounded bottom */
+body > div:first-of-type > div[style*="48 hours"],
+body > div:first-of-type > div[style*="invitation expires"] {
+    border-radius: 0 0 12px 12px !important;
+    background: rgba(245,158,11,.08) !important;
+    text-align: center !important;
+    font-size: .72rem !important;
+}
+
+/* Form → RIGHT, takes ~58% and same height alignment */
+body > div:first-of-type > form[method="POST"] {
+    flex: 1 1 58% !important;
+    background: var(--s1) !important;
+    border: 1px solid var(--bd) !important;
+    border-radius: 12px !important;
+    padding: 1.2rem !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    /* Make it span vertically next to all left items */
+    align-self: stretch !important;
+}
+
+/* Mobile: stack */
+@media (max-width: 820px) {
+    body > div:first-of-type > div[style*="text-align:center"][style*="background"],
+    body > div:first-of-type > div[style*="justify-content:space-between"],
+    body > div:first-of-type > div[style*="48 hours"],
+    body > div:first-of-type > div[style*="invitation expires"],
+    body > div:first-of-type > form[method="POST"] {
+        flex: 0 0 100% !important;
+    }
+}
+
+
+/* ═══ CORRECT 2-COL via .card grid ═══ */
+body { padding: 1rem !important; }
+
+.box { max-width: 1100px !important; margin: 0 auto !important; }
+
+/* .card becomes a 2-col grid */
+.card {
+    display: grid !important;
+    grid-template-columns: 1fr 1.5fr !important;
+    gap: 1rem 1.2rem !important;
+    align-items: start !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Welcome banner = LEFT column, full info card box */
+.welcome-banner {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    background: var(--s1) !important;
+    border: 1px solid var(--bd) !important;
+    border-radius: 12px !important;
+    padding: 1.1rem 1rem !important;
+    text-align: center !important;
+    margin: 0 !important;
+}
+.welcome-banner h2 { font-size: 1rem !important; margin: 0 0 .3rem 0 !important; }
+.welcome-banner p { font-size: .76rem !important; margin: .15rem 0 .5rem 0 !important; }
+.welcome-banner .role-badge { font-size: .72rem !important; padding: .25rem .7rem !important; }
+
+/* The div wrapping Email/Role rows = LEFT column under welcome */
+.card > div[style*="margin-bottom"] {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    background: var(--s1) !important;
+    border: 1px solid var(--bd) !important;
+    border-radius: 12px !important;
+    padding: .5rem .9rem !important;
+    margin: 0 !important;
+}
+.info-row {
+    padding: .35rem 0 !important;
+    font-size: .78rem !important;
+    border-bottom: 1px solid var(--bd) !important;
+}
+.info-row:last-child { border-bottom: none !important; }
+
+/* Expires banner = LEFT column, below info */
+.card > div[style*="invitation expires"],
+.card > div[style*="48 hours"] {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    background: rgba(245,158,11,.08) !important;
+    border: 1px solid rgba(245,158,11,.25) !important;
+    border-radius: 10px !important;
+    padding: .5rem .8rem !important;
+    margin: 0 !important;
+    text-align: center !important;
+    font-size: .74rem !important;
+}
+
+/* Form = RIGHT column, spans all rows */
+.card > form[method="POST"] {
+    grid-column: 2 !important;
+    grid-row: 1 / span 3 !important;
+    background: var(--s1) !important;
+    border: 1px solid var(--bd) !important;
+    border-radius: 12px !important;
+    padding: 1.2rem !important;
+    margin: 0 !important;
+}
+
+/* Mobile */
+@media (max-width: 820px) {
+    .card { grid-template-columns: 1fr !important; }
+    .card > form[method="POST"] { grid-column: 1 !important; grid-row: auto !important; }
+    .welcome-banner, 
+    .card > div[style*="margin-bottom"],
+    .card > div[style*="48 hours"],
+    .card > div[style*="invitation expires"] { 
+        grid-column: 1 !important; 
+        grid-row: auto !important; 
+    }
+}
+
+
+
+
+/* Center the entire page content vertically */
+body {
+    min-height: 100vh !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.box {
+    width: 100% !important;
+}
+
+/* LEFT column = ONE unified box (welcome + info + expires merged) */
+/* Remove individual borders/radius, then add one wrapper styling */
+.welcome-banner {
+    border: 1px solid var(--bd) !important;
+    border-radius: 12px 12px 0 0 !important;
+    border-bottom: none !important;
+    margin: 0 !important;
+}
+
+.card > div[style*="margin-bottom"] {
+    border: 1px solid var(--bd) !important;
+    border-top: none !important;
+    border-bottom: none !important;
+    border-radius: 0 !important;
+    padding: .6rem 1rem !important;
+    margin: 0 !important;
+}
+
+.card > div[style*="invitation expires"],
+.card > div[style*="48 hours"] {
+    border: 1px solid var(--bd) !important;
+    border-top: 1px solid rgba(245,158,11,.25) !important;
+    border-radius: 0 0 12px 12px !important;
+    margin: 0 !important;
+}
+
+/* Remove the grid gap so boxes touch */
+.card {
+    gap: 0 1rem !important;
+    align-items: stretch !important;
+}
+
+/* Make form match left column height */
+.card > form[method="POST"] {
+    height: 100% !important;
+    align-self: stretch !important;
+}
+
+/* Submit button — keep some breathing room */
+button[type="submit"] {
+    margin-top: .8rem !important;
+}
+
+
+/* ═══ FINAL: unified left column, stacked tight ═══ */
+
+/* Grid: left column is auto-rows packed at top */
+.card {
+    grid-template-rows: auto auto auto 1fr !important;
+    gap: 0 1rem !important;
+    align-items: start !important;
+}
+
+/* Welcome banner = row 1, rounded TOP only */
+.welcome-banner {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    background: var(--s1) !important;
+    border: 1px solid var(--bd) !important;
+    border-radius: 12px 12px 0 0 !important;
+    border-bottom: none !important;
+    padding: 1.1rem 1rem !important;
+    margin: 0 !important;
+    text-align: center !important;
+}
+
+/* Email/Role wrapper = row 2, NO radius, full borders */
+.card > div[style*="margin-bottom"] {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    background: var(--s1) !important;
+    border-left: 1px solid var(--bd) !important;
+    border-right: 1px solid var(--bd) !important;
+    border-top: 1px solid var(--bd) !important;
+    border-bottom: none !important;
+    border-radius: 0 !important;
+    padding: .35rem 1rem !important;
+    margin: 0 !important;
+}
+
+.info-row {
+    padding: .4rem 0 !important;
+    font-size: .8rem !important;
+    border-bottom: 1px solid var(--bd) !important;
+    display: flex !important;
+    justify-content: space-between !important;
+}
+.info-row:last-child { border-bottom: none !important; }
+
+/* Expires = row 3, rounded BOTTOM only, attached */
+.card > div[style*="invitation expires"],
+.card > div[style*="48 hours"] {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    background: rgba(245,158,11,.08) !important;
+    border: 1px solid var(--bd) !important;
+    border-top: 1px solid rgba(245,158,11,.25) !important;
+    border-radius: 0 0 12px 12px !important;
+    padding: .55rem .8rem !important;
+    margin: 0 !important;
+    text-align: center !important;
+    font-size: .74rem !important;
+    color: #fcd34d !important;
+}
+
+/* Form = right column, spans all rows */
+.card > form[method="POST"] {
+    grid-column: 2 !important;
+    grid-row: 1 / -1 !important;
+    background: var(--s1) !important;
+    border: 1px solid var(--bd) !important;
+    border-radius: 12px !important;
+    padding: 1.2rem !important;
+    margin: 0 !important;
+}
+
+/* Center page */
+body {
+    min-height: 100vh !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 1.5rem !important;
+}
+
+
+
+
+
+
+
+
+
+
+
+/* ═══ NORMAL BODY (no centering tricks) ═══ */
+html, body { margin: 0 !important; padding: 0 !important; }
+body {
+    min-height: 100vh !important;
+    padding: 1.5rem 1rem !important;
+    display: block !important;
+}
+.box {
+    max-width: 1100px !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+}
+.logo {
+    text-align: center !important;
+    margin: 0 auto 1.2rem auto !important;
+}
+
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">
+    <div class="logo-icon">CS</div>
+    <div class="logo-text">Churn<span>Sense</span></div>
+  </div>
+
+  <div class="card">
+    {% if not valid %}
+      <div class="invalid-box">
+        <div class="icon">❌</div>
+        <h3>Invalid Invitation</h3>
+        <p>{{ error }}</p>
+        <a href="{{ url_for('login') }}" class="btn btn-outline" style="margin-top:1.2rem;">← Back to Login</a>
+      </div>
+
+    {% elif success == 'pending' %}
+      <!-- ── طلب مُرسل للموافقة ── -->
+      <div class="pending-box">
+        <div class="icon">⏳</div>
+        <h3>Registration Submitted!</h3>
+        <p>Your registration is pending approval from your HR Head. You will receive an email once approved.</p>
+      </div>
+      <a href="{{ url_for('login') }}" class="btn btn-outline">← Back to Login</a>
+
+    {% elif success == 'activated' %}
+      <!-- ── تم التفعيل مباشرة (manager, hr_head) ── -->
+      <div class="invalid-box">
+        <div class="icon">🎉</div>
+        <h3>Account Activated!</h3>
+        <p style="color:var(--text);margin-bottom:1.2rem;">Your account has been set up successfully. You can now sign in.</p>
+        <a href="{{ url_for('login') }}" class="btn btn-primary">🚀 Sign In Now</a>
+      </div>
+
+    {% else %}
+      <!-- ── فورم التسجيل ── -->
+      {% set role_colors = {
+        'super_admin': '#8b5cf6',
+        'institution_manager': '#3b82f6',
+        'hr_head': '#eab308',
+        'hr_officer': '#22c55e'
+      } %}
+      {% set role_labels = {
+        'super_admin': 'Super Admin',
+        'institution_manager': 'Institution Manager',
+        'hr_head': 'HR Head',
+        'hr_officer': 'HR Officer'
+      } %}
+
+      <div class="welcome-banner">
+        <h2>Welcome, {{ inv.full_name }}! 👋</h2>
+        <p>You've been invited to join ChurnSense</p>
+        <span class="role-badge" style="background:{{ role_colors.get(inv.role,'#64748b') }}25;color:{{ role_colors.get(inv.role,'#94a3b8') }};border:1px solid {{ role_colors.get(inv.role,'#64748b') }}40;">
+          {{ role_labels.get(inv.role, inv.role) }}
+        </span>
+      </div>
+
+      {% if error %}<div class="error-msg">⚠️ {{ error }}</div>{% endif %}
+
+      <div style="margin-bottom:1.2rem;">
+        <div class="info-row"><span class="info-label">📧 Email</span><span class="info-val">{{ inv.email }}</span></div>
+        <div class="info-row"><span class="info-label">🎭 Role</span><span class="info-val">{{ role_labels.get(inv.role, inv.role) }}</span></div>
+      </div>
+
+      <div class="expire-note">⏰ This invitation expires in 48 hours</div>
+
+      <form method="POST" autocomplete="off">
+        <!-- EMPLOYMENT INFORMATION (auto employee_code, 2-col compact) -->
+        <div class="section-label">💼 Employment Information</div>
+        
+        <!-- Auto Employee ID Preview (compact) -->
+        <div style="background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.25);border-radius:9px;padding:.6rem .85rem;margin-bottom:.9rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;">
+          <div style="font-size:.72rem;color:var(--label);">🔒 Your Employee ID (auto upon approval)</div>
+          <div style="font-family:monospace;font-size:.88rem;color:var(--ac);font-weight:700;letter-spacing:.5px;">
+            {{ preview_emp_code or 'AUTO' }}
+          </div>
+        </div>
+        
+        <!-- Job Title (READ-ONLY from invitation) -->
+        {% if inv.job_title %}
+        <div class="fg">
+          <label>Job Title / Position</label>
+          <input type="text" value="{{ inv.job_title }}" readonly
+                 style="opacity:.85;cursor:not-allowed;background:rgba(255,255,255,0.02);"/>
+          <span class="hint">Assigned by your manager</span>
+        </div>
+        {% endif %}
+        
+        <!-- 2-column row: Joining Date + Phone -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
+          <div class="fg">
+            <label>Joining Date</label>
+            <input type="date" name="hire_date" autocomplete="off" value="" required/>
+          </div>
+          <div class="fg">
+            <label>Phone Number</label>
+            <input type="tel" name="phone" placeholder="+968 9XXX XXXX"
+                   autocomplete="off" value="" required/>
+          </div>
+        </div>
+        
+        <!-- 2-column row: DOB + Gender -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
+          <div class="fg">
+            <label>Date of Birth</label>
+            <input type="date" name="date_of_birth" autocomplete="off" value="" required/>
+          </div>
+          <div class="fg">
+            <label>Gender</label>
+            <select name="gender" required>
+              <option value="">— Select —</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+        
+        {% if inv.role == 'staff_member' %}
+        <!-- 2-column row: Salary + Overtime -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;align-items:end;">
+          <div class="fg">
+            <label>Monthly Salary (OMR)</label>
+            <input type="number" name="salary" min="0" step="0.01" placeholder="800.00"
+                   autocomplete="off" value=""/>
+          </div>
+          <div class="fg">
+            <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;font-weight:normal;font-size:.78rem;padding-top:.5rem;">
+              <input type="checkbox" name="overtime_eligible" value="1" style="width:auto;margin:0;">
+              <span>Overtime eligible</span>
+            </label>
+          </div>
+        </div>
+        {% endif %}
+        
+        <div class="section-label">🔒 Set Your Password</div>
+        <div class="fg">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="Minimum 8 characters" required autocomplete="new-password"/>
+        </div>
+        <div class="fg">
+          <label>Confirm Password</label>
+          <input type="password" name="password2" placeholder="Repeat your password" required autocomplete="new-password"/>
+        </div>
+
+        {% if inv.role == 'hr_officer' %}
+        <div style="background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.15);border-radius:9px;padding:.8rem 1rem;margin-bottom:1rem;font-size:.75rem;color:#93c5fd;">
+          ⏳ Your registration will be reviewed by your HR Head before you can sign in.
+        </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary">
+          {% if inv.role == 'hr_officer' %}📋 Submit Registration{% else %}🚀 Activate My Account{% endif %}
+        </button>
+      </form>
+      <a href="{{ url_for('login') }}" class="btn btn-outline">← Back to Login</a>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+// ── Employee ID validation ──
+const empIdInput = document.querySelector('[name="employee_id"]');
+if (empIdInput) {
+  empIdInput.addEventListener('input', () => {
+    empIdInput.value = empIdInput.value.toUpperCase();
+    const valid = /^[A-Z0-9\-]*$/.test(empIdInput.value);
+    empIdInput.classList.toggle('error-field', !valid && empIdInput.value.length > 0);
+  });
+}
+</script>
+</body>
+</html>

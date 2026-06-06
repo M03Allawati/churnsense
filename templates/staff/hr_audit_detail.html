@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">🔍 HR Officer Audit</h1>
+</div>
+
+<!-- Staff header -->
+<div class="card" style="margin-bottom:1rem;">
+  <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <h3 style="margin:0; font-size:1.1rem;">{{ employee.full_name }}</h3>
+      <div style="font-size:.78rem; opacity:.7; margin-top:.15rem;">
+        {{ employee.department or '—' }} • Assessment #{{ assessment.id }}
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:.7rem; opacity:.6;">PREDICTED CHURN RISK</div>
+      <div style="font-size:2rem; font-weight:700; color:{% if pred.churn_probability and pred.churn_probability >= 0.75 %}#dc2626{% elif pred.churn_probability and pred.churn_probability >= 0.5 %}#ef4444{% elif pred.churn_probability and pred.churn_probability >= 0.3 %}#f59e0b{% else %}#22c55e{% endif %};">
+        {{ '%.0f'|format((pred.churn_probability or 0) * 100) }}%
+      </div>
+      <span style="padding:.2rem .6rem; border-radius:99px; font-size:.72rem; font-weight:600;
+            background:{% if pred.risk_level == 'critical' %}#dc262620; color:#dc2626
+            {% elif pred.risk_level == 'high' %}#ef444420; color:#ef4444
+            {% elif pred.risk_level == 'medium' %}#f59e0b20; color:#f59e0b
+            {% else %}#22c55e20; color:#22c55e{% endif %};">{{ pred.risk_level|upper if pred.risk_level else 'N/A' }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Audit alerts -->
+{% if alerts %}
+<div class="card" style="margin-bottom:1rem; border-left:3px solid #ef4444;">
+  <h3 style="margin:0 0 .6rem 0; color:#ef4444; font-size:.95rem;">⚠ Audit Alerts</h3>
+  {% for alert in alerts %}
+  <div style="padding:.4rem; margin:.2rem 0; background:#ef444410; border-radius:6px; font-size:.82rem;">
+    <strong>{{ alert.title }}</strong> — {{ alert.detail }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Three columns: Staff | Manager | Prediction -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:1rem; margin-bottom:1rem;">
+
+  <!-- Staff column -->
+  <div class="card" style="border-left:3px solid #94a3b8;">
+    <h3 style="margin:0 0 .6rem 0; font-size:.9rem;">👤 Staff Self-Assessment</h3>
+    <table style="width:100%; font-size:.78rem;">
+      {% for dim in dimensions %}
+      <tr><td style="padding:.2rem 0;">{{ dim.label }}</td><td style="text-align:right; font-weight:600; color:{% if dim.staff_score >= 4 %}#22c55e{% elif dim.staff_score >= 3 %}#f59e0b{% else %}#ef4444{% endif %};">{{ '%.1f'|format(dim.staff_score) }}/5</td></tr>
+      {% endfor %}
+    </table>
+    <div style="margin-top:.5rem; padding-top:.5rem; border-top:1px dashed var(--bd); font-size:.75rem;">
+      Overall: <strong>{{ '%.2f'|format(assessment.overall_score or 0) }}/5</strong> ({{ assessment.risk_level }})
+    </div>
+  </div>
+
+  <!-- Manager column -->
+  <div class="card" style="border-left:3px solid #3b82f6;">
+    <h3 style="margin:0 0 .6rem 0; font-size:.9rem;">👔 Manager 360 Rating</h3>
+    <table style="width:100%; font-size:.78rem;">
+      {% for dim in dimensions %}
+      <tr>
+        <td style="padding:.2rem 0;">{{ dim.label }}</td>
+        <td style="text-align:right; font-weight:600;">
+          {% if dim.mgr_score %}
+          <span style="color:{% if dim.mgr_score >= 4 %}#22c55e{% elif dim.mgr_score >= 3 %}#f59e0b{% else %}#ef4444{% endif %};">{{ dim.mgr_score }}/5</span>
+          {% if dim.gap > 2 %}<span style="color:#ef4444; font-size:.68rem;">⚠ gap {{ '%.1f'|format(dim.gap) }}</span>{% endif %}
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    <div style="margin-top:.5rem; padding-top:.5rem; border-top:1px dashed var(--bd); font-size:.75rem;">
+      Recommendation: <strong style="color:{% if mgr360.manager_recommendation == 'let_go' %}#dc2626{% elif mgr360.manager_recommendation == 'high_risk' %}#ef4444{% else %}var(--text){% endif %};">{{ mgr360.manager_recommendation|replace('_',' ')|upper }}</strong>
+    </div>
+  </div>
+
+  <!-- ML Prediction column -->
+  <div class="card" style="border-left:3px solid #06b6d4;">
+    <h3 style="margin:0 0 .6rem 0; font-size:.9rem;">🤖 ML Prediction</h3>
+    <div style="text-align:center; padding:.4rem 0;">
+      <div style="font-size:2.2rem; font-weight:700; color:{% if pred.churn_probability and pred.churn_probability >= 0.7 %}#ef4444{% elif pred.churn_probability and pred.churn_probability >= 0.4 %}#f59e0b{% else %}#22c55e{% endif %};">
+        {{ '%.0f'|format((pred.churn_probability or 0) * 100) }}%
+      </div>
+      <div style="font-size:.7rem; opacity:.6;">Churn Probability</div>
+    </div>
+    
+    {% if pred.top_drivers %}
+    <div style="margin-top:.4rem; padding-top:.5rem; border-top:1px dashed var(--bd);">
+      <div style="font-size:.7rem; opacity:.7; margin-bottom:.3rem;">TOP DRIVERS:</div>
+      {% for d in pred.top_drivers[:3] %}
+      <div style="font-size:.72rem; margin:.15rem 0;">
+        <strong>{{ d.feature|replace('_',' ')|title }}</strong>: {{ d.value }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Prediction inputs (auto + manual) -->
+<div class="card" style="margin-bottom:1rem;">
+  <h3 style="margin:0 0 .6rem 0; font-size:.95rem;">📋 Prediction Inputs</h3>
+  
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:.5rem; font-size:.78rem;">
+    {% for key, val in (pred.features or {}).items() %}
+    <div style="padding:.4rem .6rem; background:var(--s2); border-radius:6px;">
+      <div style="font-size:.65rem; opacity:.6; text-transform:uppercase;">{{ key|replace('_',' ') }}</div>
+      <div style="font-weight:600;">{{ val }}</div>
+      {% if pred.overrides and key in pred.overrides %}
+      <div style="font-size:.65rem; color:#f59e0b; margin-top:.15rem;">⚠ Override: {{ pred.overrides[key][:60] }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  
+  {% if pred.risk_factors_notes %}
+  <div style="margin-top:.7rem; padding:.6rem; background:#f59e0b15; border-radius:6px; font-size:.8rem;">
+    <strong>Risk Factors Notes:</strong> {{ pred.risk_factors_notes }}
+  </div>
+  {% endif %}
+</div>
+
+<!-- HR Officer Action Panel -->
+<div class="card" style="border-left:3px solid #8b5cf6;">
+  <h3 style="margin:0 0 .8rem 0; color:#8b5cf6; font-size:1rem;">🎯 Your Audit Decision</h3>
+  
+  <form id="audit-form" onsubmit="return submitAudit(event)">
+    
+    <div style="margin-bottom:.8rem;">
+      <label style="font-size:.8rem; opacity:.8;">Validation Notes <span style="color:#ef4444;">*</span></label>
+      <textarea name="hr_officer_notes" rows="4" required minlength="20"
+                placeholder="Audit findings: Is the data complete? Are ratings consistent? Any bias? What does the prediction suggest?"
+                style="width:100%; padding:.6rem; background:var(--s2); border:1px solid var(--bd); border-radius:6px; color:var(--text); margin-top:.3rem; font-size:.85rem;"></textarea>
+      <div style="font-size:.7rem; opacity:.55; margin-top:.2rem;">Min 20 chars. Visible to HR Head only.</div>
+    </div>
+    
+    <!-- Decision buttons -->
+    <div style="display:flex; gap:.6rem; flex-wrap:wrap;">
+      <button type="button" onclick="setDecision('validate')" id="btn-validate"
+              style="flex:1; min-width:140px; padding:.7rem 1rem; background:#22c55e; color:white; border:none; border-radius:8px; font-weight:600; cursor:pointer;">
+        ✅ Validate → HR Head
+      </button>
+      <button type="button" onclick="setDecision('flag_urgent')" id="btn-flag"
+              style="flex:1; min-width:140px; padding:.7rem 1rem; background:#f59e0b; color:white; border:none; border-radius:8px; font-weight:600; cursor:pointer;">
+        ⚠️ Flag Urgent
+      </button>
+      <button type="button" onclick="setDecision('send_back')" id="btn-send-back"
+              style="flex:1; min-width:140px; padding:.7rem 1rem; background:#ef4444; color:white; border:none; border-radius:8px; font-weight:600; cursor:pointer;">
+        🔄 Send Back to Dept
+      </button>
+    </div>
+    
+    <!-- Send back reason (only shown when send_back) -->
+    <div id="send-back-reason-section" style="display:none; margin-top:.7rem; padding:.7rem; background:#ef444410; border-radius:6px;">
+      <label style="font-size:.78rem; opacity:.85;">Reason for Sending Back <span style="color:#ef4444;">*</span></label>
+      <textarea name="send_back_reason" rows="3" minlength="15"
+                placeholder="What needs to be fixed by the Dept Head?"
+                style="width:100%; padding:.5rem; background:var(--s); border:1px solid var(--bd); border-radius:6px; color:var(--text); margin-top:.3rem; font-size:.82rem;"></textarea>
+    </div>
+    
+    <input type="hidden" name="decision" id="decision-input" value="">
+    
+    <div style="margin-top:.7rem;">
+      <button type="submit" id="submit-btn" disabled
+              style="padding:.55rem 1.2rem; background:#8b5cf6; color:white; border:none; border-radius:6px; font-size:.85rem; font-weight:600; cursor:pointer; opacity:.5;">
+        Submit Audit
+      </button>
+      <span id="submit-status" style="font-size:.78rem; opacity:.7; margin-left:.5rem;"></span>
+    </div>
+  </form>
+</div>
+
+<script>
+function setDecision(d) {
+  document.getElementById('decision-input').value = d;
+  
+  // Visual feedback
+  ['validate', 'flag_urgent', 'send_back'].forEach(k => {
+    const btn = document.getElementById('btn-' + (k === 'flag_urgent' ? 'flag' : k.replace('_', '-')));
+    if (btn) btn.style.opacity = '0.5';
+  });
+  
+  const activeBtn = document.getElementById('btn-' + (d === 'flag_urgent' ? 'flag' : d.replace('_', '-')));
+  if (activeBtn) activeBtn.style.opacity = '1';
+  
+  // Show/hide send-back reason
+  document.getElementById('send-back-reason-section').style.display = (d === 'send_back') ? 'block' : 'none';
+  const reasonField = document.querySelector('[name="send_back_reason"]');
+  if (reasonField) reasonField.required = (d === 'send_back');
+  
+  // Enable submit
+  const submitBtn = document.getElementById('submit-btn');
+  submitBtn.disabled = false;
+  submitBtn.style.opacity = '1';
+  submitBtn.textContent = `Submit: ${d.replace('_', ' ').toUpperCase()}`;
+}
+
+async function submitAudit(e) {
+  e.preventDefault();
+  const decision = document.getElementById('decision-input').value;
+  if (!decision) {
+    alert('Please select a decision');
+    return false;
+  }
+  
+  const form = document.getElementById('audit-form');
+  const fd = new FormData(form);
+  fd.append('assessment_id', {{ assessment.id }});
+  
+  const btn = document.getElementById('submit-btn');
+  const status = document.getElementById('submit-status');
+  btn.disabled = true;
+  status.innerHTML = '⏳ Submitting...';
+  
+  try {
+    const res = await fetch('/api/hr-audit/submit', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+      status.innerHTML = '✅ ' + data.message;
+      setTimeout(() => {
+        location.href = data.next_url || '/hr-audits';
+      }, 1000);
+    } else {
+      btn.disabled = false;
+      status.innerHTML = '❌ ' + (data.message || 'Error');
+    }
+  } catch (e) {
+    btn.disabled = false;
+    status.innerHTML = '❌ Network error';
+  }
+  return false;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('🔮', 'Strategic Insights', 'Data-driven workforce insights', '#3b82f6') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  {{ kpi_card('Total Predictions', insights.total_predictions or 0, 'In system', '#3b82f6', '🤖') }}
+  {{ kpi_card('High Risk', insights.high_risk_count or 0, 'Need attention', '#ef4444', '⚠️') }}
+  {{ kpi_card('Avg Composite', "%.0f"|format(insights.avg_composite or 0), 'Health score', '#22c55e', '📊') }}
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  <h3 style="margin:0 0 .8rem 0; color:#3b82f6;">🔮 Strategic Insights</h3>
+  <div style="display:grid; gap:.8rem;">
+    <div style="background:linear-gradient(135deg, #3b82f615, transparent); border-left:4px solid #3b82f6; padding:1rem; border-radius:8px;">
+      <strong style="color:#3b82f6;">📈 Workforce Stability</strong>
+      <p style="margin:.4rem 0 0 0; font-size:.85rem; opacity:.85;">{{ insights.total_predictions or 0 }} staff have been analyzed. Focus retention efforts on high-risk segments to maximize ROI.</p>
+    </div>
+    <div style="background:linear-gradient(135deg, #ef444415, transparent); border-left:4px solid #ef4444; padding:1rem; border-radius:8px;">
+      <strong style="color:#ef4444;">🚨 Critical Actions Needed</strong>
+      <p style="margin:.4rem 0 0 0; font-size:.85rem; opacity:.85;">{{ insights.high_risk_count or 0 }} staff show high churn probability. Schedule 1-on-1 meetings and consider personalized interventions.</p>
+    </div>
+    <div style="background:linear-gradient(135deg, #22c55e15, transparent); border-left:4px solid #22c55e; padding:1rem; border-radius:8px;">
+      <strong style="color:#22c55e;">💡 Recommendation</strong>
+      <p style="margin:.4rem 0 0 0; font-size:.85rem; opacity:.85;">Combine ML predictions with self-assessment data for a complete view. Department heads should review at-risk lists weekly.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

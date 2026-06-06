@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block title %}Edit Smart Fusion Prediction — ChurnSense{% endblock %}
+{% block content %}
+
+<style>
+.ep-wrap { max-width: 1100px; margin: 1.5rem auto; padding: 0 1.5rem; }
+.ep-head { margin-bottom: 1rem; }
+.ep-head h1 { font-size: 1.4rem; margin: 0 0 0.3rem; font-weight: 700; }
+.ep-method-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: white;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.5rem;
+}
+.ep-card {
+  background: var(--s1);
+  border: 1px solid var(--bd2);
+  border-radius: 12px;
+  padding: 1.2rem;
+  margin-bottom: 1rem;
+}
+.ep-card h3 {
+  font-size: 0.95rem;
+  margin: 0 0 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.ep-readonly {
+  background: rgba(0,0,0,0.18);
+  border-radius: 7px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.8rem;
+  margin-bottom: 0.5rem;
+  display: flex; justify-content: space-between;
+}
+.ep-readonly .k { color: var(--mut); }
+.ep-readonly .v { color: var(--text); font-weight: 600; }
+.ep-readonly .v.risk-medium { color: #fbbf24; }
+.ep-readonly .v.risk-high { color: #ef4444; }
+.ep-readonly .v.risk-low { color: #22c55e; }
+.ep-readonly .v.risk-critical { color: #ec4899; }
+
+.ep-3p-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.6rem; }
+.ep-3p-col { padding: 0.7rem; background: rgba(0,0,0,0.18); border-left: 3px solid; border-radius: 6px; }
+.ep-3p-col.staff { border-left-color: #3b82f6; }
+.ep-3p-col.hod { border-left-color: #22c55e; }
+.ep-3p-col.hr { border-left-color: #f59e0b; }
+.ep-3p-col .lbl { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; margin-bottom: 0.4rem; }
+.ep-3p-col.staff .lbl { color: #60a5fa; }
+.ep-3p-col.hod .lbl { color: #4ade80; }
+.ep-3p-col.hr .lbl { color: #fbbf24; }
+.ep-3p-row { display: flex; justify-content: space-between; padding: 2px 0; font-size: 0.74rem; }
+.ep-3p-row .k { color: var(--mut); }
+.ep-3p-row .v { color: var(--text); font-weight: 600; }
+
+label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--mut); text-transform: uppercase; margin-bottom: 5px; letter-spacing: 0.04em; }
+input[type="text"], textarea, select {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  background: var(--s0);
+  border: 1px solid var(--bd);
+  border-radius: 7px;
+  color: var(--text);
+  font-size: 0.88rem;
+  margin-bottom: 0.8rem;
+}
+textarea { min-height: 80px; resize: vertical; }
+select { cursor: pointer; }
+
+.ep-audit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 700px) { .ep-audit-grid { grid-template-columns: 1fr; } .ep-3p-grid { grid-template-columns: 1fr; } }
+
+.ep-decision-info {
+  padding: 0.6rem 0.8rem;
+  border-radius: 7px;
+  margin: 0.5rem 0 0.8rem;
+  font-size: 0.78rem;
+  display: none;
+}
+.ep-decision-info.approved { background: rgba(34,197,94,0.10); border: 1px solid rgba(34,197,94,0.3); color: #22c55e; display: block; }
+.ep-decision-info.overridden { background: rgba(239,68,68,0.10); border: 1px solid rgba(239,68,68,0.3); color: #ef4444; display: block; }
+.ep-decision-info.flagged { background: rgba(251,191,36,0.10); border: 1px solid rgba(251,191,36,0.3); color: #fbbf24; display: block; }
+.ep-decision-info.escalated { background: rgba(168,85,247,0.10); border: 1px solid rgba(168,85,247,0.3); color: #a855f7; display: block; }
+
+.ep-actions { display: flex; gap: 0.7rem; justify-content: flex-end; margin-top: 1rem; flex-wrap: wrap; }
+.ep-btn {
+  padding: 0.65rem 1.3rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  display: inline-block;
+}
+.ep-btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; }
+.ep-btn-outline { background: transparent; color: var(--mut); border: 1px solid var(--bd); }
+.ep-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(139,92,246,0.3); }
+</style>
+
+<div class="ep-wrap">
+
+  <div class="ep-head">
+    <span class="ep-method-badge">🧠 SMART FUSION V3.5</span>
+    <h1>Edit Triangulated Prediction</h1>
+    <div style="color: var(--mut); font-size: 0.85rem;">
+      Audit and refine ML-adjusted prediction for <strong>{{ pred.employee_name or 'employee' }}</strong>
+    </div>
+  </div>
+
+  {# ─── 1. ML RESULT SUMMARY (READ-ONLY) ─── #}
+  <div class="ep-card">
+    <h3>🎯 ML Prediction Result <span style="font-size: 0.65rem; padding: 2px 7px; background: rgba(150,150,150,0.15); border-radius: 4px; color: var(--mut); font-weight: 600;">READ-ONLY</span></h3>
+    <div class="ep-readonly">
+      <span class="k">Churn Probability</span>
+      <span class="v risk-{{ (pred.risk_level or 'medium')|lower }}">{{ pred.probability }}%</span>
+    </div>
+    <div class="ep-readonly">
+      <span class="k">Risk Level</span>
+      <span class="v risk-{{ (pred.risk_level or 'medium')|lower }}">{{ (pred.risk_level or 'MEDIUM')|upper }}</span>
+    </div>
+    <div class="ep-readonly">
+      <span class="k">Adjusted Probability (Triangulated)</span>
+      <span class="v">{{ ((pred.adjusted_probability or pred.probability/100)*100)|round(1) if pred.adjusted_probability else pred.probability }}%</span>
+    </div>
+    <div class="ep-readonly">
+      <span class="k">Health Score</span>
+      <span class="v" style="color: {{ health_color }};">{{ health_score }} ({{ health_label }})</span>
+    </div>
+    <div class="ep-readonly">
+      <span class="k">Prediction Date</span>
+      <span class="v">{{ pred.created_at.strftime('%d %b %Y, %H:%M') if pred.created_at else '—' }}</span>
+    </div>
+  </div>
+
+  {# ─── 2. THREE PERSPECTIVES (READ-ONLY) ─── #}
+  {% if assessment %}
+  <div class="ep-card">
+    <h3>📊 Three Perspectives Used <span style="font-size: 0.65rem; padding: 2px 7px; background: rgba(150,150,150,0.15); border-radius: 4px; color: var(--mut); font-weight: 600;">READ-ONLY</span></h3>
+    <div class="ep-3p-grid">
+      <div class="ep-3p-col staff">
+        <div class="lbl">👤 Employee Self-Report</div>
+        <div class="ep-3p-row"><span class="k">Satisfaction</span><span class="v">{{ assessment.overall_score|round(2) if assessment.overall_score else '—' }}/5</span></div>
+        <div class="ep-3p-row"><span class="k">Tasks done</span><span class="v">{{ staff_perf.tasks_completed_self if staff_perf else 0 }}/{{ staff_perf.tasks_assigned_self if staff_perf else 0 }}</span></div>
+      </div>
+      <div class="ep-3p-col hod">
+        <div class="lbl">👔 HoD Review</div>
+        <div class="ep-3p-row"><span class="k">Quality</span><span class="v">{{ hod_review.skills_score_observed if hod_review else '—' }}/5</span></div>
+        <div class="ep-3p-row"><span class="k">Accuracy</span><span class="v" style="font-size: 0.7rem;">{{ (hod_review.accuracy_rating if hod_review else 'accurate')|replace('_',' ')|title }}</span></div>
+      </div>
+      <div class="ep-3p-col hr">
+        <div class="lbl">📁 HR Records</div>
+        <div class="ep-3p-row"><span class="k">Department</span><span class="v" style="font-size: 0.7rem;">{{ pred.department }}</span></div>
+        <div class="ep-3p-row"><span class="k">Salary</span><span class="v">{{ pred.salary or 0 }}</span></div>
+      </div>
+    </div>
+    
+    {% if discrepancy %}
+    <div style="margin-top: 0.7rem; padding: 0.6rem 0.8rem; background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.25); border-radius: 7px; font-size: 0.78rem;">
+      <strong style="color: #22c55e;">✓ Alignment: {{ (discrepancy.alignment_level or 'aligned')|replace('_',' ')|title }}</strong>
+      <span style="color: var(--mut); margin-left: 8px;">
+        Discrepancy {{ discrepancy.discrepancy_score or 0 }} · Factor {{ discrepancy.prediction_adjustment_factor or 1 }}x · Evidence: {{ (discrepancy.evidence_strength or 'weak')|title }}
+      </span>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {# ─── 3. HR AUDIT FORM (EDITABLE) ─── #}
+  <form method="POST">
+    <div class="ep-card">
+      <h3>📝 HR Audit Decision <span style="font-size: 0.65rem; padding: 2px 7px; background: linear-gradient(135deg, #6366f1, #8b5cf6); border-radius: 4px; color: white; font-weight: 600;">EDITABLE</span></h3>
+      
+      <div class="ep-audit-grid">
+        <div>
+          <label>Employee Name</label>
+          <input type="text" name="employee_name" value="{{ pred.employee_name or '' }}" placeholder="Employee name" />
+        </div>
+        
+        <div>
+          <label>Audit Decision</label>
+          <select name="audit_decision" id="auditDecision" onchange="updateDecisionInfo()">
+            <option value="pending" {% if pred.audit_decision == 'pending' or not pred.audit_decision %}selected{% endif %}>⏳ Pending Review</option>
+            <option value="approved" {% if pred.audit_decision == 'approved' %}selected{% endif %}>✅ Approved (Accept ML Result)</option>
+            <option value="overridden" {% if pred.audit_decision == 'overridden' %}selected{% endif %}>🔄 Overridden (HR Disagrees)</option>
+            <option value="flagged" {% if pred.audit_decision == 'flagged' %}selected{% endif %}>🚩 Flagged for Further Review</option>
+            <option value="escalated" {% if pred.audit_decision == 'escalated' %}selected{% endif %}>⬆️ Escalated to Management</option>
+          </select>
+        </div>
+      </div>
+      
+      <div id="decisionInfo-approved" class="ep-decision-info approved">
+        ℹ️ <strong>Approved</strong>: You accept the triangulated ML result as the final assessment.
+      </div>
+      <div id="decisionInfo-overridden" class="ep-decision-info overridden">
+        ⚠️ <strong>Overridden</strong>: HR disagrees with ML; explain reasoning in notes below.
+      </div>
+      <div id="decisionInfo-flagged" class="ep-decision-info flagged">
+        🔍 <strong>Flagged</strong>: Requires additional investigation before final decision.
+      </div>
+      <div id="decisionInfo-escalated" class="ep-decision-info escalated">
+        📤 <strong>Escalated</strong>: Sent to senior management for review.
+      </div>
+      
+      <label>Audit Reason / Justification</label>
+      <textarea name="audit_reason" placeholder="Explain your decision (especially for Override or Flag). Include data sources, observations, or context...">{{ pred.audit_reason or '' }}</textarea>
+      
+      <label>General Notes (Internal)</label>
+      <textarea name="notes" placeholder="Add notes about this prediction...">{{ pred.notes or '' }}</textarea>
+      
+      {% if pred.audited_at %}
+      <div style="font-size: 0.72rem; color: var(--mut); margin-top: 0.5rem;">
+        Last audited: {{ pred.audited_at.strftime('%d %b %Y, %H:%M') if pred.audited_at else '—' }}
+      </div>
+      {% endif %}
+    </div>
+    
+    <div class="ep-actions">
+      <a href="{{ url_for('history') }}" class="ep-btn ep-btn-outline">← Cancel</a>
+      <button type="submit" class="ep-btn ep-btn-primary">💾 Save Audit Decision</button>
+    </div>
+  </form>
+</div>
+
+<script>
+function updateDecisionInfo() {
+  document.querySelectorAll('.ep-decision-info').forEach(el => el.style.display = 'none');
+  const selected = document.getElementById('auditDecision').value;
+  const target = document.getElementById('decisionInfo-' + selected);
+  if (target) target.style.display = 'block';
+}
+document.addEventListener('DOMContentLoaded', updateDecisionInfo);
+</script>
+
+{% endblock %}

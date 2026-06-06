@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">📊 Compliance Center — Bias Monitor</h1>
+</div>
+
+<div style="background:linear-gradient(135deg, #a855f715, transparent); border:1px solid #a855f740; border-radius:14px; padding:1.3rem; margin-bottom:1.2rem;">
+  <h3 style="margin:0 0 .3rem 0; color:#a855f7;">Statistical Bias Detection</h3>
+  <p style="margin:0; opacity:.85; font-size:.85rem;">
+    Automatically flags managers whose rating patterns deviate from institutional norms.
+    Based on <strong>IBM Watson Talent</strong> bias monitoring principles.
+  </p>
+</div>
+
+<!-- Stats overview -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:1rem; margin-bottom:1.3rem;">
+  <div class="card" style="border-left:4px solid #ef4444;">
+    <div style="font-size:.7rem; opacity:.6; text-transform:uppercase;">OPEN FLAGS</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem; color:#ef4444;">{{ stats.open_flags }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #f59e0b;">
+    <div style="font-size:.7rem; opacity:.6; text-transform:uppercase;">HIGH SEVERITY</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem; color:#f59e0b;">{{ stats.high_severity }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #3b82f6;">
+    <div style="font-size:.7rem; opacity:.6; text-transform:uppercase;">MANAGERS REVIEWED</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem;">{{ stats.managers_total }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #22c55e;">
+    <div style="font-size:.7rem; opacity:.6; text-transform:uppercase;">CLEAN MANAGERS</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem; color:#22c55e;">{{ stats.clean_managers }}</div>
+  </div>
+</div>
+
+<!-- Per-manager analysis -->
+<div class="card" style="margin-bottom:1rem;">
+  <h3 style="margin:0 0 .8rem 0; font-size:.95rem;">👔 Manager Rating Patterns (last 90 days)</h3>
+  
+  {% if manager_stats %}
+  <table style="width:100%; border-collapse:collapse; font-size:.83rem;">
+    <thead><tr style="border-bottom:1px solid var(--bd);">
+      <th style="text-align:left; padding:.55rem; font-size:.72rem; opacity:.65;">MANAGER</th>
+      <th style="text-align:center; padding:.55rem; font-size:.72rem; opacity:.65;">REVIEWS</th>
+      <th style="text-align:center; padding:.55rem; font-size:.72rem; opacity:.65;">AVG RATING</th>
+      <th style="text-align:center; padding:.55rem; font-size:.72rem; opacity:.65;">vs INST AVG</th>
+      <th style="text-align:center; padding:.55rem; font-size:.72rem; opacity:.65;">LET_GO CNT</th>
+      <th style="text-align:center; padding:.55rem; font-size:.72rem; opacity:.65;">STATUS</th>
+    </tr></thead>
+    <tbody>
+    {% for m in manager_stats %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.55rem;">
+        <strong>{{ m.manager_name }}</strong>
+        <div style="font-size:.7rem; opacity:.55;">{{ m.department or '—' }}</div>
+      </td>
+      <td style="text-align:center; padding:.55rem;">{{ m.review_count }}</td>
+      <td style="text-align:center; padding:.55rem;">
+        <strong style="color:{% if m.avg_rating < 2.5 %}#ef4444{% elif m.avg_rating > 4.0 %}#3b82f6{% else %}var(--text){% endif %}">
+          {{ '%.2f'|format(m.avg_rating or 0) }}/5
+        </strong>
+      </td>
+      <td style="text-align:center; padding:.55rem;">
+        {% set diff = (m.avg_rating or 0) - inst_avg %}
+        <span style="color:{% if diff < -1 %}#ef4444{% elif diff > 1 %}#3b82f6{% else %}var(--text){% endif %}">
+          {% if diff > 0 %}+{% endif %}{{ '%.2f'|format(diff) }}
+        </span>
+      </td>
+      <td style="text-align:center; padding:.55rem;">
+        {% if m.let_go_count >= 3 %}
+        <span style="padding:.15rem .5rem; border-radius:99px; font-size:.7rem; font-weight:600; background:#dc262620; color:#dc2626;">
+          {{ m.let_go_count }} ⚠
+        </span>
+        {% else %}
+        {{ m.let_go_count }}
+        {% endif %}
+      </td>
+      <td style="text-align:center; padding:.55rem;">
+        {% if m.bias_severity == 'high' %}
+        <span style="padding:.15rem .55rem; border-radius:99px; font-size:.7rem; font-weight:600; background:#dc262620; color:#dc2626;">⚠ HIGH BIAS</span>
+        {% elif m.bias_severity == 'medium' %}
+        <span style="padding:.15rem .55rem; border-radius:99px; font-size:.7rem; font-weight:600; background:#f59e0b20; color:#f59e0b;">⚠ FLAGGED</span>
+        {% else %}
+        <span style="padding:.15rem .55rem; border-radius:99px; font-size:.7rem; font-weight:600; background:#22c55e20; color:#22c55e;">✓ CLEAN</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  
+  <div style="margin-top:.7rem; padding:.6rem; background:var(--s); border-radius:6px; font-size:.75rem; opacity:.7;">
+    📐 <strong>Institution avg rating:</strong> {{ '%.2f'|format(inst_avg) }}/5 (n={{ stats.total_reviews }})
+    | Flag thresholds: deviation > 1 point OR 3+ let_go in 30 days
+  </div>
+  {% else %}
+  <p style="text-align:center; opacity:.6; padding:2rem;">No manager review data yet.</p>
+  {% endif %}
+</div>
+
+<!-- Open bias flags -->
+{% if open_flags %}
+<div class="card" style="border-left:3px solid #ef4444;">
+  <h3 style="margin:0 0 .8rem 0; color:#ef4444; font-size:.95rem;">🚨 Open Bias Flags</h3>
+  {% for f in open_flags %}
+  <div style="padding:.6rem; margin:.4rem 0; background:#ef444410; border-radius:6px;">
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem;">
+      <div>
+        <strong>{{ f.manager_name }}</strong>
+        <span style="font-size:.7rem; opacity:.7; margin-left:.4rem;">{{ f.bias_type|replace('_',' ')|title }}</span>
+      </div>
+      <div style="font-size:.75rem; opacity:.7;">
+        {{ f.created_at.strftime('%b %d') }} • Severity: <strong>{{ f.severity|upper }}</strong>
+      </div>
+    </div>
+    {% if f.notes %}
+    <div style="font-size:.78rem; opacity:.8; margin-top:.3rem;">{{ f.notes }}</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

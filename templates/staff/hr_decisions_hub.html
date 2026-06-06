@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">🎯 HR Head Decisions</h1>
+</div>
+
+<div style="background:linear-gradient(135deg, #dc262615, transparent); border:1px solid #dc262640; border-radius:14px; padding:1.2rem; margin-bottom:1.2rem;">
+  <h3 style="margin:0 0 .3rem 0; color:#dc2626;">Strategic Decision Center</h3>
+  <p style="margin:0; opacity:.85; font-size:.85rem;">
+    Make final retention decisions. Retain ✅, Intervene 🟡 with plan, or Escalate 🔴 (requires two-eyes approval).
+  </p>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  <div class="card" style="border-left:4px solid #f59e0b;">
+    <div style="font-size:.7rem; opacity:.6;">PENDING DECISIONS</div>
+    <div style="font-size:1.8rem; font-weight:700;">{{ stats.pending }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #dc2626;">
+    <div style="font-size:.7rem; opacity:.6;">FLAGGED URGENT</div>
+    <div style="font-size:1.8rem; font-weight:700; color:#dc2626;">{{ stats.urgent }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #22c55e;">
+    <div style="font-size:.7rem; opacity:.6;">INTERVENTIONS ACTIVE</div>
+    <div style="font-size:1.8rem; font-weight:700; color:#22c55e;">{{ stats.active_interventions }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #06b6d4;">
+    <div style="font-size:.7rem; opacity:.6;">DECIDED THIS MONTH</div>
+    <div style="font-size:1.8rem; font-weight:700;">{{ stats.decided_month }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3 style="margin:0 0 .8rem 0; font-size:.95rem;">📋 Pending Decisions</h3>
+  
+  {% if decisions %}
+    {% for d in decisions %}
+    <div style="padding:.7rem; margin:.4rem 0; background:var(--s2); border-radius:8px; border-left:3px solid {% if d.hr_officer_decision == 'flag_urgent' %}#dc2626{% elif d.risk_level == 'critical' %}#dc2626{% elif d.risk_level == 'high' %}#ef4444{% else %}#f59e0b{% endif %};">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:.7rem;">
+        <div style="flex:1; min-width:220px;">
+          <strong style="font-size:.92rem;">{{ d.full_name }}</strong>
+          {% if d.hr_officer_decision == 'flag_urgent' %}
+          <span style="margin-left:.3rem; padding:.15rem .5rem; border-radius:99px; font-size:.7rem; font-weight:700; background:#dc262620; color:#dc2626;">⚠️ URGENT</span>
+          {% endif %}
+          <span style="margin-left:.3rem; padding:.15rem .5rem; border-radius:99px; font-size:.7rem; font-weight:600;
+                background:{% if d.risk_level == 'critical' %}#dc262620; color:#dc2626
+                {% elif d.risk_level == 'high' %}#ef444420; color:#ef4444
+                {% elif d.risk_level == 'medium' %}#f59e0b20; color:#f59e0b
+                {% else %}#22c55e20; color:#22c55e{% endif %};">
+            {{ d.risk_level|upper if d.risk_level else 'N/A' }} • {{ '%.0f'|format((d.churn_pct or 0)) }}%
+          </span>
+          <div style="font-size:.72rem; opacity:.65; margin-top:.2rem;">
+            {{ d.department or '—' }} • Validated by HR Officer {{ d.hr_officer_reviewed_at.strftime('%b %d') if d.hr_officer_reviewed_at else '—' }}
+          </div>
+        </div>
+        <a href="{{ url_for('hr_head_decision_page', assessment_id=d.id) }}" 
+           style="padding:.5rem 1rem; background:#dc2626; color:white; text-decoration:none; border-radius:6px; font-size:.82rem; font-weight:600;">
+          🎯 Decide →
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <p style="text-align:center; opacity:.6; padding:2rem;">No pending decisions ✓</p>
+  {% endif %}
+</div>
+{% endblock %}

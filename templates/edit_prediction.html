@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Edit Prediction — ChurnSense{% endblock %}
+{% block nav_history %}active{% endblock %}
+{% block page_title %}Edit Prediction{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('prediction_pdf', pred_id=pred.id) }}" class="btn btn-pdf">📄 Download PDF</a>
+<a href="{{ url_for('history') }}" class="btn btn-outline">← Back to History</a>
+{% endblock %}
+
+{% block extra_styles %}
+.content{max-width:740px;}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:1.2rem;}
+.info-item{background:var(--s2);border-radius:8px;padding:.6rem .8rem;}
+.info-label{font-size:.62rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:.2rem;}
+.info-value{font-size:.83rem;color:var(--text);font-weight:500;}
+input,select,textarea{width:100%;}
+textarea{resize:vertical;min-height:80px;}
+.btn-row{display:flex;gap:.7rem;margin-top:1rem;}
+/* Health Score Card */
+.hs-card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:1.2rem 1.4rem;margin-bottom:1rem;}
+.hs-circle-wrap{display:flex;align-items:center;gap:1.4rem;margin-bottom:1rem;}
+.hs-circle{width:72px;height:72px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--fh);border:3px solid;}
+.hs-circle-num{font-size:1.4rem;font-weight:800;line-height:1;}
+.hs-circle-lbl{font-size:.55rem;text-transform:uppercase;letter-spacing:.07em;margin-top:.1rem;}
+.hs-bar-full{height:8px;background:var(--s2);border-radius:99px;overflow:hidden;margin:.6rem 0 .3rem;}
+.hs-bar-fill{height:100%;border-radius:99px;transition:width .5s;}
+.hs-breakdown{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.8rem;}
+.hs-factor{background:var(--s2);border-radius:8px;padding:.5rem .7rem;}
+.hs-factor-lbl{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.2rem;}
+.hs-factor-val{font-size:.82rem;font-weight:600;color:var(--text);}
+/* Action Plan Card */
+.ap-card{background:var(--s1);border-radius:var(--r);padding:1.2rem 1.4rem;margin-bottom:1rem;border:1px solid var(--bd);}
+.ap-step{display:flex;align-items:flex-start;gap:.7rem;padding:.55rem .7rem;border-radius:8px;background:var(--s2);margin-bottom:.5rem;}
+.ap-step:last-child{margin-bottom:0;}
+.ap-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:700;color:#fff;flex-shrink:0;margin-top:.05rem;}
+.ap-txt{font-size:.82rem;color:var(--label);line-height:1.5;}
+{% endblock %}
+
+{% block content %}
+
+<!-- PREDICTION INFO -->
+<div class="card" style="margin-bottom:1rem;">
+  <div class="card-title">Prediction Details</div>
+  <div class="info-grid">
+    <div class="info-item">
+      <div class="info-label">Employee</div>
+      <div class="info-value">{{ pred.employee_name or '—' }}</div>
+    </div>
+    <div class="info-item">
+      <div class="info-label">Department</div>
+      <div class="info-value">{{ pred.department or '—' }}</div>
+    </div>
+    <div class="info-item">
+      <div class="info-label">Result</div>
+      <div class="info-value" style="color:{{ '#ef4444' if pred.churn_result=='Yes' else '#22c55e' }};">
+        {{ 'Likely to Churn' if pred.churn_result=='Yes' else 'Likely to Stay' }}
+      </div>
+    </div>
+    <div class="info-item">
+      <div class="info-label">Risk Level</div>
+      <div class="info-value"><span class="rp rp-{{ pred.risk_level }}">{{ pred.risk_level }}</span></div>
+    </div>
+    <div class="info-item">
+      <div class="info-label">Probability</div>
+      <div class="info-value">{{ pred.probability }}%</div>
+    </div>
+    <div class="info-item">
+      <div class="info-label">Date</div>
+      <div class="info-value" style="font-size:.75rem;">{{ pred.created_at.strftime('%d %b %Y') if pred.created_at else '—' }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- HEALTH SCORE CARD -->
+<div class="hs-card">
+  <div class="card-title">💯 Employee Health Score</div>
+  <div class="hs-circle-wrap">
+    <div class="hs-circle" style="border-color:{{ health_color }};color:{{ health_color }};">
+      <div class="hs-circle-num">{{ health_score }}</div>
+      <div class="hs-circle-lbl">/100</div>
+    </div>
+    <div style="flex:1;">
+      <div style="font-family:var(--fh);font-size:1rem;font-weight:700;color:{{ health_color }};">{{ health_label }}</div>
+      <div style="font-size:.78rem;color:var(--muted);margin:.2rem 0 .6rem;">Overall employee wellbeing score</div>
+      <div class="hs-bar-full">
+        <div class="hs-bar-fill" style="width:{{ health_score }}%;background:{{ health_color }};"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:.6rem;color:var(--muted);">
+        <span style="color:#ef4444;">At Risk</span>
+        <span style="color:#eab308;">Fair</span>
+        <span style="color:#3b82f6;">Good</span>
+        <span style="color:#22c55e;">Excellent</span>
+      </div>
+    </div>
+  </div>
+  <div class="hs-breakdown">
+    <div class="hs-factor">
+      <div class="hs-factor-lbl">Job Satisfaction</div>
+      <div class="hs-factor-val">{{ pred.job_satisfaction or '—' }} / 4</div>
+    </div>
+    <div class="hs-factor">
+      <div class="hs-factor-lbl">Work-Life Balance</div>
+      <div class="hs-factor-val">{{ pred.work_life_balance or '—' }} / 4</div>
+    </div>
+    <div class="hs-factor">
+      <div class="hs-factor-lbl">Performance Rating</div>
+      <div class="hs-factor-val">{{ pred.performance_rating or '—' }} / 4</div>
+    </div>
+    <div class="hs-factor">
+      <div class="hs-factor-lbl">Stability Score</div>
+      <div class="hs-factor-val">{{ (100 - pred.probability)|round|int }}%</div>
+    </div>
+  </div>
+</div>
+
+<!-- ACTION PLAN CARD -->
+<div class="ap-card" style="border-color:{{ action_plan.color }}22;">
+  <div class="card-title">🎯 Retention Action Plan</div>
+  <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:1rem;">
+    <span style="font-family:var(--fh);font-size:.85rem;font-weight:700;color:{{ action_plan.color }};">
+      {{ action_plan.title }}
+    </span>
+    <span class="rp rp-{{ pred.risk_level }}">{{ pred.risk_level }}</span>
+  </div>
+  {% for step in action_plan.steps %}
+  <div class="ap-step">
+    <div class="ap-num" style="background:{{ action_plan.color }};">{{ loop.index }}</div>
+    <div class="ap-txt">{{ step }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- EDIT FORM -->
+<div class="card">
+  <div class="card-title">Edit Information</div>
+  <form method="POST">
+    <div class="fg">
+      <label>Employee Name</label>
+      <input type="text" name="employee_name" value="{{ pred.employee_name or '' }}" placeholder="Employee name"/>
+    </div>
+    <div class="fg">
+      <label>Notes</label>
+      <textarea name="notes" placeholder="Add notes about this prediction...">{{ pred.notes or '' }}</textarea>
+    </div>
+    <div class="btn-row">
+      <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+      <a href="{{ url_for('history') }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

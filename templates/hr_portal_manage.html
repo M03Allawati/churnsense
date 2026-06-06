@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}Portal Management — ChurnSense{% endblock %}
+{% block nav_portal %}active{% endblock %}
+{% block page_title %}University Portal Management{% endblock %}
+
+{% block extra_styles %}
+.layout{display:grid;grid-template-columns:1fr 340px;gap:1.2rem;align-items:start;}
+.ann-item{background:var(--s2);border-radius:10px;padding:.9rem 1rem;margin-bottom:.6rem;border-left:3px solid var(--ac);position:relative;}
+.ann-item.inactive{opacity:.5;border-left-color:var(--muted);}
+.ann-title{font-size:.85rem;font-weight:600;color:var(--text);margin-bottom:.2rem;}
+.ann-content{font-size:.78rem;color:var(--muted);line-height:1.5;margin-bottom:.4rem;}
+.ann-meta{font-size:.65rem;color:var(--muted);}
+.ann-actions{display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap;}
+.ann-sent-badge{display:inline-flex;align-items:center;gap:.3rem;font-size:.62rem;background:rgba(34,197,94,.1);color:#4ade80;border:1px solid rgba(34,197,94,.2);padding:.1rem .45rem;border-radius:99px;margin-left:.4rem;}
+.link-card{background:var(--s2);border-radius:10px;padding:1rem;margin-bottom:.6rem;}
+.link-url{font-family:monospace;font-size:.72rem;color:#93c5fd;background:var(--s1);padding:.4rem .7rem;border-radius:6px;word-break:break-all;margin:.5rem 0;display:block;}
+.link-active{border-left:3px solid #22c55e;}
+.link-inactive{border-left:3px solid var(--muted);opacity:.6;}
+textarea{resize:vertical;min-height:80px;width:100%;}
+input[type=text],input[type=number],select{width:100%;}
+.copy-btn{background:var(--s2);border:1px solid var(--bd);border-radius:6px;color:var(--muted);font-size:.68rem;padding:.2rem .55rem;cursor:pointer;transition:all .15s;font-family:var(--fb);}
+.copy-btn:hover{color:var(--text);}
+.portal-preview{background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.15);border-radius:10px;padding:.8rem 1rem;margin-bottom:1rem;font-size:.78rem;color:#93c5fd;display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;}
+
+/* Email Recipients */
+.recipients-box{background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:.7rem;max-height:180px;overflow-y:auto;margin-top:.5rem;}
+.recipient-item{display:flex;align-items:center;gap:.5rem;padding:.25rem 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.recipient-item:last-child{border-bottom:none;}
+.recipient-item input[type=checkbox]{width:14px;height:14px;cursor:pointer;flex-shrink:0;}
+.recipient-item label{font-size:.77rem;color:var(--label);cursor:pointer;flex:1;}
+.recipient-item label span{color:var(--muted);font-size:.68rem;}
+.select-all-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;}
+.send-mode-tabs{display:flex;gap:.4rem;margin-bottom:.7rem;}
+.send-tab{flex:1;padding:.4rem;border-radius:7px;font-family:var(--fh);font-size:.72rem;font-weight:600;cursor:pointer;border:1px solid var(--bd);background:transparent;color:var(--muted);transition:all .15s;text-align:center;}
+.send-tab.active{background:var(--ac);color:#fff;border-color:var(--ac);}
+.recipients-section{display:none;}
+.recipients-section.show{display:block;}
+.emp-count{display:inline-flex;align-items:center;gap:.3rem;font-size:.7rem;color:var(--muted);background:var(--s2);padding:.15rem .5rem;border-radius:99px;}
+{% endblock %}
+
+{% block content %}
+
+{% set success_msg = request.args.get('success') %}
+{% set error_msg   = request.args.get('error') %}
+{% if success_msg %}<div class="success-msg">✅ {{ success_msg }}</div>{% endif %}
+{% if error_msg   %}<div class="error-msg">⚠️ {{ error_msg }}</div>{% endif %}
+
+<!-- PORTAL PREVIEW LINK -->
+{% if inst %}
+<div class="portal-preview">
+  <span>🌐 Public Portal: <strong>{{ url_for('university_portal', short_code=(inst.short_code or inst.short_name), _external=True) }}</strong></span>
+  <button class="copy-btn" onclick="copyText('{{ url_for('university_portal', short_code=(inst.short_code or inst.short_name), _external=True) }}')">📋 Copy</button>
+</div>
+{% endif %}
+
+<div class="layout">
+
+  <!-- ══ LEFT ══ -->
+  <div>
+
+    <!-- ANNOUNCEMENTS LIST -->
+    <div class="card" style="margin-bottom:1.2rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+        <div class="card-title" style="margin:0;">
+          📢 Announcements ({{ announcements|length }})
+          <span class="emp-count">👥 {{ employees|length }} employees</span>
+        </div>
+      </div>
+
+      {% if announcements %}
+        {% for ann in announcements %}
+        <div class="ann-item {{ '' if ann.is_active else 'inactive' }}">
+          <div class="ann-title">
+            {{ ann.title }}
+            {% if ann.email_sent %}
+            <span class="ann-sent-badge">📧 Sent to {{ ann.sent_count or 0 }}</span>
+            {% endif %}
+          </div>
+          {% if ann.content %}
+          <div class="ann-content">{{ ann.content }}</div>
+          {% endif %}
+          <div class="ann-meta">
+            📅 {{ ann.created_at.strftime('%d %b %Y · %H:%M') if ann.created_at else '—' }}
+            · by {{ ann.created_by_name or '—' }}
+            · {{ '✅ Visible' if ann.is_active else '🔒 Hidden' }}
+          </div>
+          <div class="ann-actions">
+            <form method="POST" action="{{ url_for('hr_toggle_announcement', ann_id=ann.id) }}" style="display:inline;">
+              <button type="submit" class="btn btn-sm {{ 'btn-delete' if ann.is_active else 'btn-edit' }}">
+                {{ 'Hide' if ann.is_active else 'Show' }}
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('hr_delete_announcement', ann_id=ann.id) }}" style="display:inline;"
+                  onsubmit="return confirm('Delete this announcement?')">
+              <button type="submit" class="btn btn-sm btn-delete">🗑️ Delete</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="text-align:center;padding:1.5rem;color:var(--muted);font-size:.82rem;">
+          No announcements yet. Add one using the form →
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- JOIN LINKS -->
+    <div class="card">
+      <div class="card-title">🔗 Smart Join Links ({{ join_links|length }})</div>
+      {% if join_links %}
+        {% for jl in join_links %}
+        {% set is_expired = jl.expires_at < now() if jl.expires_at else False %}
+        <div class="link-card {{ 'link-active' if jl.is_active and not is_expired else 'link-inactive' }}">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem;">
+            <span style="font-size:.78rem;font-weight:600;color:{{ '#4ade80' if jl.is_active and not is_expired else 'var(--muted)' }};">
+              {{ '✅ Active' if jl.is_active and not is_expired else '⏰ Expired' if is_expired else '🔒 Inactive' }}
+            </span>
+            <span style="font-size:.68rem;color:var(--muted);">Uses: {{ jl.use_count }}/{{ jl.max_uses }}</span>
+          </div>
+          <span class="link-url">{{ url_for('smart_join', token=jl.token, _external=True) }}</span>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-bottom:.5rem;">
+            <span>Expires: {{ jl.expires_at.strftime('%d %b %Y') if jl.expires_at else '—' }}</span>
+            <span>by {{ jl.created_by_name or '—' }}</span>
+          </div>
+          <div style="display:flex;gap:.4rem;">
+            {% if jl.is_active and not is_expired %}
+            <button class="copy-btn" onclick="copyText('{{ url_for('smart_join', token=jl.token, _external=True) }}')">📋 Copy Link</button>
+            <form method="POST" action="{{ url_for('hr_deactivate_join_link', link_id=jl.id) }}" style="display:inline;">
+              <button type="submit" class="btn btn-sm btn-delete">Deactivate</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="text-align:center;padding:1.5rem;color:var(--muted);font-size:.82rem;">
+          No join links yet. Generate one →
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- ══ RIGHT ══ -->
+  <div style="position:sticky;top:70px;">
+
+    <!-- ══ ADD ANNOUNCEMENT FORM ══ -->
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="card-title">➕ Add Announcement</div>
+      <form method="POST" action="{{ url_for('hr_add_announcement') }}" id="annForm">
+
+        <div class="fg">
+          <label>Title</label>
+          <input type="text" name="title" placeholder="Announcement title" required/>
+        </div>
+
+        <div class="fg">
+          <label>Content (optional)</label>
+          <textarea name="content" placeholder="Add details..."></textarea>
+        </div>
+
+        <!-- ══ EMAIL SEND OPTIONS ══ -->
+        <div style="background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:.9rem;margin-top:.7rem;">
+          <div style="font-size:.68rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.7rem;">
+            📧 Email Notification
+          </div>
+
+          <!-- SEND MODE TABS -->
+          <div class="send-mode-tabs">
+            <button type="button" class="send-tab active" onclick="setSendMode('none', this)">
+              🔕 No Email
+            </button>
+            <button type="button" class="send-tab" onclick="setSendMode('all', this)">
+              📤 All ({{ employees|length }})
+            </button>
+            <button type="button" class="send-tab" onclick="setSendMode('select', this)">
+              ✏️ Select
+            </button>
+          </div>
+
+          <input type="hidden" name="send_mode" id="sendModeInput" value="none"/>
+
+          <!-- ALL EMPLOYEE INFO -->
+          <div id="modeAll" class="recipients-section">
+            <div style="background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);border-radius:8px;padding:.65rem .8rem;font-size:.78rem;color:#4ade80;">
+              ✅ Announcement will be emailed to all <strong>{{ employees|length }}</strong> employees of {{ inst.name if inst else 'your institution' }}.
+            </div>
+          </div>
+
+          <!-- SELECT SPECIFIC -->
+          <div id="modeSelect" class="recipients-section">
+            {% if employees %}
+            <div class="select-all-row">
+              <label style="font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:.4rem;cursor:pointer;">
+                <input type="checkbox" id="selectAllChk" onchange="toggleSelectAll(this)" style="width:14px;height:14px;"/>
+                Select All
+              </label>
+              <span id="selectedCount" style="font-size:.68rem;color:var(--ac);">0 selected</span>
+            </div>
+            <div class="recipients-box">
+              {% for emp in employees %}
+              <div class="recipient-item">
+                <input type="checkbox" name="recipient_ids" value="{{ emp.id }}"
+                       id="emp_{{ emp.id }}" class="emp-checkbox"
+                       onchange="updateSelectedCount()"/>
+                <label for="emp_{{ emp.id }}">
+                  {{ emp.full_name }}
+                  <span>· {{ emp.email }}</span>
+                  {% if emp.department %}
+                  <span>· {{ emp.department }}</span>
+                  {% endif %}
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div style="text-align:center;padding:1rem;color:var(--muted);font-size:.78rem;">
+              No staff registered yet.
+            </div>
+            {% endif %}
+          </div>
+
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:.8rem;">
+          📢 Post Announcement
+        </button>
+      </form>
+    </div>
+
+    <!-- ══ GENERATE JOIN LINK ══ -->
+    <div class="card">
+      <div class="card-title">🔗 Generate Smart Join Link</div>
+      <p style="font-size:.78rem;color:var(--muted);margin-bottom:1rem;line-height:1.6;">
+        Share this link with staff. Clicking it takes them directly to your institution's registration page.
+      </p>
+      <form method="POST" action="{{ url_for('hr_generate_join_link') }}">
+        <div class="fg">
+          <label>Link Valid For</label>
+          <select name="expiry_days">
+            <option value="1">1 day</option>
+            <option value="3">3 days</option>
+            <option value="7" selected>7 days</option>
+            <option value="14">14 days</option>
+            <option value="30">30 days</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Max Uses</label>
+          <input type="number" name="max_uses" value="500" min="1"/>
+          <span style="font-size:.62rem;color:var(--muted);margin-top:.2rem;display:block;">Maximum staff who can use this link</span>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
+          🔗 Generate Join Link
+        </button>
+      </form>
+      <p style="font-size:.68rem;color:#f87171;margin-top:.6rem;">
+        ⚠️ Generating a new link will deactivate the current one.
+      </p>
+    </div>
+
+  </div>
+</div>
+
+<!-- COPY TOAST -->
+<div id="copyToast" style="position:fixed;bottom:1.5rem;right:1.5rem;background:#22c55e;color:#fff;padding:.6rem 1.2rem;border-radius:9px;font-family:var(--fh);font-size:.78rem;font-weight:600;display:none;z-index:999;">
+  ✅ Copied to clipboard!
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+// ── Copy to clipboard ──
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const toast = document.getElementById('copyToast');
+    toast.style.display = 'block';
+    setTimeout(() => toast.style.display = 'none', 2000);
+  });
+}
+
+// ── Send Mode Tabs ──
+function setSendMode(mode, btn) {
+  document.getElementById('sendModeInput').value = mode;
+  document.querySelectorAll('.send-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('modeAll').classList.toggle('show', mode === 'all');
+  document.getElementById('modeSelect').classList.toggle('show', mode === 'select');
+  // Reset checkboxes when switching
+  if (mode !== 'select') {
+    document.querySelectorAll('.emp-checkbox').forEach(c => c.checked = false);
+    updateSelectedCount();
+  }
+}
+
+// ── Select All ──
+function toggleSelectAll(master) {
+  document.querySelectorAll('.emp-checkbox').forEach(c => c.checked = master.checked);
+  updateSelectedCount();
+}
+
+// ── Count Selected ──
+function updateSelectedCount() {
+  const count = document.querySelectorAll('.emp-checkbox:checked').length;
+  document.getElementById('selectedCount').textContent = count + ' selected';
+  const master = document.getElementById('selectAllChk');
+  const total  = document.querySelectorAll('.emp-checkbox').length;
+  if (master) master.checked = count === total && total > 0;
+}
+{% endblock %}

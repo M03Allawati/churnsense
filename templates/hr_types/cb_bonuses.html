@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('💰', 'Bonus Distribution', 'Performance and special bonuses', '#eab308') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  {{ kpi_card('Year Total', "%.0f"|format(stats.total_paid) ~ ' OMR', 'Paid this year', '#eab308', '💰') }}
+  {{ kpi_card('Bonuses Granted', stats.count_this_year, 'This year', '#3b82f6', '🏆') }}
+  {{ kpi_card('Average Amount', "%.0f"|format(stats.avg_amount) ~ ' OMR', 'Per bonus', '#22c55e', '📊') }}
+</div>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+  <h3 style="margin:0; color:#eab308;">💵 Recent Bonuses</h3>
+  <button class="ultra-btn" style="background:#eab308; color:#1f2937;" onclick="openModal('grantBonusModal')">+ Grant Bonus</button>
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  {% if recent_bonuses %}
+  <div style="overflow-x:auto;">
+  <table style="width:100%; border-collapse:collapse; font-size:.85rem;">
+    <thead><tr style="border-bottom:2px solid var(--bd);">
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">EMPLOYEE</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">TYPE</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">REASON</th>
+      <th style="text-align:right; padding:.6rem; color:#94a3b8; font-size:.7rem;">AMOUNT</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">DATE</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">ACTIONS</th>
+    </tr></thead>
+    <tbody>
+    {% for b in recent_bonuses %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.55rem .6rem;"><strong>{{ b.employee_name }}</strong><br><small style="opacity:.6;">{{ b.department or '' }}</small></td>
+      <td style="padding:.55rem .6rem;">{{ b.bonus_type.replace('_',' ').title() }}</td>
+      <td style="padding:.55rem .6rem; font-size:.8rem; max-width:200px;">{{ (b.reason[:50] + '...') if b.reason and b.reason|length > 50 else (b.reason or '—') }}</td>
+      <td style="padding:.55rem .6rem; text-align:right; font-weight:700; color:#fbbf24;">{{ "%.0f"|format(b.amount or 0) }} OMR</td>
+      <td style="padding:.55rem .6rem; text-align:center; font-size:.78rem; opacity:.7;">{{ b.granted_at.strftime('%b %d') if b.granted_at else '' }}</td>
+      <td style="padding:.55rem .6rem; text-align:center; white-space:nowrap;">
+        <button class="ultra-btn ultra-btn-sm ultra-btn-secondary" title="View details"
+          onclick="viewBonus('{{ b.employee_name|e }}', '{{ (b.department or '—')|e }}', '{{ b.bonus_type.replace('_',' ').title() }}', '{{ "%.0f"|format(b.amount or 0) }}', '{{ (b.reason or '—')|e }}', '{{ b.granted_at.strftime('%Y-%m-%d') if b.granted_at else '—' }}', '{{ b.paid_at.strftime('%Y-%m-%d') if b.paid_at else 'Not paid' }}')">👁️ View</button>
+        <button class="ultra-btn ultra-btn-sm" style="background:#3b82f6; color:#fff;" title="Edit"
+          onclick="editBonus({{ b.id }}, '{{ b.bonus_type }}', '{{ b.amount or 0 }}', '{{ (b.reason or '')|e }}')">✏️</button>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}{{ empty_state('💰', 'No bonuses granted yet', 'Click "+ Grant Bonus" to reward an employee.') }}{% endif %}
+</div>
+
+<div id="grantBonusModal" class="ultra-modal">
+  <div class="ultra-modal-content">
+    <div class="ultra-modal-header"><h2 style="color:#eab308;">💰 Grant Bonus</h2><button class="ultra-modal-close" onclick="closeModal('grantBonusModal')">×</button></div>
+    <form onsubmit="event.preventDefault(); ajaxForm(this);" action="/api/bonus/grant">
+      <div class="ultra-form-group"><label>Employee *</label>
+        <select name="employee_id" class="ultra-form-control" required>
+          <option value="">-- Select --</option>
+          {% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }} {% if e.department %}({{ e.department }}){% endif %}</option>{% endfor %}
+        </select>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.7rem;">
+        <div class="ultra-form-group"><label>Bonus Type</label>
+          <select name="bonus_type" class="ultra-form-control">
+            <option value="performance" selected>🎯 Performance</option>
+            <option value="annual">📅 Annual</option>
+            <option value="project">📋 Project Completion</option>
+            <option value="referral">🤝 Referral</option>
+            <option value="sign_on">✍️ Sign-on</option>
+            <option value="retention">🛡️ Retention</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="ultra-form-group"><label>Amount (OMR) *</label><input type="number" name="amount" class="ultra-form-control" step="50" min="50" required></div>
+      </div>
+      <div class="ultra-form-group"><label>Reason</label><textarea name="reason" class="ultra-form-control" rows="3" placeholder="Why is this bonus being granted?"></textarea></div>
+      <div class="ultra-form-actions">
+        <button type="button" class="ultra-btn ultra-btn-secondary" onclick="closeModal('grantBonusModal')">Cancel</button>
+        <button type="submit" class="ultra-btn" style="background:#eab308; color:#1f2937;">💰 Grant Bonus</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- View Bonus Modal -->
+<div id="viewBonusModal" class="ultra-modal">
+  <div class="ultra-modal-content">
+    <div class="ultra-modal-header"><h2 style="color:#eab308;">💰 Bonus Details</h2><button class="ultra-modal-close" onclick="closeModal('viewBonusModal')">×</button></div>
+    <div style="display:flex; flex-direction:column; gap:.7rem; font-size:.88rem;">
+      <div style="display:flex; justify-content:space-between; padding:.5rem 0; border-bottom:1px solid var(--bd);"><span style="opacity:.6;">Employee</span><strong id="vbn_emp"></strong></div>
+      <div style="display:flex; justify-content:space-between; padding:.5rem 0; border-bottom:1px solid var(--bd);"><span style="opacity:.6;">Department</span><strong id="vbn_dept"></strong></div>
+      <div style="display:flex; justify-content:space-between; padding:.5rem 0; border-bottom:1px solid var(--bd);"><span style="opacity:.6;">Type</span><strong id="vbn_type"></strong></div>
+      <div style="display:flex; justify-content:space-between; padding:.5rem 0; border-bottom:1px solid var(--bd);"><span style="opacity:.6;">Amount</span><strong id="vbn_amount" style="color:#fbbf24; font-size:1.1rem;"></strong></div>
+      <div style="padding:.5rem 0; border-bottom:1px solid var(--bd);"><div style="opacity:.6; margin-bottom:.3rem;">Reason</div><div id="vbn_reason" style="font-size:.85rem; line-height:1.5;"></div></div>
+      <div style="display:flex; justify-content:space-between; padding:.5rem 0; border-bottom:1px solid var(--bd);"><span style="opacity:.6;">Granted</span><strong id="vbn_granted"></strong></div>
+      <div style="display:flex; justify-content:space-between; padding:.5rem 0;"><span style="opacity:.6;">Paid</span><strong id="vbn_paid"></strong></div>
+    </div>
+    <div class="ultra-form-actions"><button type="button" class="ultra-btn ultra-btn-secondary" onclick="closeModal('viewBonusModal')">Close</button></div>
+  </div>
+</div>
+<!-- Edit Bonus Modal -->
+<div id="editBonusModal" class="ultra-modal">
+  <div class="ultra-modal-content">
+    <div class="ultra-modal-header"><h2 style="color:#3b82f6;">✏️ Edit Bonus</h2><button class="ultra-modal-close" onclick="closeModal('editBonusModal')">×</button></div>
+    <form onsubmit="event.preventDefault(); ajaxForm(this);" id="editBonusForm" action="">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.7rem;">
+        <div class="ultra-form-group"><label>Bonus Type</label>
+          <select name="bonus_type" id="ebn_type" class="ultra-form-control">
+            <option value="performance">🎯 Performance</option>
+            <option value="annual">📅 Annual</option>
+            <option value="project">📋 Project Completion</option>
+            <option value="referral">🤝 Referral</option>
+            <option value="sign_on">✍️ Sign-on</option>
+            <option value="retention">🛡️ Retention</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="ultra-form-group"><label>Amount (OMR) *</label><input type="number" name="amount" id="ebn_amount" class="ultra-form-control" step="50" min="50" required></div>
+      </div>
+      <div class="ultra-form-group"><label>Reason</label><textarea name="reason" id="ebn_reason" class="ultra-form-control" rows="3"></textarea></div>
+      <div class="ultra-form-actions">
+        <button type="button" class="ultra-btn ultra-btn-secondary" onclick="closeModal('editBonusModal')">Cancel</button>
+        <button type="submit" class="ultra-btn" style="background:#3b82f6; color:#fff;">💾 Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+function editBonus(id, type, amount, reason) {
+  document.getElementById('ebn_type').value = type;
+  document.getElementById('ebn_amount').value = amount;
+  document.getElementById('ebn_reason').value = reason;
+  document.getElementById('editBonusForm').action = '/api/bonus/' + id + '/update';
+  openModal('editBonusModal');
+}
+</script>
+<script>
+function viewBonus(emp, dept, type, amount, reason, granted, paid) {
+  document.getElementById('vbn_emp').textContent = emp;
+  document.getElementById('vbn_dept').textContent = dept;
+  document.getElementById('vbn_type').textContent = type;
+  document.getElementById('vbn_amount').textContent = amount + ' OMR';
+  document.getElementById('vbn_reason').textContent = reason;
+  document.getElementById('vbn_granted').textContent = granted;
+  document.getElementById('vbn_paid').textContent = paid;
+  openModal('viewBonusModal');
+}
+</script>
+{% endblock %}

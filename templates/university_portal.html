@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{{ inst.name }} — ChurnSense</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#080c14;--s1:#0f1623;--s2:#151e2e;--bd:rgba(255,255,255,.07);--ac:#3b82f6;--text:#e2e8f0;--muted:#64748b;--fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;}
+.box{width:100%;max-width:500px;text-align:center;}
+.logo{font-family:var(--fh);font-size:1.5rem;font-weight:800;margin-bottom:2rem;}
+.logo span{color:var(--ac);}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:2rem;}
+.inst-icon{width:64px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:1rem;font-weight:800;color:#fff;margin:0 auto 1rem;background:{{ inst.logo_color or '#3b82f6' }};}
+h2{font-family:var(--fh);font-size:1.2rem;font-weight:700;margin-bottom:.4rem;}
+p{font-size:.83rem;color:var(--muted);margin-bottom:1.5rem;line-height:1.6;}
+.btn{display:block;width:100%;padding:.7rem;background:var(--ac);color:#fff;border:none;border-radius:9px;font-family:var(--fh);font-size:.85rem;font-weight:700;cursor:pointer;text-decoration:none;margin-bottom:.6rem;transition:background .15s;}
+.btn:hover{background:#2563eb;}
+.btn-out{background:transparent;color:var(--muted);border:1px solid var(--bd);border-radius:9px;padding:.6rem;font-size:.82rem;font-family:var(--fh);font-weight:600;display:block;text-align:center;text-decoration:none;transition:all .15s;}
+.btn-out:hover{color:var(--text);}
+.coming{font-size:.72rem;color:var(--muted);margin-top:1rem;}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">Churn<span>Sense</span></div>
+  <div class="card">
+    <div class="inst-icon">{{ (inst.short_code or inst.short_name or inst.name[:3]).upper()[:4] }}</div>
+    <h2>{{ inst.name }}</h2>
+    <p>📍 {{ inst.city or 'Oman' }} &nbsp;|&nbsp;
+       {{ 'Public' if inst.type == 'public' else 'Private' }}
+       {% if inst.staff_domain %}&nbsp;|&nbsp; @{{ inst.staff_domain }}{% endif %}
+    </p>
+    <a href="{{ url_for('employee_register', short_code=inst.short_code or inst.short_name) }}" class="btn">
+      📝 Register as Employee
+    </a>
+    <a href="{{ url_for('login') }}" class="btn-out">← Already have an account? Sign In</a>
+    <a href="{{ url_for('home') }}" class="btn-out" style="margin-top:.4rem;">← Back to Institutions</a>
+    <p class="coming">⚙️ Full portal page coming in next step...</p>
+  </div>
+</div>
+</body>
+</html>

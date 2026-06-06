@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Run Final Prediction — ChurnSense{% endblock %}
+{% block content %}
+<style>
+  .rf-wrap{max-width:760px;margin:0 auto;padding:14px 4px 48px;color:#e2e8f0;text-align:center}
+  .rf-ok{display:inline-flex;align-items:center;gap:9px;background:#064e3b33;border:1px solid #10b98155;border-radius:20px;padding:7px 16px;color:#6ee7b7;font-size:.85rem;font-weight:600;margin-bottom:22px}
+  .rf-card{background:linear-gradient(135deg,#1e1b4b,#0f172a);border:1px solid #4f46e555;border-radius:18px;padding:34px 30px}
+  .rf-icon{font-size:3rem;margin-bottom:10px}
+  .rf-card h1{font-size:1.4rem;margin:0 0 6px}
+  .rf-sub{color:#a5b4fc;font-size:.9rem;margin-bottom:22px}
+  .rf-inputs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 auto 24px;max-width:460px;text-align:left}
+  .rf-in{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:11px 14px;display:flex;align-items:center;gap:10px}
+  .rf-in .i{font-size:1.1rem}.rf-in .t{font-size:.82rem;color:#cbd5e1}
+  .rf-btn{display:inline-flex;align-items:center;gap:9px;background:linear-gradient(135deg,#6366f1,#4f46e5);border:none;border-radius:11px;padding:14px 30px;color:#fff;font-size:1rem;font-weight:700;cursor:pointer;transition:opacity .2s}
+  .rf-btn:disabled{opacity:.6;cursor:default}
+  .rf-status{margin-top:18px;font-size:.9rem;color:#cbd5e1;min-height:24px}
+  .rf-result{display:none;margin-top:20px;padding:18px;background:#0f172a;border:1px solid #1e293b;border-radius:12px}
+  .rf-result .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .rf-result .m .v{font-size:1.6rem;font-weight:800}
+  .rf-result .m .k{font-size:.72rem;color:#94a3b8;text-transform:uppercase}
+  .rf-spinner{display:inline-block;width:16px;height:16px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:rfspin .7s linear infinite;vertical-align:middle}
+  @keyframes rfspin{to{transform:rotate(360deg)}}
+</style>
+<div class="rf-wrap">
+  <div class="rf-ok">✅ Decision recorded: {{ decision|replace('_',' ')|title }}</div>
+  <div class="rf-card">
+    <div class="rf-icon">🧠</div>
+    <h1>Run Final Calibrated Prediction</h1>
+    <div class="rf-sub">Fuse the full workflow into one calibrated verdict for {{ staff.full_name }}</div>
+
+    <div class="rf-inputs">
+      <div class="rf-in"><span class="i">🤖</span><span class="t">ML model prediction (RF + Neural Net)</span></div>
+      <div class="rf-in"><span class="i">👥</span><span class="t">{{ n_reviews }} officer review(s)</span></div>
+      <div class="rf-in"><span class="i">🎓</span><span class="t">HoD 360 assessment</span></div>
+      <div class="rf-in"><span class="i">⚖️</span><span class="t">Your final decision</span></div>
+    </div>
+
+    <button id="rf-run" class="rf-btn" onclick="runFinal()">🧠 Run Final Calibrated Prediction</button>
+    <div id="rf-status" class="rf-status"></div>
+
+    <div id="rf-result" class="rf-result">
+      <div class="grid">
+        <div class="m"><div class="v" id="rf-final" style="color:#ef4444">—</div><div class="k">Final Calibrated Risk</div></div>
+        <div class="m"><div class="v" id="rf-conf" style="color:#a5b4fc">—</div><div class="k">Process Confidence</div></div>
+        <div class="m"><div class="v" id="rf-acc" style="color:#6ee7b7">—</div><div class="k">Model Accuracy</div></div>
+        <div class="m"><div class="v" id="rf-cons" style="color:#fbbf24">—</div><div class="k">Consensus</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+async function runFinal(){
+  const btn = document.getElementById('rf-run');
+  const st  = document.getElementById('rf-status');
+  btn.disabled = true;
+  st.innerHTML = '<span class="rf-spinner"></span> Running multi-stakeholder calibration…';
+  try{
+    const res = await fetch('{{ url_for("api_hr_head_run_final_ml", assessment_id=aid) }}', {method:'POST'});
+    const d = await res.json();
+    if(d.success){
+      const fcol = d.final_pct > 60 ? '#ef4444' : (d.final_pct > 30 ? '#f59e0b' : '#22c55e');
+      document.getElementById('rf-final').textContent = d.final_pct + '%';
+      document.getElementById('rf-final').style.color = fcol;
+      document.getElementById('rf-conf').textContent = d.process_conf + '%';
+      document.getElementById('rf-acc').textContent = d.model_acc + '%';
+      document.getElementById('rf-cons').textContent = d.consensus;
+      document.getElementById('rf-result').style.display = 'block';
+      st.innerHTML = '✅ Calibration complete. Opening full report…';
+      setTimeout(()=>{ location.href = d.summary_url; }, 2200);
+    }else{
+      btn.disabled = false;
+      st.innerHTML = '❌ ' + (d.message || 'Error');
+    }
+  }catch(e){
+    btn.disabled = false;
+    st.innerHTML = '❌ ' + e;
+  }
+}
+</script>
+{% endblock %}

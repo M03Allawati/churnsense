@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Edit Institution — ChurnSense</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#080c14;--s1:#0f1623;--s2:#151e2e;--bd:rgba(255,255,255,.07);--ac:#3b82f6;--text:#e2e8f0;--muted:#64748b;--label:#94a3b8;--r:12px;--nw:220px;--fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);font-weight:300;min-height:100vh;display:flex;}
+a{color:inherit;text-decoration:none;}
+.sidebar{width:var(--nw);min-height:100vh;background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;position:fixed;top:0;left:0;}
+.sb-logo{padding:1.2rem 1.3rem;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:.6rem;}
+.sb-logo-icon{width:32px;height:32px;border-radius:8px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:.8rem;font-weight:800;color:#fff;}
+.sb-logo-text{font-family:var(--fh);font-size:1rem;font-weight:700;}
+.sb-logo-text span{color:var(--ac);}
+.nav{padding:.5rem 0;flex:1;}
+.nav-lbl{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:.5rem 1.3rem .2rem;opacity:.6;}
+.nav-a{display:flex;align-items:center;gap:.6rem;padding:.48rem 1.3rem;font-size:.82rem;color:var(--label);border-left:2.5px solid transparent;transition:all .15s;}
+.nav-a:hover{color:var(--text);background:rgba(255,255,255,.04);}
+.nav-a.active{color:var(--ac);border-left-color:var(--ac);background:rgba(59,130,246,.08);}
+.sb-foot{padding:.8rem 1.3rem;border-top:1px solid var(--bd);}
+.user-chip{display:flex;align-items:center;gap:.6rem;padding:.4rem .5rem;border-radius:8px;}
+.user-av{width:28px;height:28px;border-radius:7px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#fff;font-family:var(--fh);}
+.user-name{font-size:.78rem;font-weight:500;}
+.user-role{font-size:.62rem;color:var(--muted);}
+.main{margin-left:var(--nw);flex:1;display:flex;flex-direction:column;}
+.topbar{height:56px;background:var(--s1);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 1.5rem;gap:1rem;}
+.topbar-title{font-family:var(--fh);font-size:.95rem;font-weight:600;flex:1;}
+.content{padding:1.6rem 1.5rem;flex:1;max-width:600px;}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:1.4rem 1.6rem;}
+.card-title{font-family:var(--fh);font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;}
+.fg{display:flex;flex-direction:column;gap:.28rem;margin-bottom:.85rem;}
+label{font-size:.67rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--label);}
+input{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:9px;color:var(--text);font-family:var(--fb);font-size:.85rem;padding:.6rem .8rem;outline:none;transition:border-color .2s;}
+input:focus{border-color:var(--ac);}
+input::placeholder{color:var(--muted);}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:.7rem .8rem;background:var(--s2);border-radius:9px;margin-bottom:.85rem;}
+.toggle-label{font-size:.83rem;color:var(--label);}
+.toggle{position:relative;width:38px;height:22px;}
+.toggle input{opacity:0;width:0;height:0;}
+.slider{position:absolute;cursor:pointer;inset:0;background:#334155;border-radius:99px;transition:.3s;}
+.slider:before{content:'';position:absolute;width:16px;height:16px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;}
+input:checked + .slider{background:var(--ac);}
+input:checked + .slider:before{transform:translateX(16px);}
+.btn-row{display:flex;gap:.7rem;margin-top:1rem;}
+.btn{padding:.55rem 1.2rem;border-radius:9px;font-family:var(--fh);font-size:.82rem;font-weight:700;cursor:pointer;border:none;transition:all .15s;}
+.btn-primary{background:var(--ac);color:#fff;}
+.btn-primary:hover{background:#2563eb;}
+.btn-outline{background:transparent;color:var(--label);border:1px solid rgba(255,255,255,.15);text-decoration:none;display:inline-flex;align-items:center;}
+.btn-outline:hover{color:var(--text);}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-icon">CS</div>
+    <div class="sb-logo-text">Churn<span>Sense</span></div>
+  </div>
+  <nav class="nav">
+    <div class="nav-lbl">Main</div>
+    <a href="{{ url_for('dashboard') }}" class="nav-a">📊 Dashboard</a>
+    <a href="{{ url_for('predict') }}" class="nav-a">🧠 New Prediction</a>
+    <a href="{{ url_for('history') }}" class="nav-a">🕐 History</a>
+    <a href="{{ url_for('upload_csv') }}" class="nav-a">📤 Bulk Upload</a>
+    <div class="nav-lbl" style="margin-top:.4rem;">Admin</div>
+    <a href="{{ url_for('admin_users') }}" class="nav-a">👥 Users</a>
+    <a href="{{ url_for('admin_institutions') }}" class="nav-a active">🏛️ Institutions</a>
+    <a href="{{ url_for('settings') }}" class="nav-a">⚙️ Settings</a>
+  </nav>
+  {% if current_user %}
+  <div class="sb-foot">
+    <div class="user-chip">
+      <div class="user-av">{{ current_user.full_name[:2].upper() }}</div>
+      <div>
+        <div class="user-name">{{ current_user.full_name }}</div>
+        <div class="user-role">{{ current_user.role.replace('_',' ') }}</div>
+      </div>
+    </div>
+    <a href="{{ url_for('profile') }}" style="display:flex;align-items:center;gap:.5rem;padding:.4rem .5rem;margin-top:.2rem;border-radius:7px;font-size:.76rem;color:var(--label);" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--label)'">👤 My Profile</a>
+    <a href="{{ url_for('logout') }}" style="display:flex;align-items:center;gap:.5rem;padding:.4rem .5rem;margin-top:.2rem;border-radius:7px;font-size:.76rem;color:var(--muted);" onmouseover="this.style.color='#f87171'" onmouseout="this.style.color='var(--muted)'">↩ Sign out</a>
+  </div>
+  {% endif %}
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <span class="topbar-title">Edit Institution</span>
+    <a href="{{ url_for('admin_institutions') }}" class="btn btn-outline">← Back to Institutions</a>
+  </header>
+  <div class="content">
+    <div class="card">
+      <div class="card-title">Institution Information</div>
+      <form method="POST">
+        <div class="fg">
+          <label>Institution Name</label>
+          <input type="text" name="name" value="{{ inst.name }}" placeholder="Full institution name" required/>
+        </div>
+        <div class="fg">
+          <label>Short Name</label>
+          <input type="text" name="short_name" value="{{ inst.short_name }}" placeholder="e.g. MU" maxlength="10" required/>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">Institution Active</span>
+          <label class="toggle">
+            <input type="checkbox" name="is_active" {% if inst.is_active %}checked{% endif %}/>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+          <a href="{{ url_for('admin_institutions') }}" class="btn btn-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

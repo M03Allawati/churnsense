@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Department Heads · ChurnSense{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">🏛️ Department Heads</h1>
+  <a href="{{ url_for('dept_head_assign') }}" class="btn btn-primary">➕ Assign Head</a>
+</div>
+
+<div class="card">
+  {% if heads %}
+  <div class="tw">
+    <table>
+      <thead>
+        <tr>
+          <th>Department</th>
+          <th>Head</th>
+          <th>Email</th>
+          <th>Role</th>
+          {% if is_super_admin %}<th>Institution</th>{% endif %}
+          <th>Assigned</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in heads %}
+        <tr>
+          <td><strong>{{ h.department }}</strong></td>
+          <td>{{ h.head_name }}</td>
+          <td>{{ h.head_email }}</td>
+          <td><small>{{ h.head_role|replace('_',' ')|title }}</small></td>
+          {% if is_super_admin %}<td>{{ h.inst_name }}</td>{% endif %}
+          <td><small>{{ h.assigned_at }}</small></td>
+          <td>
+            <form method="POST" action="{{ url_for('dept_head_remove', dh_id=h.id) }}" style="display:inline;" onsubmit="return confirm('Remove this department head assignment?');">
+              <button type="submit" class="btn btn-sm" style="background:rgba(239,68,68,0.1);color:#fca5a5;">🗑️ Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🏛️</div>
+    <div class="empty-title">No department heads assigned</div>
+    <div class="empty-sub">Assign HoDs so reviews can auto-suggest supervisors.</div>
+    <a href="{{ url_for('dept_head_assign') }}" class="btn btn-primary" style="margin-top:1rem;">➕ Assign First Head</a>
+  </div>
+  {% endif %}
+</div>
+
+<style>
+.empty-state { text-align:center; padding:3rem 1rem; }
+.empty-icon { font-size:3rem; opacity:0.3; margin-bottom:1rem; }
+.empty-title { font-size:1.05rem; font-weight:600; }
+.empty-sub { font-size:0.85rem; color:var(--mut); }
+.page-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:1rem; }
+</style>
+{% endblock %}

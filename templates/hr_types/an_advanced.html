@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block head_extra %}
+<style>
+.analyst-header { background: linear-gradient(135deg, #8b5cf615, transparent); border: 1px solid #8b5cf640; border-radius: 14px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; }
+.analyst-header h2 { margin: 0 0 .3rem 0; font-size: 1.3rem; color: #8b5cf6; }
+.analyst-header p { margin: 0; opacity: .8; font-size: .85rem; }
+.an-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+.an-kpi { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1rem 1.2rem; }
+.an-kpi-label { font-size: .7rem; opacity: .6; letter-spacing: 1px; text-transform: uppercase; margin-bottom: .3rem; }
+.an-kpi-value { font-size: 1.8rem; font-weight: 700; color: #8b5cf6; }
+.an-kpi-sub { font-size: .75rem; opacity: .65; margin-top: .2rem; }
+.an-card { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1.2rem; margin-bottom: 1rem; }
+.an-card h3 { margin: 0 0 .8rem 0; font-size: 1rem; color: #c4b5fd; }
+.an-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 900px) { .an-grid-2 { grid-template-columns: 1fr; } }
+.chart-container { position: relative; height: 280px; }
+.chart-container-lg { position: relative; height: 360px; }
+.feature-row { display: flex; align-items: center; padding: .6rem .8rem; border-bottom: 1px solid var(--bd); }
+.feature-row:last-child { border-bottom: none; }
+.feature-name { font-weight: 600; min-width: 200px; }
+.feature-bar { flex: 1; height: 18px; background: #8b5cf620; border-radius: 9px; overflow: hidden; margin: 0 1rem; }
+.feature-bar-fill { height: 100%; background: linear-gradient(90deg, #8b5cf6, #c4b5fd); border-radius: 9px; }
+.feature-pct { min-width: 60px; text-align: right; font-weight: 600; color: #8b5cf6; }
+.feature-cat { font-size: .7rem; opacity: .6; min-width: 110px; text-transform: uppercase; letter-spacing: .5px; }
+.export-card { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1.2rem; display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; transition: all .15s; }
+.export-card:hover { border-color: #8b5cf6; transform: translateX(4px); }
+.export-icon { font-size: 2rem; }
+.export-info { flex: 1; }
+.export-title { font-weight: 600; margin-bottom: .2rem; }
+.export-meta { font-size: .75rem; opacity: .65; }
+.export-btn { background: #8b5cf6; color: white; border: none; padding: .5rem 1.2rem; border-radius: 8px; cursor: pointer; font-weight: 600; text-decoration: none; }
+.export-btn:hover { background: #7c3aed; }
+.report-template { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1.2rem; cursor: pointer; transition: all .15s; }
+.report-template:hover { border-color: #8b5cf6; transform: translateY(-2px); }
+.report-template h4 { margin: 0 0 .5rem 0; color: #c4b5fd; }
+.report-template p { margin: 0 0 .5rem 0; font-size: .8rem; opacity: .75; }
+.report-template .meta { font-size: .7rem; opacity: .5; }
+.cm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; max-width: 400px; margin: 0 auto; }
+.cm-cell { background: var(--s2); border: 2px solid var(--bd); padding: 1.5rem 1rem; border-radius: 10px; text-align: center; }
+.cm-cell.tp { background: #22c55e15; border-color: #22c55e60; }
+.cm-cell.tn { background: #22c55e15; border-color: #22c55e60; }
+.cm-cell.fp { background: #ef444415; border-color: #ef444460; }
+.cm-cell.fn { background: #ef444415; border-color: #ef444460; }
+.cm-label { font-size: .7rem; opacity: .7; text-transform: uppercase; margin-bottom: .3rem; }
+.cm-value { font-size: 1.8rem; font-weight: 700; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="page-title">📊 Advanced Analytics</h1></div>
+
+<div class="analyst-header">
+  <h2>People Analytics Deep Dive</h2>
+  <p>Cohort analysis, tenure distribution, department comparisons, and trends</p>
+</div>
+
+<div class="an-kpi-grid">
+  <div class="an-kpi">
+    <div class="an-kpi-label">Total Employee</div>
+    <div class="an-kpi-value">{{ total_emps }}</div>
+    <div class="an-kpi-sub">Active staff</div>
+  </div>
+  <div class="an-kpi">
+    <div class="an-kpi-label">At-Risk</div>
+    <div class="an-kpi-value" style="color:#ef4444;">{{ at_risk_count }}</div>
+    <div class="an-kpi-sub">Churn probability >60%</div>
+  </div>
+  <div class="an-kpi">
+    <div class="an-kpi-label">Churn Rate</div>
+    <div class="an-kpi-value" style="color:#fb923c;">{{ churn_rate }}%</div>
+    <div class="an-kpi-sub">Of total workforce</div>
+  </div>
+  <div class="an-kpi">
+    <div class="an-kpi-label">Avg Health Score</div>
+    <div class="an-kpi-value" style="color:#22c55e;">{{ avg_health_score }}/5</div>
+    <div class="an-kpi-sub">From self-assessments</div>
+  </div>
+</div>
+
+<div class="an-grid-2">
+  <div class="an-card">
+    <h3>🏛️ Department Risk Matrix</h3>
+    <p style="font-size:.8rem;opacity:.7;margin-bottom:1rem;">Workforce vs at-risk count per department</p>
+    <div class="chart-container">
+      <canvas id="deptChart"></canvas>
+    </div>
+  </div>
+
+  <div class="an-card">
+    <h3>⏱️ Tenure Distribution</h3>
+    <p style="font-size:.8rem;opacity:.7;margin-bottom:1rem;">Years at company breakdown</p>
+    <div class="chart-container">
+      <canvas id="tenureChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="an-card">
+  <h3>📈 Predictions Trend (Last 6 Months)</h3>
+  <p style="font-size:.8rem;opacity:.7;margin-bottom:1rem;">Total predictions vs high-risk cases over time</p>
+  <div class="chart-container-lg">
+    <canvas id="trendChart"></canvas>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Department chart
+const deptStats = {{ dept_stats|tojson }};
+new Chart(document.getElementById('deptChart'), {
+  type: 'bar',
+  data: {
+    labels: deptStats.map(d => d.dept),
+    datasets: [
+      { label: 'Total', data: deptStats.map(d => d.total), backgroundColor: '#8b5cf6', borderRadius: 6 },
+      { label: 'At-Risk', data: deptStats.map(d => d.at_risk), backgroundColor: '#ef4444', borderRadius: 6 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#ddd' } } },
+    scales: { y: { beginAtZero: true, ticks: { color: '#888' } }, x: { ticks: { color: '#888' } } }
+  }
+});
+
+// Tenure chart
+const tenure = {{ tenure_dist|tojson }};
+new Chart(document.getElementById('tenureChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['< 1 yr','1-3 yrs','3-5 yrs','5-10 yrs','10+ yrs'],
+    datasets: [{
+      data: [tenure.lt_1 || 0, tenure.y_1_3 || 0, tenure.y_3_5 || 0, tenure.y_5_10 || 0, tenure.gt_10 || 0],
+      backgroundColor: ['#fca5a5','#fcd34d','#86efac','#7dd3fc','#c4b5fd'],
+      borderWidth: 2,
+      borderColor: '#0f172a'
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom', labels: { color: '#ddd' } } }
+  }
+});
+
+// Monthly trend
+const trend = {{ monthly_trend|tojson }};
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: trend.map(t => t.month),
+    datasets: [
+      {
+        label: 'Total Predictions',
+        data: trend.map(t => t.predictions_count),
+        borderColor: '#8b5cf6',
+        backgroundColor: '#8b5cf620',
+        tension: 0.3,
+        fill: true
+      },
+      {
+        label: 'High Risk',
+        data: trend.map(t => t.high_risk),
+        borderColor: '#ef4444',
+        backgroundColor: '#ef444420',
+        tension: 0.3,
+        fill: true
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#ddd' } } },
+    scales: { y: { beginAtZero: true, ticks: { color: '#888' } }, x: { ticks: { color: '#888' } } }
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ employee_name }} - Profile{% endblock %}
+
+{% block extra_styles %}
+.back-link{display:inline-flex;align-items:center;gap:.4rem;color:var(--ac);font-size:.78rem;font-weight:500;margin-bottom:1rem;}
+.back-link:hover{text-decoration:underline;}
+
+.profile-head{background:linear-gradient(135deg,var(--s1),var(--s2));border:1px solid var(--bd2);border-radius:var(--r);padding:1.6rem;display:flex;gap:1.2rem;align-items:center;margin-bottom:1.4rem;}
+.profile-avatar{width:64px;height:64px;border-radius:14px;background:rgba(59,130,246,.18);display:flex;align-items:center;justify-content:center;font-size:1.8rem;}
+.profile-info h1{font-family:var(--fh);font-size:1.3rem;font-weight:700;margin-bottom:.5rem;}
+.profile-stats{display:flex;flex-wrap:wrap;gap:.5rem;}
+.stat-pill{background:rgba(255,255,255,.06);border:1px solid var(--bd);padding:.3rem .8rem;border-radius:99px;font-size:.7rem;color:var(--label);}
+.stat-pill.s-prob{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.25);color:#93c5fd;}
+.stat-pill.s-warn{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.25);color:#f87171;}
+
+.section-title{font-family:var(--fh);font-size:.95rem;font-weight:700;color:var(--text);margin:0 0 .9rem;}
+.two-cols{display:grid;grid-template-columns:2fr 1fr;gap:1.2rem;}
+
+.pred-card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:1rem 1.2rem;margin-bottom:.7rem;}
+.pred-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;font-size:.85rem;}
+.pred-card-meta{display:flex;flex-wrap:wrap;gap:.9rem;color:var(--muted);font-size:.72rem;}
+.pred-card-meta strong{color:var(--label);font-weight:500;}
+.pred-card-advice{margin-top:.7rem;padding:.55rem .85rem;background:rgba(245,158,11,.08);border-left:3px solid #f59e0b;border-radius:6px;font-size:.74rem;color:var(--label);}
+
+.docs-list{display:flex;flex-direction:column;gap:.5rem;}
+.doc-item{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:.7rem;display:flex;gap:.6rem;align-items:center;}
+.doc-item-icon{font-size:1.4rem;}
+.doc-item-info{flex:1;min-width:0;}
+.doc-item-name{font-size:.74rem;font-weight:500;color:var(--text);word-break:break-all;}
+.doc-item-type{font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-top:.15rem;}
+.doc-item-actions{display:flex;gap:.3rem;}
+.doc-item-actions a{padding:.3rem .5rem;background:var(--s2);border:1px solid var(--bd);border-radius:6px;font-size:.72rem;color:var(--label);text-decoration:none;transition:all .15s;}
+.doc-item-actions a:hover{border-color:var(--bd2);color:var(--text);}
+
+.empty{color:var(--muted);font-style:italic;font-size:.78rem;}
+@media (max-width:768px){.two-cols{grid-template-columns:1fr;}}
+{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('history') }}" class="back-link">← Back to History</a>
+
+<div class="profile-head">
+    <div class="profile-avatar">👤</div>
+    <div class="profile-info">
+        <h1>{{ employee_name }}</h1>
+        <div class="profile-stats">
+            <span class="stat-pill">📊 {{ predictions|length }} prediction{% if predictions|length != 1 %}s{% endif %}</span>
+            <span class="stat-pill">📎 {{ documents|length }} document{% if documents|length != 1 %}s{% endif %}</span>
+            <span class="stat-pill s-prob">📈 Avg: {{ '%.1f'|format(avg_prob) }}% churn risk</span>
+            {% if high_risk_count > 0 %}
+            <span class="stat-pill s-warn">⚠️ {{ high_risk_count }} high-risk</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="two-cols">
+    <div>
+        <div class="section-title">📋 Prediction History</div>
+        {% for pred in predictions %}
+        <div class="pred-card">
+            <div class="pred-card-head">
+                <div><strong>#{{ pred.id }}</strong>{% if pred.job_subtype %} · {{ pred.job_subtype }}{% endif %}</div>
+                <span class="rp rp-{{ pred.risk_level }}">{{ pred.risk_level }} ({{ pred.probability }}%)</span>
+            </div>
+            <div class="pred-card-meta">
+                <span><strong>Department:</strong> {{ pred.department or '—' }}</span>
+                <span><strong>Date:</strong> {{ pred.created_at.strftime('%Y-%m-%d %H:%M') if pred.created_at else '—' }}</span>
+                {% if pred.task_completion_rate %}
+                <span><strong>Tasks:</strong> {{ '%.0f'|format(pred.task_completion_rate) }}%</span>
+                {% endif %}
+            </div>
+            {% if pred.advice %}<div class="pred-card-advice"><strong>💡 Advice:</strong> {{ pred.advice }}</div>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <div>
+        <div class="section-title">📎 Documents</div>
+        {% if documents %}
+        <div class="docs-list">
+            {% for doc in documents %}
+            <div class="doc-item">
+                <span class="doc-item-icon">{% if doc.document_type == 'cv' %}📄{% elif doc.document_type == 'certificate' %}🏆{% elif doc.document_type == 'course' %}📚{% elif doc.document_type == 'task_list' %}📋{% else %}📎{% endif %}</span>
+                <div class="doc-item-info">
+                    <div class="doc-item-name">{{ doc.file_name }}</div>
+                    <div class="doc-item-type">{{ doc.document_type|replace('_', ' ')|title }}</div>
+                </div>
+                <div class="doc-item-actions">
+                    <a href="{{ url_for('document_view', doc_id=doc.id) }}" target="_blank" title="View">👁️</a>
+                    <a href="{{ url_for('document_download', doc_id=doc.id) }}" title="Download">⬇️</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty">No documents uploaded for this staff member.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

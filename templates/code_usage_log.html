@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Code Usage Log — ChurnSense{% endblock %}
+{% block nav_code_usage %}active{% endblock %}
+{% block page_title %}🔑 Code Usage Log{% endblock %}
+
+{% block extra_styles %}
+.filters{display:flex;gap:.7rem;align-items:flex-end;flex-wrap:wrap;margin-bottom:1rem;}
+.stat-row{display:flex;gap:.8rem;margin-bottom:1.2rem;flex-wrap:wrap;}
+.stat-box{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:.9rem 1.2rem;min-width:120px;}
+.stat-num{font-family:var(--fh);font-size:1.6rem;font-weight:700;line-height:1;}
+.stat-lbl{font-size:.63rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-top:.2rem;}
+.code-mono{font-family:monospace;font-size:.75rem;background:var(--s2);padding:.2rem .55rem;border-radius:6px;color:#93c5fd;letter-spacing:.5px;word-break:break-all;}
+.emp-cell{display:flex;flex-direction:column;gap:.1rem;}
+.emp-name{font-size:.82rem;font-weight:600;color:var(--text);}
+.emp-email{font-size:.7rem;color:var(--muted);}
+{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('hr_secret_codes') }}" class="btn btn-outline btn-sm">← Secret Codes</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- STATS -->
+<div class="stat-row">
+  <div class="stat-box" style="border-color:rgba(34,197,94,.25);">
+    <div class="stat-num" style="color:#4ade80;">{{ total_used }}</div>
+    <div class="stat-lbl">Total Used</div>
+  </div>
+  <div class="stat-box" style="border-color:rgba(59,130,246,.25);">
+    <div class="stat-num" style="color:#60a5fa;">{{ total_active }}</div>
+    <div class="stat-lbl">Still Active</div>
+  </div>
+  <div class="stat-box" style="border-color:rgba(100,116,139,.25);">
+    <div class="stat-num" style="color:#94a3b8;">{{ total_inactive }}</div>
+    <div class="stat-lbl">Inactive</div>
+  </div>
+  <div class="stat-box" style="border-color:rgba(239,68,68,.25);">
+    <div class="stat-num" style="color:#f87171;">{{ total_expired }}</div>
+    <div class="stat-lbl">Expired</div>
+  </div>
+</div>
+
+<!-- FILTERS -->
+<form method="GET" class="filters">
+  <div class="fg">
+    <label>Search</label>
+    <input type="text" name="search" placeholder="Email or code..."
+           value="{{ request.args.get('search','') }}" style="width:200px;"/>
+  </div>
+  <div class="fg">
+    <label>Status</label>
+    <select name="status" style="width:140px;">
+      <option value="">All</option>
+      <option value="used"     {% if request.args.get('status')=='used'     %}selected{% endif %}>✅ Used</option>
+      <option value="active"   {% if request.args.get('status')=='active'   %}selected{% endif %}>🟢 Active</option>
+      <option value="inactive" {% if request.args.get('status')=='inactive' %}selected{% endif %}>⚫ Inactive</option>
+      <option value="expired"  {% if request.args.get('status')=='expired'  %}selected{% endif %}>⏰ Expired</option>
+    </select>
+  </div>
+  {% if role == 'super_admin' %}
+  <div class="fg">
+    <label>Institution</label>
+    <select name="inst_id" style="width:180px;">
+      <option value="">All Institutions</option>
+      {% for inst in institutions %}
+      <option value="{{ inst.id }}" {% if request.args.get('inst_id')|int == inst.id %}selected{% endif %}>
+        {{ inst.name }}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-end;">Filter</button>
+  <a href="{{ url_for('code_usage_log') }}" class="btn btn-outline btn-sm" style="align-self:flex-end;">Clear</a>
+</form>
+
+<!-- TABLE -->
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.9rem;">
+    <div class="card-title" style="margin:0;">
+      {{ codes|length }} code{{ 's' if codes|length != 1 }}
+    </div>
+  </div>
+  <div class="tw">
+    <table>
+      <thead>
+        <tr>
+          <th>Secret Code</th>
+          {% if role == 'super_admin' %}<th>Institution</th>{% endif %}
+          <th>Used By</th>
+          <th>Employee</th>
+          <th>Used At</th>
+          <th>Expires</th>
+          <th>Status</th>
+          <th>Created By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sc in codes %}
+        {% set is_expired = sc.expires_at < now() if sc.expires_at else False %}
+        {% set is_used    = sc.use_count >= sc.max_uses %}
+        <tr>
+          <!-- CODE -->
+          <td>
+            <span class="code-mono">{{ sc.code }}</span>
+          </td>
+
+          <!-- INSTITUTION (super_admin only) -->
+          {% if role == 'super_admin' %}
+          <td style="font-size:.75rem;color:var(--muted);">{{ sc.inst_name or '—' }}</td>
+          {% endif %}
+
+          <!-- USED BY EMAIL -->
+          <td>
+            {% if sc.used_by_email %}
+            <span style="font-size:.78rem;color:#4ade80;font-weight:500;">{{ sc.used_by_email }}</span>
+            {% else %}
+            <span style="font-size:.72rem;color:var(--muted);">—</span>
+            {% endif %}
+          </td>
+
+          <!-- EMPLOYEE NAME + DEPT -->
+          <td>
+            {% if sc.emp_name %}
+            <div class="emp-cell">
+              <span class="emp-name">{{ sc.emp_name }}</span>
+              {% if sc.emp_dept %}
+              <span class="emp-email">{{ sc.emp_dept }}</span>
+              {% endif %}
+            </div>
+            {% else %}
+            <span style="font-size:.72rem;color:var(--muted);">—</span>
+            {% endif %}
+          </td>
+
+          <!-- USED AT -->
+          <td style="font-size:.74rem;color:var(--muted);white-space:nowrap;">
+            {% if sc.used_at %}
+            {{ sc.used_at.strftime('%d %b %Y') }}<br/>
+            <span style="font-size:.65rem;">{{ sc.used_at.strftime('%H:%M') }}</span>
+            {% else %}
+            —
+            {% endif %}
+          </td>
+
+          <!-- EXPIRES -->
+          <td style="font-size:.74rem;color:{{ '#f87171' if is_expired else 'var(--muted)' }};">
+            {{ sc.expires_at.strftime('%d %b %Y') if sc.expires_at else '—' }}
+            {% if is_expired %}<br/><span style="font-size:.62rem;color:#f87171;">Expired</span>{% endif %}
+          </td>
+
+          <!-- STATUS -->
+          <td>
+            {% if is_used %}
+            <span style="font-size:.68rem;padding:.15rem .55rem;border-radius:99px;background:rgba(34,197,94,.1);color:#4ade80;">✅ Used</span>
+            {% elif is_expired %}
+            <span style="font-size:.68rem;padding:.15rem .55rem;border-radius:99px;background:rgba(239,68,68,.1);color:#f87171;">⏰ Expired</span>
+            {% elif sc.is_active %}
+            <span style="font-size:.68rem;padding:.15rem .55rem;border-radius:99px;background:rgba(59,130,246,.1);color:#93c5fd;">🟢 Active</span>
+            {% else %}
+            <span style="font-size:.68rem;padding:.15rem .55rem;border-radius:99px;background:rgba(100,116,139,.1);color:#64748b;">⚫ Inactive</span>
+            {% endif %}
+          </td>
+
+          <!-- CREATED BY -->
+          <td style="font-size:.72rem;color:var(--muted);">
+            {{ sc.created_by_name or '—' }}<br/>
+            <span style="font-size:.63rem;">{{ sc.created_at.strftime('%d %b %Y') if sc.created_at else '' }}</span>
+          </td>
+
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align:center;padding:3rem;color:var(--muted);">
+            <div style="font-size:1.5rem;margin-bottom:.5rem;opacity:.3;">🔑</div>
+            No codes found.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

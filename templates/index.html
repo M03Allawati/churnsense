@@ -1,0 +1,2511 @@
+{% extends "base.html" %}
+{% block title %}New Prediction — ChurnSense{% endblock %}
+{% block nav_predict %}active{% endblock %}
+{% block page_title %}New Prediction{% endblock %}
+
+{% block extra_styles %}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;align-items:start;}
+.sec-label{font-size:.67rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ac);margin:1.1rem 0 .6rem;padding-bottom:.3rem;border-bottom:1px solid rgba(59,130,246,.18);}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;}
+.fg.full{grid-column:1/-1;}
+input,select{width:100%;}
+input[type=checkbox]{width:18px !important;height:18px !important;padding:0 !important;border:none !important;background:none !important;appearance:auto !important;-webkit-appearance:checkbox !important;flex-shrink:0;cursor:pointer;accent-color:#3b82f6;}
+input:focus,select:focus{box-shadow:0 0 0 3px rgba(59,130,246,.18);}
+input[type=checkbox]:focus{box-shadow:none;}
+.hint{font-size:.65rem;color:var(--muted);}
+.btn-submit{grid-column:1/-1;width:100%;padding:.72rem;background:var(--ac);color:#fff;border:none;border-radius:9px;font-family:var(--fh);font-size:.88rem;font-weight:700;cursor:pointer;transition:background .2s;margin-top:.3rem;}
+.btn-submit:hover{background:#2563eb;}
+.err-box{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:9px;padding:.75rem 1rem;font-size:.82rem;color:#f87171;margin-bottom:1rem;}
+.result-box{border-radius:var(--r);padding:1.2rem 1.4rem;display:flex;align-items:center;gap:.9rem;margin-bottom:1rem;animation:fadeUp .3s ease both;}
+.result-box.yes{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);}
+.result-box.no{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);}
+.result-icon{font-size:2rem;flex-shrink:0;}
+.result-lbl{font-size:.65rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:.2rem;}
+.result-val{font-family:var(--fh);font-size:1.35rem;font-weight:800;}
+.yes .result-val{color:#ef4444;}
+.no  .result-val{color:#22c55e;}
+.result-prob{font-size:.78rem;color:var(--muted);margin-top:.15rem;}
+.result-advice{font-size:.78rem;color:var(--label);margin-top:.3rem;font-style:italic;}
+.gauge-wrap{height:10px;background:var(--s2);border-radius:99px;overflow:hidden;margin:.6rem 0 .3rem;}
+.gauge-bar{height:100%;border-radius:99px;transition:width .5s;}
+.email-card{background:var(--s1);border:1px solid rgba(59,130,246,.25);border-radius:var(--r);padding:1.2rem 1.4rem;margin-bottom:1rem;animation:fadeUp .3s .1s ease both;}
+.recipient-row{display:flex;align-items:center;gap:.8rem;padding:.6rem .8rem;border-radius:8px;cursor:pointer;margin-bottom:.4rem;background:var(--s2);transition:background .15s;border:1px solid var(--bd);}
+.recipient-row:hover{background:#1e2d42;border-color:rgba(59,130,246,.3);}
+.recipient-name{font-size:.83rem;font-weight:500;color:var(--text);}
+.recipient-meta{font-size:.72rem;color:var(--muted);}
+.btn-send{width:100%;padding:.62rem;background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3);border-radius:9px;font-family:var(--fh);font-size:.82rem;font-weight:700;cursor:pointer;transition:all .2s;margin-top:.6rem;}
+.btn-send:hover{background:rgba(59,130,246,.25);color:#bfdbfe;}
+.success-msg{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);border-radius:9px;padding:.7rem 1rem;font-size:.82rem;color:#4ade80;margin-bottom:1rem;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+.ml-card{background:var(--s1);border:1px solid rgba(59,130,246,.3);border-radius:var(--r);padding:1.2rem;margin:1rem 0;}
+.ml-card-head{display:flex;align-items:center;gap:.7rem;margin-bottom:1rem;flex-wrap:wrap;}
+.ml-icon{font-size:1.4rem;}
+.ml-card-title{font-family:var(--fh);font-size:.95rem;font-weight:700;color:var(--text);}
+.agree-badge{margin-left:auto;padding:.2rem .65rem;border-radius:99px;font-size:.6rem;letter-spacing:.07em;text-transform:uppercase;font-weight:600;}
+.agree-high{background:rgba(34,197,94,.12);color:#4ade80;}
+.agree-medium{background:rgba(234,179,8,.12);color:#fde047;}
+.agree-low{background:rgba(239,68,68,.12);color:#f87171;}
+.agree-single_model{background:rgba(168,85,247,.12);color:#c084fc;}
+.ml-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.7rem;margin-bottom:.85rem;}
+.ml-box{background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:.85rem;text-align:center;border-top:3px solid var(--ac);}
+.ml-box.b-rf{border-top-color:#22c55e;}
+.ml-box.b-nn{border-top-color:#a855f7;}
+.ml-box.b-ensemble{border-top-color:#3b82f6;background:linear-gradient(180deg,rgba(59,130,246,.08),var(--s2));}
+.ml-box.b-adj{border-top-color:#f59e0b;}
+.ml-box-icon{font-size:1.4rem;margin-bottom:.3rem;}
+.ml-box-name{font-size:.65rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem;}
+.ml-box-prob{font-family:var(--fh);font-size:1.4rem;font-weight:800;color:var(--text);margin-bottom:.15rem;}
+.ml-box-weight{font-size:.6rem;color:var(--muted);font-style:italic;}
+.ml-info{background:var(--s2);border-left:3px solid var(--ac);padding:.6rem .85rem;border-radius:6px;color:var(--label);font-size:.74rem;}
+
+
+
+.upload-row{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;}
+.upload-mini{background:var(--s2);border:1px dashed var(--bd2);border-radius:9px;padding:.6rem .7rem;display:flex;align-items:center;gap:.6rem;cursor:pointer;transition:all .15s;}
+.upload-mini:hover{border-color:var(--ac);background:rgba(59,130,246,.06);}
+.um-icon{font-size:1.2rem;flex-shrink:0;}
+.um-text{display:flex;flex-direction:column;gap:.05rem;flex:1;min-width:0;overflow:hidden;}
+.um-label{font-family:var(--fh);font-size:.72rem;font-weight:600;color:var(--text);}
+.um-hint{font-size:.55rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);}
+.um-name{font-size:.6rem;color:#4ade80;font-style:italic;word-break:break-all;}
+@media (max-width:900px){.upload-row{grid-template-columns:1fr 1fr;}}
+
+
+
+.dept-msg{margin-top:.4rem;padding:.5rem .7rem;border-radius:7px;font-size:.7rem;line-height:1.4;}
+.dept-msg.dept-ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:#4ade80;}
+.dept-msg.dept-warn{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#fca5a5;animation:shake .3s ease;}
+.dept-msg.dept-warn strong{color:#f87171;}
+.dept-msg.dept-warn em{color:#fef3c7;font-style:normal;font-weight:600;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-3px);}75%{transform:translateX(3px);}}
+
+
+/* ═══════════ CHURN CAUSE ANALYSIS — Polished ═══════════ */
+.ca-section { margin-top: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+.ca-header {
+  display: flex; align-items: center; gap: 0.85rem;
+  padding: 0.4rem 0.2rem; margin-bottom: 0.2rem;
+}
+.ca-header-icon {
+  font-size: 1.6rem; width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--ac, #3b82f6), #1e40af);
+  border-radius: 12px; box-shadow: 0 2px 8px rgba(59,130,246,0.25);
+  flex-shrink: 0;
+}
+.ca-title {
+  font-size: 1.05rem; font-weight: 700; color: var(--text);
+  margin: 0 0 0.2rem 0; letter-spacing: -0.01em;
+}
+.ca-subtitle { font-size: 0.75rem; color: var(--mut); margin: 0; line-height: 1.4; }
+.ca-card {
+  background: var(--s1); border: 1px solid var(--bd); border-radius: 14px;
+  overflow: hidden; transition: border-color 0.2s ease;
+}
+.ca-card:hover { border-color: var(--bd2); }
+.ca-card-head {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 1rem 1.1rem; background: var(--s2); border-bottom: 1px solid var(--bd);
+}
+.ca-card-icon {
+  font-size: 1.3rem; width: 38px; height: 38px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg); border: 1px solid var(--bd2);
+  border-radius: 10px; flex-shrink: 0;
+}
+.ca-card-title { font-size: 0.92rem; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+.ca-card-sub { font-size: 0.7rem; color: var(--mut); margin-top: 0.15rem; }
+.ca-card-body { padding: 1rem 1.1rem; }
+.ca-group {
+  margin-bottom: 0.85rem; border-radius: 10px; overflow: hidden;
+  background: var(--bg); border: 1px solid;
+}
+.ca-group:last-child { margin-bottom: 0; }
+.ca-grp-critical { border-color: rgba(239,68,68,0.3); }
+.ca-grp-warning  { border-color: rgba(245,158,11,0.3); }
+.ca-grp-positive { border-color: rgba(34,197,94,0.3); }
+.ca-grp-head {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.65rem 0.9rem; font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 0.01em; border-bottom: 1px solid;
+}
+.ca-grp-critical .ca-grp-head {
+  background: linear-gradient(90deg, rgba(239,68,68,0.12), transparent);
+  border-color: rgba(239,68,68,0.2); color: #fca5a5;
+}
+.ca-grp-warning .ca-grp-head {
+  background: linear-gradient(90deg, rgba(245,158,11,0.12), transparent);
+  border-color: rgba(245,158,11,0.2); color: #fcd34d;
+}
+.ca-grp-positive .ca-grp-head {
+  background: linear-gradient(90deg, rgba(34,197,94,0.12), transparent);
+  border-color: rgba(34,197,94,0.2); color: #86efac;
+}
+.ca-grp-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.ca-grp-critical .ca-grp-dot { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+.ca-grp-warning  .ca-grp-dot { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+.ca-grp-positive .ca-grp-dot { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+.ca-grp-name { flex: 1; }
+.ca-grp-count {
+  background: rgba(255,255,255,0.08); padding: 0.15rem 0.55rem;
+  border-radius: 12px; font-size: 0.7rem; font-weight: 600;
+}
+.ca-items { display: flex; flex-direction: column; }
+.ca-item {
+  display: flex; align-items: flex-start; gap: 0.75rem;
+  padding: 0.7rem 0.95rem; transition: background 0.15s ease;
+}
+.ca-item + .ca-item { border-top: 1px solid var(--bd); }
+.ca-item:hover { background: var(--s2); }
+.ca-item-icon {
+  font-size: 1.15rem; width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; background: var(--s2); border-radius: 7px;
+}
+.ca-item-content { flex: 1; min-width: 0; }
+.ca-item-title { font-size: 0.83rem; font-weight: 600; color: var(--text); margin-bottom: 0.15rem; line-height: 1.4; }
+.ca-item-detail { font-size: 0.74rem; color: var(--mut); margin-bottom: 0.3rem; }
+.ca-item-why {
+  font-size: 0.7rem; color: var(--mut); line-height: 1.5;
+  padding: 0.45rem 0.6rem; background: var(--s2);
+  border-left: 2px solid var(--ac); border-radius: 0 6px 6px 0; font-style: italic;
+}
+.ca-empty { text-align: center; padding: 1.5rem; color: var(--mut); font-size: 0.8rem; font-style: italic; }
+.ca-trends { display: flex; flex-direction: column; gap: 0.4rem; }
+.ca-trend {
+  display: flex; align-items: center; gap: 0.7rem;
+  padding: 0.7rem 0.85rem; background: var(--bg);
+  border: 1px solid var(--bd); border-radius: 10px;
+  transition: all 0.2s ease;
+}
+.ca-trend:hover { border-color: var(--ac); transform: translateX(2px); }
+.ca-trend-rank {
+  width: 28px; height: 28px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: linear-gradient(135deg, var(--ac), #1e40af);
+  color: #fff; font-size: 0.78rem; font-weight: 700; flex-shrink: 0;
+  box-shadow: 0 2px 4px rgba(59,130,246,0.3);
+}
+.ca-trend:nth-child(1) .ca-trend-rank { background: linear-gradient(135deg, #fbbf24, #d97706); }
+.ca-trend:nth-child(2) .ca-trend-rank { background: linear-gradient(135deg, #cbd5e1, #64748b); }
+.ca-trend:nth-child(3) .ca-trend-rank { background: linear-gradient(135deg, #fb923c, #c2410c); }
+.ca-trend-icon { font-size: 1.3rem; width: 32px; text-align: center; flex-shrink: 0; }
+.ca-trend-main { flex: 1; min-width: 0; }
+.ca-trend-label { font-size: 0.82rem; font-weight: 600; color: var(--text); margin-bottom: 0.4rem; }
+.ca-trend-bar { height: 6px; background: var(--s2); border-radius: 3px; overflow: hidden; }
+.ca-trend-fill {
+  height: 100%; background: linear-gradient(90deg, #ef4444, #f59e0b, #eab308);
+  border-radius: 3px; transition: width 0.5s ease;
+}
+.ca-trend-stats {
+  display: flex; flex-direction: column; align-items: flex-end;
+  flex-shrink: 0; min-width: 56px;
+}
+.ca-trend-count { font-size: 1.1rem; font-weight: 700; color: var(--text); line-height: 1; }
+.ca-trend-pct { font-size: 0.7rem; color: var(--mut); margin-top: 0.2rem; font-weight: 500; }
+
+@media (max-width: 600px) {
+  .ca-header { gap: 0.6rem; }
+  .ca-header-icon { width: 38px; height: 38px; font-size: 1.3rem; }
+  .ca-title { font-size: 0.95rem; }
+  .ca-card-head { padding: 0.85rem 0.95rem; }
+  .ca-card-body { padding: 0.85rem; }
+  .ca-item { padding: 0.6rem 0.7rem; }
+  .ca-trend { padding: 0.6rem 0.65rem; }
+  .ca-trend-count { font-size: 0.95rem; }
+}
+
+
+/* ═══════════ SUPER ADMIN — INSTITUTION SELECTOR ═══════════ */
+.sa-inst-card {
+  background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(30,64,175,0.05));
+  border: 1px solid rgba(59,130,246,0.25);
+  border-radius: 14px;
+  padding: 1.1rem 1.2rem;
+  margin-bottom: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  position: relative;
+  overflow: hidden;
+}
+.sa-inst-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, #3b82f6, #1e40af, #3b82f6);
+  background-size: 200% 100%;
+  animation: sa-shimmer 3s ease infinite;
+}
+@keyframes sa-shimmer {
+  0%, 100% { background-position: 0% 0%; }
+  50% { background-position: 100% 0%; }
+}
+
+.sa-inst-head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+.sa-inst-icon {
+  font-size: 1.6rem;
+  width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #3b82f6, #1e40af);
+  border-radius: 11px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(59,130,246,0.3);
+}
+.sa-inst-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  margin-bottom: 0.15rem;
+}
+.sa-inst-sub {
+  font-size: 0.7rem;
+  color: var(--mut);
+  line-height: 1.45;
+}
+.sa-inst-select-wrap {
+  position: relative;
+}
+.sa-inst-select {
+  width: 100%;
+  padding: 0.75rem 2.5rem 0.75rem 1rem;
+  background: var(--s1);
+  border: 1px solid var(--bd2);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-family: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  transition: all 0.2s ease;
+}
+.sa-inst-select:hover {
+  border-color: var(--ac);
+  background-color: var(--s2);
+}
+.sa-inst-select:focus {
+  outline: none;
+  border-color: var(--ac);
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+}
+.sa-inst-select option {
+  background: var(--s1);
+  color: var(--text);
+}
+
+@media (max-width: 600px) {
+  .sa-inst-card { padding: 0.95rem 1rem; }
+  .sa-inst-icon { width: 38px; height: 38px; font-size: 1.3rem; }
+  .sa-inst-title { font-size: 0.85rem; }
+  .sa-inst-sub { font-size: 0.66rem; }
+  .sa-inst-select { font-size: 0.8rem; padding: 0.65rem 2.2rem 0.65rem 0.85rem; }
+}
+
+
+/* ═══════════ PHASE 2: SMART LOOKUP + PERFORMANCE ═══════════ */
+.phase2-lookup {
+  background: linear-gradient(135deg, rgba(124,58,237,0.07), rgba(59,130,246,0.05));
+  border: 1px solid rgba(124,58,237,0.25);
+  border-radius: 14px;
+  padding: 1.1rem 1.2rem;
+  margin-bottom: 1.4rem;
+}
+.p2-head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 0.9rem;
+}
+.p2-icon {
+  font-size: 1.6rem;
+  width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #7c3aed, #4338ca);
+  border-radius: 11px;
+  flex-shrink: 0;
+}
+.p2-title { font-size: 0.92rem; font-weight: 700; color: var(--text); margin-bottom: 0.15rem; }
+.p2-sub   { font-size: 0.7rem; color: var(--mut); line-height: 1.4; }
+.p2-search-wrap { position: relative; }
+#p2-search {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  background: var(--s1);
+  border: 1px solid var(--bd2);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+#p2-search:focus { outline: none; border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,0.15); }
+.p2-results {
+  position: absolute;
+  top: 100%; left: 0; right: 0;
+  margin-top: 0.3rem;
+  background: var(--s1);
+  border: 1px solid var(--bd2);
+  border-radius: 10px;
+  max-height: 250px;
+  overflow-y: auto;
+  z-index: 100;
+  display: none;
+}
+.p2-results.show { display: block; }
+.p2-result-item {
+  padding: 0.6rem 0.85rem;
+  cursor: pointer;
+  border-bottom: 1px solid var(--bd);
+  transition: background 0.15s;
+}
+.p2-result-item:last-child { border-bottom: none; }
+.p2-result-item:hover { background: var(--s2); }
+.p2-r-name { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+.p2-r-meta { font-size: 0.72rem; color: var(--mut); margin-top: 0.15rem; }
+.p2-r-code {
+  display: inline-block; background: rgba(124,58,237,0.15);
+  color: #c4b5fd;
+  padding: 0.1rem 0.45rem; border-radius: 5px;
+  font-size: 0.68rem; font-family: 'Consolas', monospace;
+}
+.p2-selected {
+  margin-top: 0.7rem;
+  padding: 0.7rem 1rem;
+  background: rgba(34,197,94,0.1);
+  border: 1px solid rgba(34,197,94,0.3);
+  border-radius: 10px;
+  display: flex !important;
+  align-items: center;
+  gap: 0.7rem;
+}
+.p2-check {
+  width: 24px; height: 24px;
+  display: flex; align-items: center; justify-content: center;
+  background: #22c55e;
+  color: white;
+  border-radius: 50%;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.p2-sel-info { flex: 1; min-width: 0; }
+.p2-sel-name { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+.p2-sel-meta { font-size: 0.7rem; color: var(--mut); margin-top: 0.15rem; }
+.btn-mini {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.72rem;
+  background: var(--s2);
+  border: 1px solid var(--bd2);
+  border-radius: 6px;
+  color: var(--text);
+  cursor: pointer;
+}
+.btn-mini:hover { background: var(--bd2); }
+
+/* Performance categories */
+.perf-cat {
+  background: var(--s1);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  margin-bottom: 0.85rem;
+  overflow: hidden;
+}
+.perf-cat summary {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.9rem 1.1rem;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  background: var(--s2);
+  transition: background 0.15s;
+}
+.perf-cat summary::-webkit-details-marker { display: none; }
+.perf-cat summary:hover { background: var(--bd); }
+.cat-emoji { font-size: 1.3rem; }
+.cat-name { flex: 1; font-size: 0.85rem; font-weight: 600; color: var(--text); }
+.cat-weight {
+  background: rgba(59,130,246,0.15);
+  color: #93c5fd;
+  padding: 0.18rem 0.55rem;
+  border-radius: 11px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.cat-toggle {
+  font-size: 0.7rem;
+  color: var(--mut);
+  transition: transform 0.2s;
+}
+.perf-cat[open] .cat-toggle { transform: rotate(180deg); }
+.perf-body { padding: 1rem 1.1rem; }
+
+/* Star ratings */
+.rating-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--bd);
+  gap: 0.7rem;
+}
+.rating-row:last-child { border-bottom: none; }
+.rating-row > label {
+  font-size: 0.8rem;
+  color: var(--text);
+  flex: 1;
+  min-width: 0;
+}
+.star-pick { display: flex; gap: 0.15rem; flex-shrink: 0; flex-direction: row-reverse; }
+.star-opt input { display: none; }
+.star-opt span {
+  font-size: 1.4rem;
+  color: #475569;
+  cursor: pointer;
+  transition: color 0.15s;
+  padding: 0 0.1rem;
+}
+.star-opt:hover span,
+.star-opt:hover ~ .star-opt span,
+.star-opt input:checked ~ span,
+.star-opt:has(input:checked) span,
+.star-opt:has(input:checked) ~ .star-opt span {
+  color: #fbbf24;
+}
+.star-pick:hover .star-opt span { color: #475569; }
+.star-pick:hover .star-opt:hover span,
+.star-pick:hover .star-opt:hover ~ .star-opt span { color: #fbbf24; }
+
+/* Numeric grid */
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.7rem;
+}
+.fg-mini label {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--mut);
+  margin-bottom: 0.25rem;
+  font-weight: 500;
+}
+.fg-mini input {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  background: var(--s1);
+  border: 1px solid var(--bd2);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+.fg-mini input:focus { outline: none; border-color: #7c3aed; }
+
+/* Composite display */
+.composite-display {
+  background: linear-gradient(135deg, rgba(124,58,237,0.12), rgba(59,130,246,0.08));
+  border: 1px solid rgba(124,58,237,0.3);
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.cd-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.cd-head .cd-score {
+  margin-left: auto;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #c4b5fd;
+}
+.cd-breakdown {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  font-size: 0.72rem;
+}
+.cd-cat {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding: 0.45rem 0.6rem;
+  border-radius: 7px;
+  text-align: center;
+}
+.cd-cat span:first-child {
+  color: var(--mut);
+  font-size: 0.65rem;
+  margin-bottom: 0.15rem;
+}
+.cd-cat span:last-child {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.cd-level {
+  margin-top: 0.65rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+@media (max-width: 600px) {
+  .cd-breakdown { grid-template-columns: repeat(2, 1fr); }
+  .star-opt span { font-size: 1.2rem; }
+  .rating-row > label { font-size: 0.74rem; }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   ULTRA WIZARD — Stepper Design
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Hide all wizard steps initially, only show active */
+.wiz-step { display: none; }
+.wiz-step.active { display: block; }
+
+/* Progress bar */
+.wiz-progress {
+  margin: 0 0 1.4rem 0;
+  padding: 0;
+}
+.wiz-steps-bar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+.wiz-step-dot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  cursor: default;
+}
+.wiz-step-dot::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  left: -50%;
+  right: 50%;
+  height: 2px;
+  background: var(--bd2);
+  z-index: 0;
+}
+.wiz-step-dot:first-child::before { display: none; }
+.wiz-step-dot.done::before,
+.wiz-step-dot.active::before {
+  background: linear-gradient(90deg, #22c55e, #3b82f6);
+}
+.wiz-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--s2);
+  border: 2px solid var(--bd2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--mut);
+  position: relative;
+  z-index: 1;
+  transition: all 0.3s ease;
+}
+.wiz-step-dot.active .wiz-step-num {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: white;
+  box-shadow: 0 0 0 4px rgba(59,130,246,0.2);
+  transform: scale(1.05);
+}
+.wiz-step-dot.done .wiz-step-num {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: white;
+}
+.wiz-step-dot.done .wiz-step-num::after {
+  content: '✓';
+  font-size: 0.9rem;
+}
+.wiz-step-dot.done .wiz-step-num span { display: none; }
+
+.wiz-step-label {
+  margin-top: 0.4rem;
+  font-size: 0.68rem;
+  color: var(--mut);
+  text-align: center;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.wiz-step-dot.active .wiz-step-label,
+.wiz-step-dot.done .wiz-step-label {
+  color: var(--text);
+}
+
+/* Step header */
+.wiz-header {
+  margin-bottom: 1rem;
+}
+.wiz-step-counter {
+  font-size: 0.7rem;
+  color: var(--mut);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.2rem;
+}
+.wiz-step-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 0.3rem 0;
+  letter-spacing: -0.01em;
+}
+.wiz-step-desc {
+  font-size: 0.8rem;
+  color: var(--mut);
+  line-height: 1.45;
+}
+
+/* Mode selector cards (Step 1) */
+.mode-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 1.4rem 0;
+}
+.mode-card {
+  background: var(--s1);
+  border: 2px solid var(--bd2);
+  border-radius: 14px;
+  padding: 1.5rem 1.2rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+  position: relative;
+}
+.mode-card:hover {
+  border-color: var(--ac);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.mode-card.selected {
+  border-color: #3b82f6;
+  background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(124,58,237,0.06));
+}
+.mode-card.selected::after {
+  content: '✓';
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  width: 22px; height: 22px;
+  background: #3b82f6;
+  color: white;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.mode-card-icon {
+  font-size: 2.6rem;
+  margin-bottom: 0.7rem;
+  display: block;
+}
+.mode-card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 0.4rem;
+}
+.mode-card-desc {
+  font-size: 0.78rem;
+  color: var(--mut);
+  line-height: 1.5;
+}
+.mode-card-meta {
+  margin-top: 0.7rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--bd);
+  font-size: 0.7rem;
+  color: var(--mut);
+  font-style: italic;
+}
+
+/* Step navigation */
+.wiz-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-top: 1.4rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--bd);
+}
+.wiz-nav-info {
+  flex: 1;
+  font-size: 0.75rem;
+  color: var(--mut);
+}
+.btn-wiz {
+  padding: 0.65rem 1.4rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border-radius: 10px;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.btn-wiz-back {
+  background: var(--s2);
+  color: var(--text);
+  border: 1px solid var(--bd2);
+}
+.btn-wiz-back:hover { background: var(--bd); }
+.btn-wiz-next {
+  background: linear-gradient(135deg, #3b82f6, #1e40af);
+  color: white;
+  box-shadow: 0 2px 6px rgba(59,130,246,0.3);
+}
+.btn-wiz-next:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(59,130,246,0.4); }
+.btn-wiz-next:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.btn-wiz-submit {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: white;
+  box-shadow: 0 2px 6px rgba(34,197,94,0.3);
+  font-weight: 700;
+}
+.btn-wiz-submit:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(34,197,94,0.4); }
+
+/* Selected employee badge (when Existing mode chosen) */
+.wiz-selected-emp {
+  margin: 0.8rem 0;
+  padding: 0.7rem 1rem;
+  background: rgba(34,197,94,0.1);
+  border: 1px solid rgba(34,197,94,0.3);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.wiz-selected-emp .se-check {
+  width: 26px; height: 26px;
+  background: #22c55e;
+  color: white;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+}
+.wiz-selected-emp .se-name { font-weight: 600; }
+.wiz-selected-emp .se-meta { font-size: 0.72rem; color: var(--mut); margin-top: 0.1rem; }
+
+/* Step error message */
+.wiz-error {
+  background: rgba(239,68,68,0.1);
+  border-left: 3px solid #ef4444;
+  padding: 0.7rem 1rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  color: #fca5a5;
+  margin-top: 0.7rem;
+  display: none;
+}
+.wiz-error.show { display: block; }
+
+/* Validation - field marked invalid */
+.wiz-invalid { border-color: #ef4444 !important; }
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+  .wiz-step-label { font-size: 0.6rem; }
+  .wiz-step-num { width: 24px; height: 24px; font-size: 0.7rem; }
+  .wiz-step-title { font-size: 0.95rem; }
+  .wiz-step-desc { font-size: 0.74rem; }
+  .mode-cards { grid-template-columns: 1fr; gap: 0.7rem; }
+  .mode-card { padding: 1.2rem 1rem; }
+  .mode-card-icon { font-size: 2.2rem; }
+  .btn-wiz { padding: 0.55rem 1rem; font-size: 0.82rem; }
+}
+{% endblock %}
+
+{% block content %}
+
+{# === V40_HOD_AUTO_ADVANCE START === #}
+{% if session.get('role') == 'dept_head' and request.args.get('mode') %}
+<script>
+(function(){
+  // V40 Smart Auto-Advance: HoD entered with ?mode= from predict_hub
+  // Includes alias map: URL "quick" → DOM data-mode="new"
+  
+  function v40AutoAdvance() {
+    var urlMode = "{{ request.args.get('mode')|e }}";
+    if (!urlMode) return;
+    
+    // ALIAS MAP — translate URL param to data-mode attribute value
+    var aliasMap = {
+      'quick':      'new',          // hub says "quick", wizard uses "new"
+      'new':        'new',
+      'existing':   'existing',
+      'employee':   'existing',
+      'assessment': 'assessment',
+      'review':     'assessment'
+    };
+    
+    var domMode = aliasMap[urlMode.toLowerCase()] || urlMode;
+    console.log('[V40] URL mode:', urlMode, '→ DOM mode:', domMode);
+    
+    // Strategy 1: Click the matching card
+    var selectors = [
+      '.mode-card[data-mode="' + domMode + '"]',
+      '#mode-' + domMode,
+      '[data-mode="' + domMode + '"]'
+    ];
+    
+    var card = null;
+    for (var i = 0; i < selectors.length; i++) {
+      card = document.querySelector(selectors[i]);
+      if (card) {
+        console.log('[V40] Found card via:', selectors[i]);
+        break;
+      }
+    }
+    
+    if (card) {
+      try {
+        card.click();
+        console.log('[V40] Card clicked');
+      } catch(e) {
+        console.warn('[V40] Card click failed', e);
+      }
+    } else {
+      console.warn('[V40] No card found for mode:', domMode);
+    }
+    
+    // Strategy 2: After card click, try to advance to Step 2
+    setTimeout(function(){
+      // Look for Continue/Next button
+      var nextBtn = document.querySelector('.btn-next, .wizard-next, button[data-action="next"]');
+      
+      if (!nextBtn) {
+        // Search text-based
+        var candidates = document.querySelectorAll('button, a.btn, input[type="submit"]');
+        for (var i = 0; i < candidates.length; i++) {
+          var t = (candidates[i].textContent || candidates[i].value || '').trim().toLowerCase();
+          if (t === 'continue' || t === 'next' || t.indexOf('continue') === 0 || t.indexOf('next') === 0) {
+            nextBtn = candidates[i];
+            break;
+          }
+        }
+      }
+      
+      if (nextBtn && !nextBtn.disabled) {
+        try {
+          nextBtn.click();
+          console.log('[V40] Continue/Next clicked');
+        } catch(e) {
+          console.warn('[V40] Next click failed', e);
+        }
+      } else {
+        console.log('[V40] No active Continue/Next button found');
+      }
+    }, 150);
+    
+    // Strategy 3: Direct wizard manipulation
+    setTimeout(function(){
+      try {
+        if (typeof window.currentStep !== 'undefined' && window.currentStep < 2) {
+          window.currentStep = 2;
+          if (typeof window.showStep === 'function') window.showStep(2);
+          else if (typeof window.goToStep === 'function') window.goToStep(2);
+          console.log('[V40] Forced currentStep = 2');
+        }
+      } catch(e) {}
+    }, 300);
+    
+    
+  }
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', v40AutoAdvance);
+  } else {
+    v40AutoAdvance();
+  }
+})();
+</script>
+{% endif %}
+{# === V40_HOD_AUTO_ADVANCE END === #}
+
+{% if assessment_prefill %}
+{# International UX — Single-page form #}
+<style>
+/* Hide wizard navigation completely */
+.wiz-steps-bar { display: none !important; }
+.wiz-step { display: block !important; opacity: 1 !important; margin-bottom: 0 !important; }
+.wiz-step-counter { display: none !important; }
+.wiz-step-desc { display: none !important; }
+.mode-cards { display: none !important; }
+.wiz-nav { display: none !important; }
+.wiz-error { display: none !important; }
+.wiz-step[data-step="1"] { display: none !important; }
+
+/* Hide redundant search section */
+.wiz-step[data-step="2"] .card { display: none !important; }
+.wiz-step[data-step="2"] [class*="search"] { display: none !important; }
+
+/* Hide EMPLOYEE INFORMATION floating label */
+.wiz-step[data-step="2"] > .wiz-header { display: none !important; }
+
+/* Transform step titles into section headers */
+.wiz-step-title {
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  color: var(--ac) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.1em !important;
+  margin: 2rem 0 0.8rem !important;
+  padding: 0 0 0.6rem !important;
+  border-bottom: 1px solid var(--bd) !important;
+}
+
+/* Visual section breaks */
+.wiz-step[data-step="2"] { padding-top: 1.5rem !important; }
+.wiz-step[data-step="3"], .wiz-step[data-step="4"] {
+  padding-top: 1rem !important;
+  margin-top: 1rem !important;
+}
+
+/* Submit button — always visible */
+button[type="submit"], .btn-submit {
+  display: block !important;
+  width: 100% !important;
+  padding: 0.85rem 1.4rem !important;
+  background: linear-gradient(135deg, #3b82f6, #2563eb) !important;
+  color: white !important;
+  border: none !important;
+  border-radius: 10px !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  margin-top: 2rem !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 12px rgba(59,130,246,0.25) !important;
+}
+button[type="submit"]:hover, .btn-submit:hover {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  transform: translateY(-1px);
+}
+
+/* Employee Card — better visual */
+.intl-employee-card {
+  background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(99,102,241,0.04));
+  border: 1px solid rgba(59,130,246,0.2);
+  border-radius: 12px;
+  padding: 1.1rem 1.3rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.intl-employee-avatar {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-weight: 700; font-size: 1.1rem;
+}
+.intl-employee-info { flex: 1; }
+.intl-employee-name { font-size: 1.05rem; font-weight: 600; color: var(--text); }
+.intl-employee-meta { font-size: 0.78rem; color: var(--mut); margin-top: 0.15rem; }
+.intl-employee-code {
+  font-family: 'SF Mono', Monaco, monospace;
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  background: rgba(59,130,246,0.15);
+  border-radius: 4px;
+  color: #60a5fa;
+  display: inline-block;
+}
+</style>
+
+<div class="intl-employee-card">
+  <div class="intl-employee-avatar">
+    {{ assessment_prefill.employee_name[:1] if assessment_prefill.employee_name else 'E' }}
+  </div>
+  <div class="intl-employee-info">
+    <div class="intl-employee-name">{{ assessment_prefill.employee_name }}</div>
+    <div class="intl-employee-meta">
+      <span class="intl-employee-code">EMP-CS-2026-176</span>
+      &nbsp;·&nbsp; {{ assessment_prefill.dept }}
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  setTimeout(function() {
+    // Auto-select existing mode
+    var ec = document.querySelector('.mode-card[data-mode="existing"]');
+    if (ec) ec.click();
+    
+    // Show all steps
+    document.querySelectorAll('.wiz-step').forEach(function(s) {
+      s.style.display = 'block';
+      s.classList.add('active');
+    });
+    
+    // Hide step 1
+    var step1 = document.querySelector('.wiz-step[data-step="1"]');
+    if (step1) step1.style.display = 'none';
+    
+    var prefill = {
+      employee_profile_id: '{{ assessment_prefill.employee_profile_id }}',
+      employee_name: {{ assessment_prefill.employee_name|tojson }},
+      age: {{ assessment_prefill.age|tojson }},
+      salary: {{ (assessment_prefill.salary * 12) if assessment_prefill.salary else 18000 }},
+      years: {{ assessment_prefill.years|tojson }},
+      dept: {{ assessment_prefill.dept|tojson }},
+      job_sat: {{ assessment_prefill.job_sat|tojson }},
+      performance: {{ assessment_prefill.performance|tojson }},
+      last_promo: {{ assessment_prefill.last_promo|tojson }},
+      distance: {{ assessment_prefill.distance|tojson }},
+      overtime: {{ assessment_prefill.overtime|tojson }}
+    };
+    
+    Object.keys(prefill).forEach(function(k) {
+      document.querySelectorAll('[name="'+k+'"]').forEach(function(el) {
+        if (prefill[k] == null || prefill[k] === '') return;
+        if (el.tagName === 'SELECT') {
+          var found = false;
+          for (var i = 0; i < el.options.length; i++) {
+            var ov = String(el.options[i].value).toLowerCase();
+            var ot = el.options[i].text.toLowerCase();
+            var pv = String(prefill[k]).toLowerCase();
+            if (ov === pv || ot === pv || ot.includes(pv) || pv.includes(ot)) {
+              el.selectedIndex = i;
+              found = true;
+              break;
+            }
+          }
+        } else {
+          el.value = prefill[k];
+        }
+        el.dispatchEvent(new Event('change', {bubbles: true}));
+        el.dispatchEvent(new Event('input', {bubbles: true}));
+      });
+    });
+    
+    // Special department handling — try to find by name
+    var deptEl = document.querySelector('[name="department_id"]');
+    if (deptEl && deptEl.tagName === 'SELECT') {
+      var deptName = {{ assessment_prefill.dept|tojson }};
+      for (var i = 0; i < deptEl.options.length; i++) {
+        if (deptEl.options[i].text.toLowerCase().includes(deptName.toLowerCase().substring(0, 6))) {
+          deptEl.selectedIndex = i;
+          deptEl.dispatchEvent(new Event('change', {bubbles: true}));
+          break;
+        }
+      }
+    }
+    
+    // Clear the search box (we already know the employee)
+    var searchInputs = document.querySelectorAll('input[placeholder*="Ahmed"], input[placeholder*="EMP-"], input[placeholder*="employee"]');
+    searchInputs.forEach(function(el) { 
+      el.value = ''; 
+      var parent = el.closest('.card, .wiz-search-card, [class*="search"]');
+      if (parent) parent.style.display = 'none';
+    });
+    
+    // Make submit button visible
+    var submitBtn = document.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      submitBtn.style.display = 'block';
+      submitBtn.style.visibility = 'visible';
+    }
+    
+    // Toast notification
+    var t = document.createElement('div');
+    t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;padding:14px 22px;border-radius:12px;font-size:14px;z-index:9999;box-shadow:0 8px 24px rgba(34,197,94,0.4);font-weight:600;display:flex;align-items:center;gap:10px;';
+    t.innerHTML = '<span style="font-size:18px;">✨</span> Form ready — Click Analyse below';
+    document.body.appendChild(t);
+    setTimeout(function() {
+      t.style.opacity = '0';
+      t.style.transition = 'opacity 0.5s';
+    }, 4000);
+    setTimeout(function() { t.remove(); }, 4600);
+  }, 300);
+});
+</script>
+{% endif %}
+
+
+
+{% if assessment_prefill %}
+<div class="card" style="margin-bottom:1rem; background:linear-gradient(135deg, rgba(59,130,246,0.08), transparent); border-left:3px solid #3b82f6;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.8rem;">
+    <div>
+      <div style="font-size:.95rem; font-weight:600; color:var(--text);">
+        🔗 Linked to Assessment #{{ assessment_prefill.assessment_id }}
+      </div>
+      <div style="font-size:.78rem; opacity:.7; margin-top:.2rem;">
+        Auto-filled from <strong>{{ assessment_prefill.employee_name }}</strong>'s self-assessment + department review
+      </div>
+    </div>
+    <div style="display:flex; gap:.5rem; flex-wrap:wrap; font-size:.72rem;">
+      <span style="padding:3px 8px; background:rgba(59,130,246,.15); border-radius:4px; color:#3b82f6;">
+        👤 Staff: {{ assessment_prefill.staff_score }}/5
+      </span>
+      <span style="padding:3px 8px; background:rgba(245,158,11,.15); border-radius:4px; color:#f59e0b;">
+        👔 Mgr: {{ assessment_prefill.performance }}/5
+      </span>
+      <span style="padding:3px 8px; background:rgba(34,197,94,.15); border-radius:4px; color:#22c55e;">
+        🤝 Blend: {{ assessment_prefill.job_sat }}/5
+      </span>
+    </div>
+  </div>
+  <input type="hidden" name="assessment_id" value="{{ assessment_prefill.assessment_id }}">
+</div>
+{% endif %}
+
+{% if email_sent %}
+<div class="success-msg">✅ Email notification sent successfully!</div>
+{% endif %}
+
+<div class="grid2">
+  <!-- FORM -->
+  <div class="card">
+    <div class="card-title">Employee Information</div>
+    {% if error %}<div class="err-box">⚠️ {{ error }}</div>{% endif %}
+    <form method="POST" action="{{ url_for('predict') }}" enctype="multipart/form-data">
+
+  <div class="wiz-progress">
+    <div class="wiz-steps-bar">
+      <div class="wiz-step-dot active" data-step="1">
+        <div class="wiz-step-num"><span>1</span></div>
+        <div class="wiz-step-label">Mode</div>
+      </div>
+      <div class="wiz-step-dot" data-step="2">
+        <div class="wiz-step-num"><span>2</span></div>
+        <div class="wiz-step-label">Profile</div>
+      </div>
+      <div class="wiz-step-dot" data-step="3">
+        <div class="wiz-step-num"><span>3</span></div>
+        <div class="wiz-step-label">Workload</div>
+      </div>
+      <div class="wiz-step-dot" data-step="4">
+        <div class="wiz-step-num"><span>4</span></div>
+        <div class="wiz-step-label">Performance</div>
+      </div>
+      <div class="wiz-step-dot" data-step="5">
+        <div class="wiz-step-num"><span>5</span></div>
+        <div class="wiz-step-label">Submit</div>
+      </div>
+    </div>
+  </div>
+
+  <input type="hidden" name="prediction_mode" id="prediction_mode" value="">
+  <input type="hidden" name="employee_profile_id" id="employee_profile_id" value="">
+
+  {# ══════════════════════════════════════════════════════════
+     STEP 1: Mode Selection
+     ══════════════════════════════════════════════════════════ #}
+  <div class="wiz-step active" data-step="1">
+    <div class="wiz-header">
+      <div class="wiz-step-counter">Step 1 of 5</div>
+      <h2 class="wiz-step-title">How would you like to start?</h2>
+      <p class="wiz-step-desc">Choose how to begin your churn risk analysis.</p>
+    </div>
+
+    <div class="mode-cards" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+      {% if pending_assessments_count and pending_assessments_count > 0 %}
+      <div class="mode-card" data-mode="assessment" id="mode-assessment" style="position:relative;border-color:rgba(34,197,94,0.4);">
+        <div style="position:absolute;top:8px;right:8px;background:#22c55e;color:white;font-size:0.55rem;padding:3px 8px;border-radius:12px;font-weight:700;letter-spacing:0.05em;">⭐ RECOMMENDED</div>
+        <span class="mode-card-icon">📋</span>
+        <div class="mode-card-title">From Assessment</div>
+        <div class="mode-card-desc">Run prediction on staff who completed self-assessment + dept review. Most accurate.</div>
+        <div class="mode-card-meta" style="margin-top:0.6rem;">
+          <span style="background:rgba(34,197,94,0.15);color:#22c55e;padding:3px 10px;border-radius:6px;font-size:0.68rem;font-weight:600;">
+            🔥 {{ pending_assessments_count }} pending
+          </span>
+        </div>
+      </div>
+      {% endif %}
+      <div class="mode-card" data-mode="existing" id="mode-existing">
+        <span class="mode-card-icon">🔍</span>
+        <div class="mode-card-title">Existing Employee</div>
+        <div class="mode-card-desc">Pick from the employee database. Auto-fills profile info. Prediction is saved to their history.</div>
+        <div class="mode-card-meta">Routine HR check</div>
+      </div>
+      <div class="mode-card" data-mode="new" id="mode-new">
+        <span class="mode-card-icon">➕</span>
+        <div class="mode-card-title">Quick New</div>
+        <div class="mode-card-desc">Run a one-off prediction without creating a profile. Useful for candidate screening or hypothetical scenarios.</div>
+        <div class="mode-card-meta">No profile saved</div>
+      </div>
+    </div>
+{% if pending_assessments_count and pending_assessments_count > 0 %}
+<style>
+#assessment-picker{display:none;margin-top:1.5rem;padding:1.2rem;background:rgba(34,197,94,0.04);border:1px solid rgba(34,197,94,0.2);border-radius:12px}
+#assessment-picker.active{display:block}
+.asses-row{display:flex;align-items:center;gap:1rem;padding:0.8rem 1rem;margin-bottom:0.5rem;background:var(--s2);border-radius:8px;border:1px solid var(--bd);cursor:pointer;transition:all 0.2s}
+.asses-row:hover{border-color:#22c55e;background:rgba(34,197,94,0.06);transform:translateY(-1px)}
+.asses-name{font-weight:600;font-size:0.9rem}
+.asses-meta{font-size:0.7rem;color:var(--mut);margin-top:0.15rem}
+.asses-score{background:rgba(59,130,246,0.15);color:#60a5fa;padding:3px 8px;border-radius:4px;font-size:0.68rem;font-weight:600}
+.asses-arrow{color:#22c55e;font-size:1.2rem}
+</style>
+<div id="assessment-picker">
+  <div style="font-size:0.95rem;font-weight:600;margin-bottom:0.8rem;">📋 Select an assessment to run prediction on:</div>
+  {% for a in pending_assessments_list %}
+  <div class="asses-row" onclick="window.location.href='/predict?assessment_id={{ a.id }}'">
+    <div style="flex:1;">
+      <div class="asses-name">{{ a.full_name }}</div>
+      <div class="asses-meta">{{ a.employee_code or '—' }} · {{ a.department or '—' }} · Mgr: <strong>{{ a.manager_recommendation or 'pending' }}</strong></div>
+    </div>
+    <span class="asses-score">Employee: {{ a.overall_score }}/5</span>
+    <span class="asses-arrow">→</span>
+  </div>
+  {% endfor %}
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var ac=document.getElementById('mode-assessment');
+  var pk=document.getElementById('assessment-picker');
+  if(ac&&pk){
+    ac.addEventListener('click',function(){
+      pk.classList.add('active');
+      setTimeout(function(){pk.scrollIntoView({behavior:'smooth',block:'start'})},100);
+    });
+  }
+});
+</script>
+{% endif %}
+
+
+    <div class="wiz-error" id="err-step1">Please select a mode to continue.</div>
+
+    <div class="wiz-nav">
+      <div class="wiz-nav-info">Choose a mode above</div>
+      <button type="button" class="btn-wiz btn-wiz-next" onclick="wizNext(1)">Continue →</button>
+    </div>
+  </div>
+
+  {# ══════════════════════════════════════════════════════════
+     STEP 2: Employee Profile
+     ══════════════════════════════════════════════════════════ #}
+  <div class="wiz-step" data-step="2">
+    <div class="wiz-header">
+      <div class="wiz-step-counter">Step 2 of 5</div>
+      <h2 class="wiz-step-title" id="step2-title">Employee Profile</h2>
+      <p class="wiz-step-desc" id="step2-desc">Enter the employee's basic information.</p>
+    </div>
+
+    {# Existing mode: search box #}
+    <div id="existing-search-box" style="display:none;">
+      <div class="phase2-lookup" style="margin-top:0;">
+        <div class="p2-head">
+          <span class="p2-icon">🔍</span>
+          <div>
+            <div class="p2-title">Search Employee</div>
+            <div class="p2-sub">Type a name or employee code to auto-fill the form.</div>
+          </div>
+        </div>
+        <div class="p2-search-wrap">
+          <input type="text" id="p2-search" placeholder="e.g. Ahmed or EMP-001" autocomplete="off">
+          <div id="p2-results" class="p2-results"></div>
+        </div>
+        <div id="p2-selected" class="wiz-selected-emp" style="display:none;">
+          <span class="se-check">✓</span>
+          <div class="se-info" style="flex:1;">
+            <div class="se-name"></div>
+            <div class="se-meta"></div>
+          </div>
+          <button type="button" class="btn-mini" id="p2-clear">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="fg">
+        <label>Employee Name {% if not form.employee_name %}<span style="color:var(--mut);font-weight:400;">(optional)</span>{% endif %}</label>
+        <input type="text" name="employee_name" value="{{ form.employee_name or '' }}" placeholder="Full name">
+      </div>
+      <div class="fg">
+        <label>Age *</label>
+        <input type="number" name="age" min="18" max="80" value="{{ form.age or assessment_prefill.age if assessment_prefill else form.age or '' }}" required>
+      </div>
+      <div class="fg">
+        <label>Annual Salary (OMR) *</label>
+        <input type="number" name="salary" step="0.01" min="0" value="{{ form.salary or assessment_prefill.salary if assessment_prefill else form.salary or '' }}" required>
+      </div>
+      <div class="fg">
+        <label>Years at Company *</label>
+        <input type="number" name="years" min="0" max="50" value="{{ form.years or assessment_prefill.years if assessment_prefill else form.years or '' }}" required>
+      </div>
+      <div class="fg">
+        <label>Department *</label>
+        <select name="dept" required onchange="document.getElementById('dept_id_hidden').value=this.options[this.selectedIndex].dataset.deptId||'';">
+          <option value="" disabled {% if not form.dept %}selected{% endif %}>— Select Department —</option>
+          {% if available_departments %}
+            {%- set ns = namespace(current_cat='') -%}
+            {% for d in available_departments %}
+              {% if d.category != ns.current_cat %}
+                {% if ns.current_cat %}</optgroup>{% endif %}
+                <optgroup label="{{ d.category|upper }}">
+                {%- set ns.current_cat = d.category -%}
+              {% endif %}
+              <option value="{{ d.name }}" data-dept-id="{{ d.id }}" {% if form.dept == d.name %}selected{% endif %}>{{ d.name }} ({{ d.code }})</option>
+            {% endfor %}
+            {% if ns.current_cat %}</optgroup>{% endif %}
+          {% else %}
+            {# Fallback: old dept_list if no departments configured #}
+            {% for d in (dept_list or []) %}
+              <option value="{{ d }}" {% if form.dept == d %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+          {% endif %}
+        </select>
+        <input type="hidden" name="department_id" id="dept_id_hidden" value="{{ form.department_id or '' }}">
+      </div>
+      <div class="fg">
+        <label>Job Category *</label>
+        <select name="job_category" id="job_category_sel" required>
+          <option value="" disabled {% if not form.job_category %}selected{% endif %}>— Select —</option>
+          <option value="academic" {% if form.job_category == 'academic' %}selected{% endif %}>Academic</option>
+          <option value="administrative" {% if form.job_category == 'administrative' %}selected{% endif %}>Administrative</option>
+          <option value="support" {% if form.job_category == 'support' %}selected{% endif %}>Support</option>
+        </select>
+      </div>
+      <div class="fg full">
+        <label>Specific Role <span style="color:var(--mut);font-weight:400;">(optional)</span></label>
+        <select name="job_subtype" id="job_subtype_sel">
+          <option value="">— Pick category first —</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="wiz-error" id="err-step2">Please fill all required fields.</div>
+
+    <div class="wiz-nav">
+      <button type="button" class="btn-wiz btn-wiz-back" onclick="wizBack(2)">← Back</button>
+      <button type="button" class="btn-wiz btn-wiz-next" onclick="wizNext(2)">Continue →</button>
+    </div>
+  </div>
+
+  {# ══════════════════════════════════════════════════════════
+     STEP 3: Workload & Engagement
+     ══════════════════════════════════════════════════════════ #}
+  <div class="wiz-step" data-step="3">
+    <div class="wiz-header">
+      <div class="wiz-step-counter">Step 3 of 5</div>
+      <h2 class="wiz-step-title">Workload &amp; Engagement</h2>
+      <p class="wiz-step-desc">Information about working conditions and satisfaction.</p>
+    </div>
+
+    <div class="grid">
+      <div class="fg">
+        <label>Work-Life Balance *</label>
+        <select name="balance" required>
+          <option value="" disabled {% if not form.balance %}selected{% endif %}>— Select —</option>
+          <option value="1" {% if form.balance == "1" %}selected{% endif %}>1 — Poor</option>
+          <option value="2" {% if form.balance == "2" %}selected{% endif %}>2 — Fair</option>
+          <option value="3" {% if form.balance == "3" %}selected{% endif %}>3 — Good</option>
+          <option value="4" {% if form.balance == "4" %}selected{% endif %}>4 — Excellent</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Job Satisfaction *</label>
+        <select name="job_sat" required>
+          <option value="" disabled {% if not form.job_sat %}selected{% endif %}>— Select —</option>
+          <option value="1" {% if form.job_sat == "1" %}selected{% endif %}>1 — Very Low</option>
+          <option value="2" {% if form.job_sat == "2" %}selected{% endif %}>2 — Low</option>
+          <option value="3" {% if form.job_sat == "3" %}selected{% endif %}>3 — Good</option>
+          <option value="4" {% if form.job_sat == "4" %}selected{% endif %}>4 — Very High</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Performance Rating *</label>
+        <select name="performance" required>
+          <option value="" disabled {% if not form.performance %}selected{% endif %}>— Select —</option>
+          <option value="1" {% if form.performance == "1" %}selected{% endif %}>1 — Needs Improvement</option>
+          <option value="2" {% if form.performance == "2" %}selected{% endif %}>2 — Meets Expectations</option>
+          <option value="3" {% if form.performance == "3" %}selected{% endif %}>3 — Exceeds Expectations</option>
+          <option value="4" {% if form.performance == "4" %}selected{% endif %}>4 — Outstanding</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Years Since Promotion *</label>
+        <input type="number" name="last_promo" min="0" max="30" value="{{ form.last_promo or assessment_prefill.last_promo if assessment_prefill else form.last_promo or '0' }}" required>
+      </div>
+      <div class="fg">
+        <label>Overtime *</label>
+        <select name="overtime" required>
+          <option value="" disabled {% if not form.overtime %}selected{% endif %}>— Select —</option>
+          <option value="0" {% if form.overtime == "0" %}selected{% endif %}>No</option>
+          <option value="1" {% if form.overtime == "1" %}selected{% endif %}>Yes</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Monthly Overtime (hours) *</label>
+        <input type="number" name="monthly_ot" min="0" max="100" value="{{ form.monthly_ot or '0' }}" required>
+      </div>
+      <div class="fg full">
+        <label>Distance from Home (km) *</label>
+        <input type="number" name="distance" min="0" max="200" value="{{ form.distance or assessment_prefill.distance if assessment_prefill else form.distance or '0' }}" required>
+      </div>
+    </div>
+
+    <div class="wiz-error" id="err-step3">Please fill all required fields.</div>
+
+    <div class="wiz-nav">
+      <button type="button" class="btn-wiz btn-wiz-back" onclick="wizBack(3)">← Back</button>
+      <button type="button" class="btn-wiz btn-wiz-next" onclick="wizNext(3)">Continue →</button>
+    </div>
+  </div>
+
+  {# ══════════════════════════════════════════════════════════
+     STEP 4: 
+<!-- ULTRA 5: Performance category help -->
+<div class="perf-help" style="background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.2);border-radius:8px;padding:0.8rem 1rem;margin-bottom:0.9rem;font-size:0.78rem;color:var(--mut);line-height:1.5;">
+  <strong style="color:#93c5fd;">💡 About these categories:</strong>
+  These are the 4 weighted performance categories used in academic appraisal (matching the Omani college rubric). <strong>Optional</strong> — leave any category empty if it doesn't apply to this role. Composite score auto-calculates from filled categories with renormalized weights.
+</div>
+
+Performance Evaluation (Optional)
+     ══════════════════════════════════════════════════════════ #}
+  <div class="wiz-step" data-step="4">
+    <div class="wiz-header">
+      <div class="wiz-step-counter">Step 4 of 5 · Optional</div>
+      <h2 class="wiz-step-title">Performance Evaluation</h2>
+      <p class="wiz-step-desc">Rate the employee on each category. You can skip this step entirely.</p>
+    </div>
+
+    {# Compact stats summary - tasks/certs/etc #}
+    <details class="perf-cat" id="cat-basic">
+      <summary>
+        <span class="cat-emoji">📋</span>
+        <span class="cat-name">Basic Stats</span>
+        <span class="cat-weight">Optional</span>
+        <span class="cat-toggle">▼</span>
+      </summary>
+      <div class="perf-body">
+        <div class="num-grid">
+          <div class="fg-mini"><label>Tasks Assigned</label><input type="number" name="tasks_assigned" min="0" value="{{ form.tasks_assigned or '0' }}"></div>
+          <div class="fg-mini"><label>Tasks Completed</label><input type="number" name="tasks_completed" min="0" value="{{ form.tasks_completed or '0' }}"></div>
+          <div class="fg-mini"><label>Certifications</label><input type="number" name="certs_count" min="0" value="{{ form.certs_count or '0' }}"></div>
+          <div class="fg-mini"><label>Courses Completed</label><input type="number" name="courses_count" min="0" value="{{ form.courses_count or '0' }}"></div>
+          <div class="fg-mini"><label>Training Hours</label><input type="number" name="training_hrs" min="0" value="{{ form.training_hrs or '0' }}"></div>
+        </div>
+      </div>
+    </details>
+
+    {# Performance categories (existing Phase 2 fields) #}
+    <details class="perf-cat" id="cat-teaching">
+      <summary>
+        <span class="cat-emoji">📚</span>
+        <span class="cat-name">Teaching &amp; Academic Support</span>
+        <span class="cat-weight">55%</span>
+        <span class="cat-toggle">▼</span>
+      </summary>
+      <div class="perf-body">
+        {% set teach_items = [
+          ('teach_knowledge', 'Knowledge of teaching field'),
+          ('teach_preparation', 'Class preparation &amp; management'),
+          ('teach_materials', 'Quality of teaching materials'),
+          ('teach_communication', 'Student communication &amp; availability'),
+          ('teach_examination', 'Student examination quality'),
+          ('teach_presentation', 'Presentation &amp; engagement skills'),
+        ] %}
+        {% for fname, label in teach_items %}
+        <div class="rating-row">
+          <label>{{ label|safe }}</label>
+          <div class="star-pick">
+            {% for n in range(1, 6) %}
+            <label class="star-opt">
+              <input type="radio" name="{{ fname }}" value="{{ n }}" {% if form.get(fname)|string == n|string %}checked{% endif %}>
+              <span>★</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </details>
+
+    <details class="perf-cat" id="cat-research">
+      <summary>
+        <span class="cat-emoji">🔬</span>
+        <span class="cat-name">Research &amp; Scholar Activities</span>
+        <span class="cat-weight">20%</span>
+        <span class="cat-toggle">▼</span>
+      </summary>
+      <div class="perf-body">
+        <div class="num-grid">
+          <div class="fg-mini"><label>Publications</label><input type="number" name="research_publications" min="0" value="{{ form.research_publications or '0' }}"></div>
+          <div class="fg-mini"><label>Research Projects</label><input type="number" name="research_projects" min="0" value="{{ form.research_projects or '0' }}"></div>
+          <div class="fg-mini"><label>Memberships</label><input type="number" name="research_memberships" min="0" value="{{ form.research_memberships or '0' }}"></div>
+          <div class="fg-mini"><label>Affiliations</label><input type="number" name="research_affiliations" min="0" value="{{ form.research_affiliations or '0' }}"></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="perf-cat" id="cat-personal">
+      <summary>
+        <span class="cat-emoji">💼</span>
+        <span class="cat-name">Personal Effectiveness</span>
+        <span class="cat-weight">20%</span>
+        <span class="cat-toggle">▼</span>
+      </summary>
+      <div class="perf-body">
+        {% set personal_items = [
+          ('personal_planning', 'Planning &amp; organisation'),
+          ('personal_time', 'Time management'),
+          ('personal_commitment', 'Commitment to work success'),
+          ('personal_initiative', 'Initiative &amp; new ideas'),
+        ] %}
+        {% for fname, label in personal_items %}
+        <div class="rating-row">
+          <label>{{ label|safe }}</label>
+          <div class="star-pick">
+            {% for n in range(1, 6) %}
+            <label class="star-opt">
+              <input type="radio" name="{{ fname }}" value="{{ n }}" {% if form.get(fname)|string == n|string %}checked{% endif %}>
+              <span>★</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </details>
+
+    <details class="perf-cat" id="cat-community">
+      <summary>
+        <span class="cat-emoji">🏛️</span>
+        <span class="cat-name">College &amp; Community Services</span>
+        <span class="cat-weight">5%</span>
+        <span class="cat-toggle">▼</span>
+      </summary>
+      <div class="perf-body">
+        <div class="num-grid">
+          <div class="fg-mini"><label>Associations</label><input type="number" name="community_associations" min="0" value="{{ form.community_associations or '0' }}"></div>
+          <div class="fg-mini"><label>Media Events</label><input type="number" name="community_media" min="0" value="{{ form.community_media or '0' }}"></div>
+          <div class="fg-mini"><label>Committees</label><input type="number" name="community_committees" min="0" value="{{ form.community_committees or '0' }}"></div>
+        </div>
+      </div>
+    </details>
+
+    {# Live Composite Score #}
+    <div class="composite-display" id="composite-display" style="display:none;">
+      <div class="cd-head">
+        <span>🧮</span>
+        <span>Live Composite Score</span>
+        <span class="cd-score" id="cd-score-val">0%</span>
+      </div>
+      <div class="cd-breakdown">
+        <div class="cd-cat"><span>Teaching</span><span id="cd-teach">0%</span></div>
+        <div class="cd-cat"><span>Research</span><span id="cd-research">0%</span></div>
+        <div class="cd-cat"><span>Personal</span><span id="cd-personal">0%</span></div>
+        <div class="cd-cat"><span>Community</span><span id="cd-community">0%</span></div>
+      </div>
+      <div class="cd-level" id="cd-level"></div>
+    </div>
+
+    <div class="wiz-nav">
+      <button type="button" class="btn-wiz btn-wiz-back" onclick="wizBack(4)">← Back</button>
+      <button type="button" class="btn-wiz btn-wiz-next" onclick="wizNext(4)">Continue →</button>
+    </div>
+  </div>
+
+  {# ══════════════════════════════════════════════════════════
+     STEP 5: Documents & Submit
+     ══════════════════════════════════════════════════════════ #}
+  <div class="wiz-step" data-step="5">
+    <div class="wiz-header">
+      <div class="wiz-step-counter">Step 5 of 5 · Final</div>
+      <h2 class="wiz-step-title">📎 Documents &amp; Submit</h2>
+      <p class="wiz-step-desc">Upload any supporting documents (optional), review, and run the analysis.</p>
+    </div>
+
+    <div class="upload-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.8rem;">
+      <div class="up-box">
+        <label class="up-label">📄 CV / Resume <span style="font-size:0.7rem;color:var(--mut);">PDF/DOC</span></label>
+        <input type="file" name="cv_file" accept=".pdf,.doc,.docx">
+      </div>
+      <div class="up-box">
+        <label class="up-label">🏆 Certificates <span style="font-size:0.7rem;color:var(--mut);">PDF/Image</span></label>
+        <input type="file" name="cert_file" accept=".pdf,.jpg,.jpeg,.png">
+      </div>
+      <div class="up-box">
+        <label class="up-label">📚 Course Records <span style="font-size:0.7rem;color:var(--mut);">PDF/DOC</span></label>
+        <input type="file" name="course_file" accept=".pdf,.doc,.docx,.jpg,.png">
+      </div>
+      <div class="up-box">
+        <label class="up-label">📋 Tasks / KPIs <span style="font-size:0.7rem;color:var(--mut);">PDF/Excel</span></label>
+        <input type="file" name="tasks_file" accept=".pdf,.doc,.docx,.xlsx,.xls">
+      </div>
+    </div>
+
+    <div class="fg" style="margin-top:1rem;">
+      <label>Manager Notes <span style="color:var(--mut);font-weight:400;">(optional)</span></label>
+      <textarea name="manager_notes" rows="3" placeholder="Any context for the prediction...">{{ form.manager_notes or '' }}</textarea>
+    </div>
+
+    <div class="wiz-nav">
+      <button type="button" class="btn-wiz btn-wiz-back" onclick="wizBack(5)">← Back</button>
+      <button type="submit" class="btn-wiz btn-wiz-submit">🔮 Analyse Churn Risk</button>
+    </div>
+  </div>
+
+</form>
+  </div>
+
+  <!-- RESULT -->
+  <div>
+    {% if result %}
+{# ULTRA 3: What's next after prediction #}
+{% if result and result.risk_level in ['HIGH', 'CRITICAL'] %}
+<div class="card" style="background:linear-gradient(135deg,rgba(202,138,4,0.08),rgba(245,158,11,0.05));border-left:3px solid #ca8a04;margin-top:1rem;">
+  <div class="card-title" style="color:#fcd34d;">📋 Recommended Next Step</div>
+  <p style="font-size:0.85rem;color:var(--mut);line-height:1.5;margin-bottom:0.7rem;">
+    This employee shows <strong>{{ result.risk_level }}</strong> risk. Consider creating a formal performance review with the Self-Assessment + Supervisor workflow to validate and document the findings.
+  </p>
+  {% if form.employee_profile_id %}
+  <a href="{{ url_for('review_new') }}?employee_id={{ form.employee_profile_id }}&prediction_id={{ result.prediction_id if result.prediction_id else '' }}" class="btn btn-primary">
+    📋 Promote to Formal Review →
+  </a>
+  {% else %}
+  <small style="color:var(--mut);font-style:italic;">Tip: pick an existing employee in the wizard to enable this shortcut.</small>
+  {% endif %}
+</div>
+{% endif %}
+
+    {% set is_churn = result.result == 'Yes' %}
+    <div class="result-box {{ 'yes' if is_churn else 'no' }}">
+      <div class="result-icon">{{ '🚨' if is_churn else '✅' }}</div>
+      <div>
+        <div class="result-lbl">Prediction Result</div>
+        <div class="result-val">{{ 'Likely to Churn' if is_churn else 'Likely to Stay' }}</div>
+        <div class="result-prob">Probability: <strong>{{ result.probability }}%</strong></div>
+        <span class="rp rp-{{ result.risk }}">{{ result.risk_icon }} {{ result.risk }} RISK</span>
+        <div class="result-advice">{{ result.advice }}</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="card-title">Risk Gauge</div>
+      <div class="gauge-wrap">
+        <div class="gauge-bar" style="width:{{ result.probability }}%;background:{{ '#ef4444' if result.probability >= 72 else '#f97316' if result.probability >= 50 else '#eab308' if result.probability >= 25 else '#22c55e' }};"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:.65rem;color:var(--muted);">
+        <span style="color:#22c55e;">LOW</span>
+        <span style="color:#eab308;">MEDIUM</span>
+        <span style="color:#f97316;">HIGH</span>
+        <span style="color:#ef4444;">CRITICAL</span>
+      </div>
+    </div>
+    <div class="email-card">
+      <div class="card-title">📧 Send Notification</div>
+      {% if hr_recipients %}
+      <p style="font-size:.8rem;color:var(--muted);margin-bottom:.8rem;">Select who to notify about this prediction result:</p>
+      <form method="POST" action="{{ url_for('send_notification_email') }}">
+        <input type="hidden" name="pred_probability" value="{{ result.probability }}"/>
+        <input type="hidden" name="pred_result"      value="{{ result.result }}"/>
+        <input type="hidden" name="pred_risk"        value="{{ result.risk }}"/>
+        <input type="hidden" name="pred_advice"      value="{{ result.advice }}"/>
+        <input type="hidden" name="pred_dept"        value="{{ result.dept_name }}"/>
+        <input type="hidden" name="emp_name"         value="{{ result.form.get('employee_name','') }}"/>
+        <input type="hidden" name="pred_age"         value="{{ result.form.get('age','—') }}"/>
+        <input type="hidden" name="pred_salary"      value="{{ result.form.get('salary','—') }}"/>
+        <input type="hidden" name="pred_overtime"    value="{{ 'Yes' if result.form.get('overtime')=='1' else 'No' }}"/>
+        <input type="hidden" name="pred_performance" value="{{ result.form.get('performance','—') }}"/>
+        {% for r in hr_recipients %}
+        <label for="rec_{{ loop.index }}" class="recipient-row">
+          <input type="checkbox" name="recipients" value="{{ r.email }}" id="rec_{{ loop.index }}"/>
+          <div style="flex:1;">
+            <div class="recipient-name">{{ r.full_name }}</div>
+            <div class="recipient-meta">{{ r.role.replace('_',' ').title() }} — {{ r.email }}</div>
+          </div>
+        </label>
+        {% endfor %}
+        <button type="submit" class="btn-send">📧 Send Email Notification</button>
+      </form>
+      {% else %}
+      <p style="font-size:.8rem;color:var(--muted);">No HR Heads or Managers found in your institution.</p>
+      {% endif %}
+    </div>
+    
+  {% if churn_causes %}
+  <section class="ca-section">
+    <div class="ca-header">
+      <div class="ca-header-icon">🔍</div>
+      <div class="ca-header-text">
+        <h3 class="ca-title">Why This Prediction?</h3>
+        <p class="ca-subtitle">Detailed analysis of the factors driving this risk score</p>
+      </div>
+    </div>
+
+    <div class="ca-card">
+      <div class="ca-card-head">
+        <span class="ca-card-icon">🎯</span>
+        <div>
+          <div class="ca-card-title">Personal Analysis</div>
+          <div class="ca-card-sub">Specific factors for this employee</div>
+        </div>
+      </div>
+      <div class="ca-card-body">
+        {% if churn_causes.personal.critical %}
+        <div class="ca-group ca-grp-critical">
+          <div class="ca-grp-head">
+            <span class="ca-grp-dot"></span>
+            <span class="ca-grp-name">Critical Issues</span>
+            <span class="ca-grp-count">{{ churn_causes.personal.critical|length }}</span>
+          </div>
+          <div class="ca-items">
+            {% for item in churn_causes.personal.critical %}
+            <div class="ca-item">
+              <div class="ca-item-icon">{{ item.icon }}</div>
+              <div class="ca-item-content">
+                <div class="ca-item-title">{{ item.title }}</div>
+                <div class="ca-item-detail">{{ item.detail }}</div>
+                <div class="ca-item-why">{{ item.why }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        {% if churn_causes.personal.warning %}
+        <div class="ca-group ca-grp-warning">
+          <div class="ca-grp-head">
+            <span class="ca-grp-dot"></span>
+            <span class="ca-grp-name">Warning Signs</span>
+            <span class="ca-grp-count">{{ churn_causes.personal.warning|length }}</span>
+          </div>
+          <div class="ca-items">
+            {% for item in churn_causes.personal.warning %}
+            <div class="ca-item">
+              <div class="ca-item-icon">{{ item.icon }}</div>
+              <div class="ca-item-content">
+                <div class="ca-item-title">{{ item.title }}</div>
+                <div class="ca-item-detail">{{ item.detail }}</div>
+                <div class="ca-item-why">{{ item.why }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        {% if churn_causes.personal.positive %}
+        <div class="ca-group ca-grp-positive">
+          <div class="ca-grp-head">
+            <span class="ca-grp-dot"></span>
+            <span class="ca-grp-name">Strengths</span>
+            <span class="ca-grp-count">{{ churn_causes.personal.positive|length }}</span>
+          </div>
+          <div class="ca-items">
+            {% for item in churn_causes.personal.positive %}
+            <div class="ca-item">
+              <div class="ca-item-icon">{{ item.icon }}</div>
+              <div class="ca-item-content">
+                <div class="ca-item-title">{{ item.title }}</div>
+                <div class="ca-item-detail">{{ item.detail }}</div>
+                <div class="ca-item-why">{{ item.why }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if churn_causes.institutional %}
+    <div class="ca-card">
+      <div class="ca-card-head">
+        <span class="ca-card-icon">📊</span>
+        <div>
+          <div class="ca-card-title">Top Causes in Your Institution</div>
+          <div class="ca-card-sub">Aggregated from past HIGH/CRITICAL predictions · last 6 months</div>
+        </div>
+      </div>
+      <div class="ca-card-body">
+        <div class="ca-trends">
+          {% for icon, label, count, pct in churn_causes.institutional %}
+          <div class="ca-trend">
+            <div class="ca-trend-rank">{{ loop.index }}</div>
+            <div class="ca-trend-icon">{{ icon }}</div>
+            <div class="ca-trend-main">
+              <div class="ca-trend-label">{{ label }}</div>
+              <div class="ca-trend-bar">
+                <div class="ca-trend-fill" style="width:{{ pct }}%"></div>
+              </div>
+            </div>
+            <div class="ca-trend-stats">
+              <span class="ca-trend-count">{{ count }}</span>
+              <span class="ca-trend-pct">{{ pct }}%</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% else %}
+    <div class="card" style="text-align:center;padding:3rem 2rem;border-style:dashed;">
+      <div style="font-size:2.5rem;margin-bottom:1rem;opacity:.25;">🧠</div>
+      <div style="font-family:var(--fh);font-size:.95rem;font-weight:600;color:var(--label);margin-bottom:.4rem;">No prediction yet</div>
+      <div style="font-size:.8rem;color:var(--muted);">Fill the form and click Analyse to get the AI churn risk result.</div>
+    </div>
+    
+
+{% endif %}
+  </div>
+</div>
+        {% if result and result.ml_results %}
+        <div class="ml-card">
+            <div class="ml-card-head">
+                <span class="ml-icon">🧠</span>
+                <span class="ml-card-title">ML Models Breakdown</span>
+                <span class="agree-badge agree-{{ result.ml_results.agreement|lower }}">{{ result.ml_results.agreement }} Agreement</span>
+            </div>
+            <div class="ml-grid">
+                {% if result.ml_results.rf_prob is not none %}
+                <div class="ml-box b-rf">
+                    <div class="ml-box-icon">🌲</div>
+                    <div class="ml-box-name">Random Forest</div>
+                    <div class="ml-box-prob">{{ '%.1f'|format(result.ml_results.rf_prob * 100) }}%</div>
+                    <div class="ml-box-weight">Weight: 60%</div>
+                </div>
+                {% endif %}
+                {% if result.ml_results.mlp_prob is not none %}
+                <div class="ml-box b-nn">
+                    <div class="ml-box-icon">🧠</div>
+                    <div class="ml-box-name">Neural Network</div>
+                    <div class="ml-box-prob">{{ '%.1f'|format(result.ml_results.mlp_prob * 100) }}%</div>
+                    <div class="ml-box-weight">Weight: 40%</div>
+                </div>
+                {% endif %}
+                <div class="ml-box b-ensemble">
+                    <div class="ml-box-icon">⚖️</div>
+                    <div class="ml-box-name">Ensemble</div>
+                    <div class="ml-box-prob">{{ '%.1f'|format(result.ml_results.ensemble_prob * 100) }}%</div>
+                    <div class="ml-box-weight">Conf: {{ '%.0f'|format(result.ml_results.confidence * 100) }}%</div>
+                </div>
+                {% if result.job_multiplier and result.job_multiplier != 1.0 %}
+                <div class="ml-box b-adj">
+                    <div class="ml-box-icon">🎯</div>
+                    <div class="ml-box-name">Job Adj.</div>
+                    <div class="ml-box-prob">×{{ '%.2f'|format(result.job_multiplier) }}</div>
+                    <div class="ml-box-weight">{% if result.job_multiplier > 1 %}↑ Higher{% else %}↓ Lower{% endif %}</div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="ml-info">
+                {% if result.ml_results.agreement == 'HIGH' %}✅ Both models strongly agree — high confidence
+                {% elif result.ml_results.agreement == 'MEDIUM' %}⚠️ Models partially agree — moderate confidence
+                {% elif result.ml_results.agreement == 'LOW' %}⚠️ Models disagree — review additional context
+                {% elif result.ml_results.agreement == 'SINGLE_MODEL' %}ℹ️ Single-model prediction
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        
+<script>
+(function() {
+  // ─── Smart Lookup ───
+  const searchInput = document.getElementById('p2-search');
+  const resultsBox  = document.getElementById('p2-results');
+  const empIdField  = document.getElementById('p2-emp-id');
+  const selectedBox = document.getElementById('p2-selected');
+  const clearBtn    = document.getElementById('p2-clear');
+  let searchTimer  = null;
+
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      clearTimeout(searchTimer);
+      const q = this.value.trim();
+      if (q.length < 1) { resultsBox.classList.remove('show'); return; }
+      searchTimer = setTimeout(function() {
+        fetch('/api/staff/search?q=' + encodeURIComponent(q))
+          .then(r => r.json())
+          .then(data => {
+            const results = data.results || [];
+            if (results.length === 0) {
+              resultsBox.innerHTML = '<div class="p2-result-item" style="opacity:.6;cursor:default;">No matches</div>';
+              resultsBox.classList.add('show');
+              return;
+            }
+            resultsBox.innerHTML = results.map(r => 
+              '<div class="p2-result-item" data-id="' + r.id + '">' +
+                '<div class="p2-r-name">' + r.full_name + ' <span class="p2-r-code">' + r.employee_code + '</span></div>' +
+                '<div class="p2-r-meta">' + (r.department || '') + ' · ' + (r.job_category || '') + (r.job_subtype ? ' · ' + r.job_subtype : '') + '</div>' +
+              '</div>'
+            ).join('');
+            resultsBox.classList.add('show');
+            // Wire up clicks
+            resultsBox.querySelectorAll('.p2-result-item[data-id]').forEach(item => {
+              item.addEventListener('click', function() { selectEmployee(this.dataset.id); });
+            });
+          })
+          .catch(err => { console.error('Search error', err); });
+      }, 250);
+    });
+
+    // Hide results when clicking outside
+    document.addEventListener('click', function(e) {
+      if (!searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
+        resultsBox.classList.remove('show');
+      }
+    });
+  }
+
+  function selectEmployee(id) {
+    fetch('/api/staff/' + id)
+      .then(r => r.json())
+      .then(emp => {
+        if (emp.error) { alert('Could not fetch employee'); return; }
+        // Set hidden field
+        empIdField.value = emp.id;
+        // Show selected card
+        selectedBox.querySelector('.p2-sel-name').textContent = emp.full_name + ' (' + emp.employee_code + ')';
+        const meta = [emp.department, emp.job_category, emp.job_subtype].filter(x => x).join(' · ');
+        selectedBox.querySelector('.p2-sel-meta').textContent = meta;
+        selectedBox.style.display = 'flex';
+        resultsBox.classList.remove('show');
+        searchInput.value = '';
+
+        // Auto-fill the form fields
+        const map = {
+          'employee_name': emp.full_name,
+          'age': emp.age,
+          'salary': emp.salary,
+          'years': emp.years_at_company,
+        };
+        Object.keys(map).forEach(name => {
+          const f = document.querySelector('[name="' + name + '"]');
+          if (f && map[name] != null) f.value = map[name];
+        });
+
+        // Try to set department select
+        if (emp.department) {
+          const deptSel = document.querySelector('[name="dept"]') || document.querySelector('[name="dept"]');
+          if (deptSel) {
+            const opts = Array.from(deptSel.options);
+            const match = opts.find(o => o.text.toLowerCase().includes(emp.department.toLowerCase()) || o.value.toLowerCase() === emp.department.toLowerCase());
+            if (match) deptSel.value = match.value;
+          }
+        }
+
+        // Try to set job category
+        if (emp.job_category) {
+          const catSel = document.querySelector('[name="job_category"]');
+          if (catSel) catSel.value = emp.job_category;
+        }
+
+        // Adapt sections based on category
+        adaptSections(emp.job_category);
+      });
+  }
+
+  function adaptSections(category) {
+    // For non-academic: hide Teaching and Research
+    const teach = document.getElementById('cat-teaching');
+    const research = document.getElementById('cat-research');
+    if (category === 'administrative' || category === 'support') {
+      if (teach) teach.style.display = 'none';
+      if (research) research.style.display = 'none';
+    } else {
+      if (teach) teach.style.display = '';
+      if (research) research.style.display = '';
+    }
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function() {
+      empIdField.value = '';
+      selectedBox.style.display = 'none';
+      // Show all categories again
+      const teach = document.getElementById('cat-teaching');
+      const research = document.getElementById('cat-research');
+      if (teach) teach.style.display = '';
+      if (research) research.style.display = '';
+    });
+  }
+
+  // ─── Live Composite Score ───
+  function avgStars(names) {
+    const vals = names.map(n => {
+      const checked = document.querySelector('input[name="' + n + '"]:checked');
+      return checked ? parseInt(checked.value) : null;
+    }).filter(v => v != null);
+    if (!vals.length) return null;
+    return (vals.reduce((a,b) => a+b, 0) / vals.length) * 20;  // 0-100
+  }
+  function countScore(names, maxPerField) {
+    const vals = names.map(n => {
+      const el = document.querySelector('[name="' + n + '"]');
+      return el ? (parseInt(el.value) || 0) : 0;
+    });
+    const total = vals.reduce((a,b) => a+b, 0);
+    const max = maxPerField * names.length;
+    return max ? Math.min(100, (total / max) * 100) : null;
+  }
+  function computeAndShow() {
+    const teaching = avgStars(['teach_knowledge','teach_preparation','teach_materials','teach_communication','teach_examination','teach_presentation']);
+    const research = countScore(['research_publications','research_projects','research_memberships','research_affiliations'], 5);
+    const personal = avgStars(['personal_planning','personal_time','personal_commitment','personal_initiative']);
+    const community = countScore(['community_associations','community_media','community_committees'], 3);
+
+    const weights = [];
+    if (teaching !== null) weights.push([teaching, 0.55]);
+    if (research !== null && research > 0) weights.push([research, 0.20]);
+    if (personal !== null) weights.push([personal, 0.20]);
+    if (community !== null && community > 0) weights.push([community, 0.05]);
+
+    if (!weights.length) {
+      document.getElementById('composite-display').style.display = 'none';
+      return;
+    }
+    const totalW = weights.reduce((a,[s,w]) => a+w, 0);
+    const composite = weights.reduce((a,[s,w]) => a + s*w, 0) / totalW;
+
+    document.getElementById('composite-display').style.display = 'block';
+    document.getElementById('cd-score-val').textContent = composite.toFixed(0) + '%';
+    document.getElementById('cd-teach').textContent = (teaching !== null ? teaching.toFixed(0) : '—') + '%';
+    document.getElementById('cd-research').textContent = (research !== null ? research.toFixed(0) : '—') + '%';
+    document.getElementById('cd-personal').textContent = (personal !== null ? personal.toFixed(0) : '—') + '%';
+    document.getElementById('cd-community').textContent = (community !== null ? community.toFixed(0) : '—') + '%';
+
+    let level = 'Unsatisfactory';
+    let color = '#ef4444';
+    if (composite >= 90)      { level = '🌟 Exceptional';     color = '#22c55e'; }
+    else if (composite >= 80) { level = '✨ Exceed Target';   color = '#22c55e'; }
+    else if (composite >= 70) { level = '✅ Achieved Target'; color = '#3b82f6'; }
+    else if (composite >= 60) { level = '⚠️ Need Improvement'; color = '#f59e0b'; }
+    else                       { level = '❌ Unsatisfactory';   color = '#ef4444'; }
+    const levelEl = document.getElementById('cd-level');
+    levelEl.textContent = level;
+    levelEl.style.color = color;
+  }
+
+  // Update on any change
+  document.addEventListener('change', function(e) {
+    if (e.target.name && (e.target.name.startsWith('teach_') || e.target.name.startsWith('research_') || e.target.name.startsWith('personal_') || e.target.name.startsWith('community_'))) {
+      computeAndShow();
+    }
+  });
+  document.addEventListener('input', function(e) {
+    if (e.target.name && (e.target.name.startsWith('research_') || e.target.name.startsWith('community_'))) {
+      computeAndShow();
+    }
+  });
+})();
+</script>
+
+
+<script>
+(function() {
+  // ──────── State ────────
+  let currentStep = 1;
+  const totalSteps = 5;
+
+  // ──────── Helpers ────────
+  function getEl(sel) { return document.querySelector(sel); }
+  function getAll(sel) { return document.querySelectorAll(sel); }
+
+  function showStep(n) {
+    getAll('.wiz-step').forEach(s => s.classList.remove('active'));
+    const target = getEl('.wiz-step[data-step="' + n + '"]');
+    if (target) target.classList.add('active');
+
+    // Update progress
+    getAll('.wiz-step-dot').forEach(d => {
+      const num = parseInt(d.dataset.step);
+      d.classList.remove('active', 'done');
+      if (num < n) d.classList.add('done');
+      else if (num === n) d.classList.add('active');
+    });
+
+    currentStep = n;
+    // Scroll to top of form
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showError(stepNum, msg) {
+    const e = getEl('#err-step' + stepNum);
+    if (e) {
+      if (msg) e.textContent = msg;
+      e.classList.add('show');
+      setTimeout(() => e.classList.remove('show'), 4500);
+    }
+  }
+
+  function validateStep(n) {
+    if (n === 1) {
+      const mode = getEl('#prediction_mode').value;
+      if (!mode) { showError(1, 'Please select a mode (Existing or Quick) to continue.'); return false; }
+      return true;
+    }
+    if (n === 2) {
+      const required = ['age', 'salary', 'years', 'dept', 'job_category'];
+      for (const name of required) {
+        const f = document.querySelector('[name="' + name + '"]');
+        if (!f || !f.value) {
+          if (f) f.classList.add('wiz-invalid');
+          showError(2, 'Please fill all required fields.');
+          return false;
+        } else {
+          f.classList.remove('wiz-invalid');
+        }
+      }
+      return true;
+    }
+    if (n === 3) {
+      const required = ['balance', 'job_sat', 'performance', 'last_promo', 'overtime', 'monthly_ot', 'distance'];
+      for (const name of required) {
+        const f = document.querySelector('[name="' + name + '"]');
+        if (!f || f.value === '' || f.value === null) {
+          if (f) f.classList.add('wiz-invalid');
+          showError(3, 'Please fill all required fields.');
+          return false;
+        } else {
+          f.classList.remove('wiz-invalid');
+        }
+      }
+      return true;
+    }
+    return true;
+  }
+
+  window.wizNext = function(from) {
+    if (!validateStep(from)) return;
+    if (from < totalSteps) showStep(from + 1);
+  };
+
+  window.wizBack = function(from) {
+    if (from > 1) showStep(from - 1);
+  };
+
+  // ──────── Step 1: Mode selection ────────
+  getAll('.mode-card').forEach(card => {
+    card.addEventListener('click', function() {
+      getAll('.mode-card').forEach(c => c.classList.remove('selected'));
+      this.classList.add('selected');
+      const mode = this.dataset.mode;
+      getEl('#prediction_mode').value = mode;
+      // Update step 2 header
+      const step2title = getEl('#step2-title');
+      const step2desc = getEl('#step2-desc');
+      const searchBox = getEl('#existing-search-box');
+      if (mode === 'existing') {
+        step2title.textContent = 'Find Employee';
+        step2desc.textContent = 'Search to auto-fill from the database.';
+        if (searchBox) searchBox.style.display = 'block';
+      } else {
+        step2title.textContent = 'New Employee Info';
+        step2desc.textContent = 'Enter the employee\'s basic information manually.';
+        if (searchBox) searchBox.style.display = 'none';
+        // Clear any selected employee
+        getEl('#employee_profile_id').value = '';
+        const sel = getEl('#p2-selected');
+        if (sel) sel.style.display = 'none';
+      }
+    });
+  });
+
+  // ──────── Step 2: Job Category -> Specific Roles ────────
+  const SPECIFIC_ROLES = {{ specific_roles|tojson }};
+  const jobCat = getEl('#job_category_sel');
+  const jobSub = getEl('#job_subtype_sel');
+
+  function updateSubtypes() {
+    const cat = jobCat ? jobCat.value : '';
+    if (!jobSub) return;
+    const roles = SPECIFIC_ROLES[cat] || [];
+    const currentValue = jobSub.value;
+    jobSub.innerHTML = '<option value="">— No specific role —</option>';
+    roles.forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r;
+      opt.textContent = r;
+      if (r === currentValue) opt.selected = true;
+      jobSub.appendChild(opt);
+    });
+  }
+  if (jobCat) jobCat.addEventListener('change', updateSubtypes);
+  if (jobCat && jobCat.value) updateSubtypes();
+
+  // ──────── Smart Lookup (Search) ────────
+  const searchInput = getEl('#p2-search');
+  const resultsBox  = getEl('#p2-results');
+  const empIdField  = getEl('#employee_profile_id');
+  const selectedBox = getEl('#p2-selected');
+  const clearBtn    = getEl('#p2-clear');
+  let searchTimer  = null;
+
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      clearTimeout(searchTimer);
+      const q = this.value.trim();
+      if (q.length < 1) { resultsBox.classList.remove('show'); return; }
+      searchTimer = setTimeout(function() {
+        fetch('/api/staff/search?q=' + encodeURIComponent(q))
+          .then(r => r.json())
+          .then(data => {
+            const results = data.results || [];
+            if (results.length === 0) {
+              resultsBox.innerHTML = '<div class="p2-result-item" style="opacity:.6;cursor:default;">No matches</div>';
+              resultsBox.classList.add('show');
+              return;
+            }
+            resultsBox.innerHTML = results.map(r =>
+              '<div class="p2-result-item" data-id="' + r.id + '">' +
+                '<div class="p2-r-name">' + r.full_name + ' <span class="p2-r-code">' + r.employee_code + '</span></div>' +
+                '<div class="p2-r-meta">' + (r.department || '') + ' · ' + (r.job_category || '') + (r.job_subtype ? ' · ' + r.job_subtype : '') + '</div>' +
+              '</div>'
+            ).join('');
+            resultsBox.classList.add('show');
+            resultsBox.querySelectorAll('.p2-result-item[data-id]').forEach(item => {
+              item.addEventListener('click', function() { selectEmployee(this.dataset.id); });
+            });
+          });
+      }, 250);
+    });
+
+    document.addEventListener('click', function(e) {
+      if (resultsBox && !searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
+        resultsBox.classList.remove('show');
+      }
+    });
+  }
+
+  function selectEmployee(id) {
+    fetch('/api/staff/' + id)
+      .then(r => r.json())
+      .then(emp => {
+        if (emp.error) { alert('Could not fetch employee'); return; }
+        empIdField.value = emp.id;
+        selectedBox.querySelector('.se-name').textContent = emp.full_name + ' (' + emp.employee_code + ')';
+        const meta = [emp.department, emp.job_category, emp.job_subtype].filter(x => x).join(' · ');
+        selectedBox.querySelector('.se-meta').textContent = meta;
+        selectedBox.style.display = 'flex';
+        resultsBox.classList.remove('show');
+        searchInput.value = '';
+
+        // Auto-fill
+        const setField = (name, val) => {
+          const f = document.querySelector('[name="' + name + '"]');
+          if (f && val != null) f.value = val;
+        };
+        setField('employee_name', emp.full_name);
+        setField('age', emp.age);
+        setField('salary', emp.salary);
+        setField('years', emp.years_at_company);
+
+        // Department: find by name
+        if (emp.department) {
+          const deptSel = document.querySelector('[name="dept"]');
+          if (deptSel) {
+            const opts = Array.from(deptSel.options);
+            const match = opts.find(o => o.text.toLowerCase() === emp.department.toLowerCase());
+            if (match) deptSel.value = match.value;
+          }
+        }
+        // Category
+        if (emp.job_category) {
+          if (jobCat) jobCat.value = emp.job_category;
+          updateSubtypes();
+        }
+        // Subtype
+        if (emp.job_subtype && jobSub) {
+          setTimeout(() => { jobSub.value = emp.job_subtype; }, 50);
+        }
+
+        // Adapt categories
+        if (typeof adaptCategories === 'function') adaptCategories(emp.job_category);
+      });
+  }
+
+  function adaptCategories(category) {
+    const teach = getEl('#cat-teaching');
+    const research = getEl('#cat-research');
+    if (category === 'administrative' || category === 'support') {
+      if (teach) teach.style.display = 'none';
+      if (research) research.style.display = 'none';
+    } else {
+      if (teach) teach.style.display = '';
+      if (research) research.style.display = '';
+    }
+  }
+  window.adaptCategories = adaptCategories;
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function() {
+      empIdField.value = '';
+      selectedBox.style.display = 'none';
+      adaptCategories(null);
+    });
+  }
+
+  // Also adapt when category dropdown changes
+  if (jobCat) {
+    jobCat.addEventListener('change', function() {
+      adaptCategories(this.value);
+    });
+  }
+
+  // ──────── Composite Score (Step 4) ────────
+  function avgStars(names) {
+    const vals = names.map(n => {
+      const checked = document.querySelector('input[name="' + n + '"]:checked');
+      return checked ? parseInt(checked.value) : null;
+    }).filter(v => v != null);
+    if (!vals.length) return null;
+    return (vals.reduce((a,b) => a+b, 0) / vals.length) * 20;
+  }
+  function countScore(names, max) {
+    const vals = names.map(n => {
+      const el = document.querySelector('[name="' + n + '"]');
+      return el ? (parseInt(el.value) || 0) : 0;
+    });
+    const total = vals.reduce((a,b) => a+b, 0);
+    const cap = max * names.length;
+    return cap ? Math.min(100, (total / cap) * 100) : null;
+  }
+  function computeAndShow() {
+    const teaching = avgStars(['teach_knowledge','teach_preparation','teach_materials','teach_communication','teach_examination','teach_presentation']);
+    const research = countScore(['research_publications','research_projects','research_memberships','research_affiliations'], 5);
+    const personal = avgStars(['personal_planning','personal_time','personal_commitment','personal_initiative']);
+    const community = countScore(['community_associations','community_media','community_committees'], 3);
+    const weights = [];
+    if (teaching !== null) weights.push([teaching, 0.55]);
+    if (research !== null && research > 0) weights.push([research, 0.20]);
+    if (personal !== null) weights.push([personal, 0.20]);
+    if (community !== null && community > 0) weights.push([community, 0.05]);
+    if (!weights.length) {
+      const cd = getEl('#composite-display');
+      if (cd) cd.style.display = 'none';
+      return;
+    }
+    const totalW = weights.reduce((a,[s,w]) => a+w, 0);
+    const composite = weights.reduce((a,[s,w]) => a + s*w, 0) / totalW;
+    const cd = getEl('#composite-display');
+    if (cd) cd.style.display = 'block';
+    const scoreEl = getEl('#cd-score-val');
+    if (scoreEl) scoreEl.textContent = composite.toFixed(0) + '%';
+    const tEl = getEl('#cd-teach'), rEl = getEl('#cd-research'), pEl = getEl('#cd-personal'), commEl = getEl('#cd-community');
+    if (tEl) tEl.textContent = (teaching !== null ? teaching.toFixed(0) : '—') + '%';
+    if (rEl) rEl.textContent = (research !== null ? research.toFixed(0) : '—') + '%';
+    if (pEl) pEl.textContent = (personal !== null ? personal.toFixed(0) : '—') + '%';
+    if (commEl) commEl.textContent = (community !== null ? community.toFixed(0) : '—') + '%';
+    let level = 'Unsatisfactory', color = '#ef4444';
+    if (composite >= 90)      { level = '🌟 Exceptional';     color = '#22c55e'; }
+    else if (composite >= 80) { level = '✨ Exceed Target';   color = '#22c55e'; }
+    else if (composite >= 70) { level = '✅ Achieved Target'; color = '#3b82f6'; }
+    else if (composite >= 60) { level = '⚠️ Need Improvement'; color = '#f59e0b'; }
+    const levelEl = getEl('#cd-level');
+    if (levelEl) { levelEl.textContent = level; levelEl.style.color = color; }
+  }
+  document.addEventListener('change', function(e) {
+    if (e.target.name && (e.target.name.startsWith('teach_') || e.target.name.startsWith('research_') || e.target.name.startsWith('personal_') || e.target.name.startsWith('community_'))) {
+      computeAndShow();
+    }
+  });
+  document.addEventListener('input', function(e) {
+    if (e.target.name && (e.target.name.startsWith('research_') || e.target.name.startsWith('community_'))) {
+      computeAndShow();
+    }
+  });
+
+  // Start at step 1
+  showStep(1);
+})();
+</script>
+
+
+<script>
+(function() {
+  // Phase 4: Auto-load pre-selected employee from URL ?employee_id=
+  {% if pre_emp %}
+  document.addEventListener('DOMContentLoaded', function() {
+    // Simulate "Existing" mode click
+    const existingCard = document.getElementById('mode-existing');
+    if (existingCard) existingCard.click();
+    // Wait for search field to appear, then trigger selection
+    setTimeout(function() {
+      if (typeof selectEmployee === 'function') {
+        selectEmployee({{ pre_emp.id }});
+      } else {
+        // Fallback: manually fill the form
+        const setF = (n, v) => { const f = document.querySelector('[name="' + n + '"]'); if (f && v != null) f.value = v; };
+        setF('employee_name', "{{ pre_emp.full_name|e }}");
+        setF('age', {{ pre_emp.age or 0 }});
+        setF('salary', {{ pre_emp.salary or 0 }});
+        setF('years', {{ pre_emp.years_at_company or 0 }});
+        document.getElementById('employee_profile_id').value = {{ pre_emp.id }};
+      }
+      // Auto-advance to step 2
+      if (typeof wizNext === 'function') wizNext(1);
+    }, 200);
+  });
+  {% endif %}
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+<!-- 🆕 ULTRAHUB: Auto-select mode from ?mode= URL param -->
+<script>
+(function(){
+  var params = new URLSearchParams(window.location.search);
+  var mode = params.get('mode');
+  if (!mode) return;
+  // wait for DOM + wizard JS to init
+  function trySelect(){
+    var card = document.querySelector('.mode-card[data-mode="' + mode + '"]');
+    if (card) {
+      card.click();
+    }
+  }
+  if (document.readyState === 'complete') {
+    setTimeout(trySelect, 300);
+  } else {
+    window.addEventListener('load', function(){ setTimeout(trySelect, 300); });
+  }
+})();
+</script>
+
+{% endblock %}

@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}HR Head Dashboard — ChurnSense{% endblock %}
+{% block page_title %}HR Head Dashboard{% endblock %}
+
+{% block extra_styles %}
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444;
+}
+.hrh-wrap{ max-width:1380px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+.hrh-hero{
+  background:linear-gradient(135deg, rgba(168,85,247,.14), rgba(99,102,241,.06));
+  border:1px solid rgba(168,85,247,.30); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+  display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;
+}
+.hrh-hero h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 4px !important; color:var(--w-text); }
+.hrh-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.hrh-hero-badge{
+  padding:8px 14px; background:rgba(168,85,247,.18); border:1px solid rgba(168,85,247,.4);
+  border-radius:20px; font-size:11px; color:#c4b5fd; font-weight:600;
+  text-transform:uppercase; letter-spacing:.05em;
+}
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:18px 0 10px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+
+.kpi-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:18px; }
+@media (max-width:900px){ .kpi-grid{ grid-template-columns:repeat(2, 1fr); } }
+.kpi-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:18px 20px; position:relative; overflow:hidden;
+}
+.kpi-card::before{ content:""; position:absolute; left:0; top:0; width:3px; height:100%; background:var(--w-accent); }
+.kpi-card.warn::before{ background:var(--w-warn); }
+.kpi-card.danger::before{ background:var(--w-danger); }
+.kpi-card.success::before{ background:var(--w-success); }
+.kpi-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:8px; }
+.kpi-value{ font-size:30px; font-weight:700; color:var(--w-accent-2); line-height:1; }
+.kpi-card.warn .kpi-value{ color:#facc15; }
+.kpi-card.danger .kpi-value{ color:#fca5a5; }
+.kpi-card.success .kpi-value{ color:#4ade80; }
+.kpi-sub{ font-size:11px; color:var(--w-text-mute); margin-top:6px; }
+
+.table-panel{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:20px 22px; margin-bottom:14px;
+}
+.table-header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:14px; }
+.table-header h3{ font-size:13px; font-weight:600; color:var(--w-text); margin:0; }
+.count-pill{ font-size:11px; color:var(--w-accent-2); background:rgba(99,102,241,.12); padding:5px 12px; border-radius:12px; font-weight:600; text-transform:uppercase; border:1px solid rgba(99,102,241,.25); }
+
+.tbl{ width:100%; border-collapse:collapse; }
+.tbl thead th{ text-align:left; padding:11px 14px; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; font-weight:600; background:var(--w-panel-2); border-bottom:1px solid var(--w-border); }
+.tbl tbody td{ padding:12px 14px; font-size:13px; color:var(--w-text); border-bottom:1px solid rgba(148,163,184,.08); vertical-align:middle; }
+.tbl tbody tr:hover td{ background:rgba(99,102,241,.04); }
+
+.staff-cell{ display:flex; align-items:center; gap:10px; }
+.staff-avatar{ width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#6366f1,#4f46e5); color:white; font-size:12px; font-weight:600; }
+
+.rp{ display:inline-block; font-size:10px; padding:3px 9px; border-radius:10px; text-transform:uppercase; letter-spacing:.05em; font-weight:700; }
+.rp-LOW{ background:rgba(34,197,94,.15); color:#4ade80; border:1px solid rgba(34,197,94,.3); }
+.rp-MEDIUM{ background:rgba(234,179,8,.15); color:#facc15; border:1px solid rgba(234,179,8,.3); }
+.rp-HIGH{ background:rgba(249,115,22,.15); color:#fb923c; border:1px solid rgba(249,115,22,.3); }
+.rp-CRITICAL{ background:rgba(239,68,68,.18); color:#fca5a5; border:1px solid rgba(239,68,68,.4); }
+
+.progress-bar{ width:120px; height:6px; background:var(--w-panel-2); border-radius:3px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:8px; }
+.progress-fill{ height:100%; background:linear-gradient(90deg,#6366f1,#a5b4fc); }
+
+.decide-btn{
+  padding:7px 14px; background:linear-gradient(135deg, #a855f7, #7e22ce);
+  color:white; border:none; border-radius:7px; font-size:12px; font-weight:600;
+  text-decoration:none; cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; gap:5px;
+}
+.decide-btn:hover{ transform:translateY(-1px); box-shadow:0 4px 12px rgba(168,85,247,.4); color:white; }
+
+.urgency-badge{ font-size:10px; padding:3px 8px; border-radius:10px; font-weight:700; }
+.urgency-1, .urgency-2{ background:rgba(34,197,94,.15); color:#4ade80; }
+.urgency-3{ background:rgba(234,179,8,.15); color:#facc15; }
+.urgency-4, .urgency-5{ background:rgba(239,68,68,.15); color:#fca5a5; }
+
+.decision-pill{ display:inline-block; font-size:10px; padding:3px 9px; border-radius:10px; font-weight:700; text-transform:uppercase; }
+.decision-retain_immediate{ background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.3); }
+.decision-retain_monitor{ background:rgba(234,179,8,.15); color:#facc15; border:1px solid rgba(234,179,8,.3); }
+.decision-prepare_transition{ background:rgba(99,102,241,.15); color:#a5b4fc; border:1px solid rgba(99,102,241,.3); }
+.decision-accept_risk{ background:rgba(148,163,184,.15); color:#94a3b8; border:1px solid rgba(148,163,184,.3); }
+
+.empty-state{ text-align:center; padding:50px 20px; color:var(--w-text-dim); }
+.empty-icon{ font-size:42px; margin-bottom:12px; opacity:.5; }
+.dim{ color:var(--w-text-dim); }
+.mute{ color:var(--w-text-mute); font-size:11px; }
+{% endblock %}
+
+{% block content %}
+<div class="hrh-wrap">
+  <div class="hrh-hero">
+    <div>
+      <h1>◆ HR Head Calibration Hub</h1>
+      <p>Review aggregated officer inputs and make final decisions on staff retention</p>
+    </div>
+    <div class="hrh-hero-badge">◆ HR HEAD VIEW</div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="section-title">Overview</div>
+  <div class="kpi-grid">
+    <div class="kpi-card warn">
+      <div class="kpi-label">⏳ Pending Decisions</div>
+      <div class="kpi-value">{{ stats.pending_decisions }}</div>
+      <div class="kpi-sub">Awaiting your judgment</div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-label">🚨 Critical Cases</div>
+      <div class="kpi-value">{{ stats.critical_pending }}</div>
+      <div class="kpi-sub">{% if stats.critical_pending %}Urgent action needed{% else %}None critical{% endif %}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">🔄 In Officer Review</div>
+      <div class="kpi-value">{{ stats.in_progress }}</div>
+      <div class="kpi-sub">Officers analyzing</div>
+    </div>
+    <div class="kpi-card success">
+      <div class="kpi-label">✓ Total Decisions</div>
+      <div class="kpi-value">{{ stats.total_decisions }}</div>
+      <div class="kpi-sub">All time</div>
+    </div>
+  </div>
+
+  <!-- Pending Decisions -->
+  <div class="section-title">⚡ Awaiting Your Decision</div>
+  <div class="table-panel">
+    <div class="table-header">
+      <h3>Cases Ready for Final Decision ({{ pending_cases|length }})</h3>
+    </div>
+    {% if pending_cases and pending_cases|length > 0 %}
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Dept</th>
+            <th>Risk</th>
+            <th>Reviews</th>
+            <th>Max Urgency</th>
+            <th>Confidence</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in pending_cases %}
+          <tr>
+            <td><div class="staff-cell"><div class="staff-avatar">{{ (c.staff_name or '?')[:1]|upper }}</div><div><strong>{{ c.staff_name }}</strong><br><span class="mute">{{ c.employee_code }}</span></div></div></td>
+            <td><span class="dim">{{ c.department }}</span></td>
+            <td>{% if c.risk_level %}<span class="rp rp-{{ c.risk_level }}">{{ c.risk_level }}</span>{% endif %}</td>
+            <td><strong>{{ c.reviews_count }}</strong>/<span class="dim">{{ c.total_assignments }}</span></td>
+            <td><span class="urgency-badge urgency-{{ c.max_urgency or 3 }}">{{ c.max_urgency or 3 }}/5</span></td>
+            <td>
+              <span class="progress-bar"><span class="progress-fill" style="width:{{ c.min_confidence or 50 }}%;"></span></span>
+              <span style="font-size:11px; color:var(--w-text-dim);">{{ c.min_confidence or 0 }}%</span>
+            </td>
+            <td><a href="{{ url_for('hr_head_calibrate', assessment_id=c.assessment_id) }}" class="decide-btn">⚖ Calibrate & Decide</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🎉</div>
+        <div style="font-size:14px; color:var(--w-text); font-weight:600;">All clear!</div>
+        <div style="font-size:13px; margin-top:6px;">No cases awaiting your decision right now.</div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- In Progress -->
+  {% if in_progress_cases and in_progress_cases|length > 0 %}
+  <div class="section-title">🔄 Officers Currently Reviewing</div>
+  <div class="table-panel">
+    <div class="table-header"><h3>Cases in Officer Review ({{ in_progress_cases|length }})</h3></div>
+    <table class="tbl">
+      <thead><tr><th>Employee</th><th>Dept</th><th>Risk</th><th>Progress</th></tr></thead>
+      <tbody>
+        {% for c in in_progress_cases %}
+        <tr>
+          <td><div class="staff-cell"><div class="staff-avatar">{{ (c.staff_name or '?')[:1]|upper }}</div><strong>{{ c.staff_name }}</strong></div></td>
+          <td><span class="dim">{{ c.department }}</span></td>
+          <td>{% if c.risk_level %}<span class="rp rp-{{ c.risk_level }}">{{ c.risk_level }}</span>{% endif %}</td>
+          <td>
+            <span class="progress-bar"><span class="progress-fill" style="width:{{ ((c.completed_assignments or 0) * 100 // (c.total_assignments or 1)) }}%;"></span></span>
+            <span style="font-size:11px; color:var(--w-text-dim);">{{ c.completed_assignments or 0 }}/{{ c.total_assignments }}</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- Recent Decisions -->
+  {% if recent_decisions and recent_decisions|length > 0 %}
+  <div class="section-title">📜 Recent Decisions</div>
+  <div class="table-panel">
+    <div class="table-header">
+      <h3>Last 5 Decisions</h3>
+      <a href="{{ url_for('hr_head_decisions_list') }}" class="count-pill" style="text-decoration:none;">View All →</a>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Employee</th><th>Dept</th><th>Decision</th><th>Budget</th><th>Timeline</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for d in recent_decisions %}
+        <tr>
+          <td><div class="staff-cell"><div class="staff-avatar">{{ (d.staff_name or '?')[:1]|upper }}</div><strong>{{ d.staff_name }}</strong></div></td>
+          <td><span class="dim">{{ d.department }}</span></td>
+          <td><span class="decision-pill decision-{{ d.decision }}">{{ d.decision|replace('_',' ')|title }}</span></td>
+          <td><strong>{{ "%.0f"|format(d.total_budget or 0) }}</strong> <span class="mute">OMR</span></td>
+          <td><span class="dim">{{ d.timeline_days }}d</span></td>
+          <td><span class="mute">{{ d.decided_at.strftime('%d %b') if d.decided_at else '' }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

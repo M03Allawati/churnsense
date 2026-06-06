@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('📚', 'HR Policies', 'Comprehensive policy library', '#ec4899') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="background:linear-gradient(135deg, #ec489915, transparent); border-left:4px solid #ec4899; border-radius:8px; padding:1rem 1.5rem; margin-bottom:1rem;">
+  <strong style="color:#f9a8d4;">📚 HR Policies:</strong>
+  <p style="margin:.4rem 0 0 0; font-size:.85rem; opacity:.85;">Comprehensive policies aligned with Omani labor law. All staff should acknowledge these annually.</p>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:.7rem;">
+  {% for icon, title, desc, color in [
+    ('📋', 'Code of Conduct', 'Professional behavior standards', '#ec4899'),
+    ('🚫', 'Anti-Harassment Policy', 'Zero tolerance workplace', '#ef4444'),
+    ('🏖️', 'Leave Policy', 'Annual, sick, maternity, paternity', '#3b82f6'),
+    ('💼', 'Code of Ethics', 'Conflict of interest, gifts', '#8b5cf6'),
+    ('🔒', 'Data Privacy', 'GDPR-aligned data protection', '#06b6d4'),
+    ('⚖️', 'Disciplinary Procedure', 'Progressive discipline steps', '#f59e0b'),
+    ('🩹', 'Grievance Procedure', 'Filing complaints process', '#22c55e'),
+    ('🏥', 'Health & Safety', 'Workplace safety standards', '#10b981')
+  ] %}
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:10px; padding:1.2rem; border-left:4px solid {{ color }};">
+    <div style="font-size:2rem;">{{ icon }}</div>
+    <h4 style="margin:.4rem 0; color:{{ color }}; font-size:.95rem;">{{ title }}</h4>
+    <p style="font-size:.78rem; opacity:.7; margin:0;">{{ desc }}</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

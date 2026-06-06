@@ -1,0 +1,417 @@
+{% extends "base.html" %}
+{% block title %}Job Postings — ChurnSense{% endblock %}
+{% block page_title %}Job Postings{% endblock %}
+
+{% block extra_styles %}
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#22c55e; --w-accent-2:#86efac;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444; --w-info:#3b82f6;
+}
+.recs-wrap{ max-width:1380px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+.recs-hero{
+  background:linear-gradient(135deg, rgba(34,197,94,.14), rgba(59,130,246,.06));
+  border:1px solid rgba(34,197,94,.25); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;
+}
+.recs-hero > div:first-child{ min-width:0; flex:1 1 400px; }
+.recs-hero .btn-primary{ flex-shrink:0; }
+@media (max-width:600px){ .recs-hero{ padding:18px 20px; } }
+.recs-hero h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 6px !important; color:var(--w-text); display:flex; align-items:center; gap:10px; }
+.recs-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:20px 0 12px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+.kpi-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:18px; }
+@media (max-width:900px){ .kpi-grid{ grid-template-columns:repeat(2, 1fr); } }
+.kpi-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:18px 20px; position:relative; overflow:hidden;
+}
+.kpi-card::before{ content:""; position:absolute; left:0; top:0; width:3px; height:100%; background:var(--w-accent); }
+.kpi-card.info::before{ background:var(--w-info); }
+.kpi-card.warn::before{ background:var(--w-warn); }
+.kpi-card.danger::before{ background:var(--w-danger); }
+.kpi-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:8px; }
+.kpi-value{ font-size:28px; font-weight:700; color:var(--w-accent-2); line-height:1; }
+.kpi-card.info .kpi-value{ color:#93c5fd; }
+.kpi-card.warn .kpi-value{ color:#facc15; }
+.kpi-card.danger .kpi-value{ color:#fca5a5; }
+.kpi-sub{ font-size:11px; color:var(--w-text-mute); margin-top:6px; }
+.btn-primary{
+  padding:11px 22px; background:linear-gradient(135deg, var(--w-accent), #16a34a);
+  color:white; border:none; border-radius:10px; font-size:13px; font-weight:600;
+  cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; gap:8px;
+}
+.btn-primary:hover{ transform:translateY(-1px); box-shadow:0 4px 14px rgba(34,197,94,.4); }
+.btn-secondary{
+  padding:10px 16px; background:var(--w-panel-2); color:var(--w-text); border:1px solid var(--w-border);
+  border-radius:10px; font-size:12px; font-weight:600; cursor:pointer; text-decoration:none;
+}
+.btn-secondary:hover{ border-color:var(--w-border-hi); }
+.btn-danger-sm{
+  padding:6px 12px; background:rgba(239,68,68,.1); color:#fca5a5; border:1px solid rgba(239,68,68,.3);
+  border-radius:8px; font-size:11px; font-weight:600; cursor:pointer;
+}
+.btn-danger-sm:hover{ background:rgba(239,68,68,.2); }
+.btn-view-sm{
+  padding:6px 12px; background:rgba(59,130,246,.1); color:#93c5fd; border:1px solid rgba(59,130,246,.3);
+  border-radius:8px; font-size:11px; font-weight:600; cursor:pointer;
+}
+.btn-view-sm:hover{ background:rgba(59,130,246,.2); }
+.filter-panel{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:16px 20px; margin-bottom:14px;
+}
+.filter-form{ display:grid; grid-template-columns:1.5fr 1fr 1fr auto; gap:10px; align-items:end; }
+@media (max-width:780px){ .filter-form{ grid-template-columns:1fr; } }
+.filter-form label{ display:block; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:6px; }
+.filter-form input, .filter-form select{
+  width:100%; padding:10px 12px; background:var(--w-panel-2); border:1px solid var(--w-border);
+  border-radius:8px; color:var(--w-text); font-size:13px; box-sizing:border-box;
+}
+.filter-form input:focus, .filter-form select:focus{ outline:none; border-color:var(--w-accent); box-shadow:0 0 0 3px rgba(34,197,94,.15); }
+.jobs-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(340px,1fr)); gap:14px; }
+.job-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-left:4px solid var(--w-accent);
+  border-radius:12px; padding:18px 20px; transition:all .15s;
+}
+.job-card:hover{ border-color:var(--w-border-hi); transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,.2); }
+.job-card-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; }
+.job-title{ color:var(--w-accent-2); font-size:15px; font-weight:600; margin:0; line-height:1.3; }
+.job-meta{ font-size:12px; color:var(--w-text-dim); margin-bottom:6px; display:flex; gap:10px; flex-wrap:wrap; }
+.job-meta span{ display:inline-flex; align-items:center; gap:4px; }
+.job-salary{ font-size:12px; color:#fbbf24; font-weight:600; margin-bottom:10px; }
+.job-stats{ display:flex; justify-content:space-between; align-items:center; padding-top:12px; border-top:1px solid var(--w-border); margin-top:12px; }
+.applicant-pill{ font-size:11px; color:#93c5fd; background:rgba(59,130,246,.1); border:1px solid rgba(59,130,246,.3); padding:4px 10px; border-radius:999px; font-weight:600; }
+.posted-date{ font-size:10px; color:var(--w-text-mute); margin-left:8px; }
+.job-actions{ display:flex; gap:6px; }
+.pill{ display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+.pill-open{ background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.3); }
+.pill-closed{ background:rgba(148,163,184,.15); color:#cbd5e1; border:1px solid rgba(148,163,184,.3); }
+.pill-filled{ background:rgba(59,130,246,.15); color:#93c5fd; border:1px solid rgba(59,130,246,.3); }
+.pill-draft{ background:rgba(234,179,8,.15); color:#fde047; border:1px solid rgba(234,179,8,.3); }
+.dept-chips{ display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:8px; }
+.dept-chip{
+  background:var(--w-panel-2); border:1px solid var(--w-border); border-left:3px solid var(--w-accent);
+  padding:10px 14px; border-radius:8px; font-size:13px;
+}
+.dept-chip strong{ display:block; color:var(--w-text); }
+.dept-chip-code{ font-size:10px; color:var(--w-text-mute); text-transform:uppercase; letter-spacing:.04em; }
+.empty{ text-align:center; padding:50px 20px; color:var(--w-text-dim); background:var(--w-panel); border:1px dashed var(--w-border); border-radius:12px; }
+.empty-icon{ font-size:48px; margin-bottom:12px; opacity:.5; }
+.empty-title{ font-size:16px; color:var(--w-text); margin-bottom:6px; }
+.empty-msg{ font-size:13px; color:var(--w-text-mute); }
+.modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.7); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; z-index:9999; }
+.modal-overlay.show{ display:flex; }
+.modal-box{
+  background:var(--w-panel); border:1px solid var(--w-border-hi); border-radius:16px;
+  width:min(640px, 92vw); max-height:88vh; overflow-y:auto;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+.modal-head{
+  padding:18px 24px; border-bottom:1px solid var(--w-border);
+  display:flex; justify-content:space-between; align-items:center;
+}
+.modal-head h2{ margin:0; font-size:18px; color:var(--w-accent-2); display:flex; align-items:center; gap:10px; }
+.modal-close{ background:transparent; border:none; color:var(--w-text-dim); font-size:24px; cursor:pointer; line-height:1; }
+.modal-close:hover{ color:var(--w-text); }
+.modal-body{ padding:22px 24px; }
+.form-group{ margin-bottom:14px; }
+.form-group label{ display:block; font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:6px; }
+.form-control{
+  width:100%; padding:11px 13px; background:var(--w-panel-2); border:1px solid var(--w-border);
+  border-radius:8px; color:var(--w-text); font-size:13px; box-sizing:border-box;
+}
+.form-control:focus{ outline:none; border-color:var(--w-accent); box-shadow:0 0 0 3px rgba(34,197,94,.15); }
+textarea.form-control{ resize:vertical; min-height:80px; font-family:inherit; }
+.form-row-2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media (max-width:600px){ .form-row-2{ grid-template-columns:1fr; } }
+.modal-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:18px; padding-top:18px; border-top:1px solid var(--w-border); }
+.toast-wrap{ position:fixed; bottom:24px; right:24px; z-index:99999; display:flex; flex-direction:column; gap:8px; }
+.toast{ background:var(--w-panel); border:1px solid var(--w-border-hi); border-radius:10px; padding:12px 18px; color:var(--w-text); font-size:13px; box-shadow:0 8px 24px rgba(0,0,0,.3); animation:toastIn .3s ease-out; transition:all .3s; }
+.toast.success{ border-left:4px solid var(--w-success); }
+.toast.error{ border-left:4px solid var(--w-danger); }
+.toast.info{ border-left:4px solid var(--w-info); }
+@keyframes toastIn { from{ transform:translateX(100%); opacity:0; } to{ transform:translateX(0); opacity:1; } }
+{% endblock %}
+
+{% block content %}
+<div class="recs-wrap">
+  <div class="recs-hero">
+    <div>
+      <h1>📢 Job Postings</h1>
+      <p>Manage open positions, track applicants, and post new job listings for your institution.</p>
+    </div>
+    <button class="btn-primary" onclick="openModal('newJobModal')">
+      <span style="font-size:16px;">＋</span> Post New Job
+    </button>
+  </div>
+
+  <div class="section-title">📊 Recruitment Snapshot</div>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">�� Open Positions</div>
+      <div class="kpi-value">{{ stats.open or 0 }}</div>
+      <div class="kpi-sub">Currently active</div>
+    </div>
+    <div class="kpi-card info">
+      <div class="kpi-label">👥 Total Applicants</div>
+      <div class="kpi-value">{{ stats.total_applicants or 0 }}</div>
+      <div class="kpi-sub">Across all jobs</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">✓ Filled (Month)</div>
+      <div class="kpi-value">{{ stats.closed_this_month or 0 }}</div>
+      <div class="kpi-sub">Closed positions</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">🏛️ Departments</div>
+      <div class="kpi-value">{{ departments|length }}</div>
+      <div class="kpi-sub">Available to post</div>
+    </div>
+  </div>
+
+  <div class="section-title">🔍 Filter Postings</div>
+  <div class="filter-panel">
+    <form class="filter-form" method="get" action="">
+      <div>
+        <label>Search by title</label>
+        <input type="text" name="q" placeholder="e.g. Senior Engineer" value="{{ request.args.get('q','') }}">
+      </div>
+      <div>
+        <label>Department</label>
+        <select name="dept">
+          <option value="">All departments</option>
+          {% for d in departments %}
+          <option value="{{ d.name }}" {% if request.args.get('dept')==d.name %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Status</label>
+        <select name="status">
+          <option value="">All</option>
+          <option value="open" {% if request.args.get('status')=='open' %}selected{% endif %}>Open</option>
+          <option value="closed" {% if request.args.get('status')=='closed' %}selected{% endif %}>Closed</option>
+          <option value="filled" {% if request.args.get('status')=='filled' %}selected{% endif %}>Filled</option>
+          <option value="draft" {% if request.args.get('status')=='draft' %}selected{% endif %}>Draft</option>
+        </select>
+      </div>
+      <button type="submit" class="btn-primary">Apply</button>
+    </form>
+  </div>
+
+  <div class="section-title">📋 Open Job Postings</div>
+  {% if open_jobs %}
+  <div class="jobs-grid">
+    {% for j in open_jobs %}
+    <div class="job-card">
+      <div class="job-card-head">
+        <h3 class="job-title">{{ j.title }}</h3>
+        <span class="pill pill-{{ j.status or 'open' }}">{{ (j.status or 'open')|upper }}</span>
+      </div>
+      <div class="job-meta">
+        <span>🏛️ {{ j.department or '—' }}</span>
+        <span>💼 {{ (j.job_type or 'full_time').replace('_',' ').title() }}</span>
+        <span>📍 {{ j.location or 'Muscat' }}</span>
+      </div>
+      {% if j.salary_min or j.salary_max %}
+      <div class="job-salary">💰 {{ "%.0f"|format(j.salary_min or 0) }} - {{ "%.0f"|format(j.salary_max or 0) }} OMR</div>
+      {% endif %}
+      <div class="job-stats">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="applicant-pill">👥 {{ j.applicant_count or 0 }} applicants</span>
+          <span class="posted-date">{{ j.posted_at.strftime('%Y-%m-%d') if j.posted_at else '' }}</span>
+        </div>
+        <div class="job-actions">
+          <button type="button" class="btn-view-sm" onclick="viewJob({{ j.id }})">View</button>
+          <button type="button" class="btn-danger-sm" onclick="closeJob({{ j.id }}, {{ j.title|tojson }})">Close</button>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">📢</div>
+    <div class="empty-title">No open positions yet</div>
+    <div class="empty-msg">Click "Post New Job" to create your first opening.</div>
+  </div>
+  {% endif %}
+
+  <div class="section-title">🏛️ Available Departments</div>
+  <div class="dept-chips">
+    {% for d in departments %}
+    <div class="dept-chip">
+      <strong>{{ d.name }}</strong>
+      <div class="dept-chip-code">{{ d.code or 'N/A' }}{% if d.category %} • {{ d.category }}{% endif %}</div>
+    </div>
+    {% else %}
+    <div class="empty-msg">No departments configured for this institution.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div id="newJobModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>📢 Post New Job</h2>
+      <button class="modal-close" onclick="closeModal('newJobModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="newJobForm" onsubmit="submitJob(event)">
+        <div class="form-group">
+          <label>Job Title *</label>
+          <input type="text" name="title" class="form-control" placeholder="e.g. Senior Software Engineer" required>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Department</label>
+            <select name="department" class="form-control">
+              <option value="">— Select —</option>
+              {% for d in departments %}<option value="{{ d.name }}">{{ d.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Job Type</label>
+            <select name="job_type" class="form-control">
+              <option value="full_time">Full Time</option>
+              <option value="part_time">Part Time</option>
+              <option value="contract">Contract</option>
+              <option value="internship">Internship</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Min Salary (OMR)</label>
+            <input type="number" name="salary_min" class="form-control" placeholder="800" step="50" min="0">
+          </div>
+          <div class="form-group">
+            <label>Max Salary (OMR)</label>
+            <input type="number" name="salary_max" class="form-control" placeholder="1500" step="50" min="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" class="form-control" placeholder="Brief description, responsibilities, what success looks like..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Requirements</label>
+          <textarea name="requirements" class="form-control" placeholder="Required skills, qualifications, experience..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeModal('newJobModal')">Cancel</button>
+          <button type="submit" class="btn-primary">📢 Post Job</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="viewJobModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="viewJobTitle">👁️ Job Details</h2>
+      <button class="modal-close" onclick="closeModal('viewJobModal')">×</button>
+    </div>
+    <div class="modal-body" id="viewJobBody">
+      <div class="empty"><div class="empty-icon">⏳</div><div class="empty-msg">Loading…</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="toastWrap" class="toast-wrap"></div>
+
+<script>
+function toast(msg, type){
+  type = type || 'info';
+  const w = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  w.appendChild(t);
+  setTimeout(function(){ t.style.opacity='0'; t.style.transform='translateX(50%)'; setTimeout(function(){ t.remove(); }, 300); }, 3200);
+}
+function openModal(id){ document.getElementById(id).classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.modal-overlay').forEach(function(m){
+  m.addEventListener('click', function(e){ if(e.target===m) m.classList.remove('show'); });
+});
+
+async function submitJob(e){
+  e.preventDefault();
+  const form = document.getElementById('newJobForm');
+  const fd = new FormData(form);
+  try {
+    const r = await fetch('/api/jobs/create', { method:'POST', body: fd });
+    const j = await r.json();
+    if (j.success) {
+      toast('✅ ' + (j.message || 'Job posted successfully'), 'success');
+      closeModal('newJobModal');
+      setTimeout(function(){ location.reload(); }, 700);
+    } else {
+      toast('❌ ' + (j.message || 'Failed to post job'), 'error');
+    }
+  } catch(err) {
+    toast('❌ Network error: ' + err.message, 'error');
+  }
+}
+
+async function closeJob(jobId, title){
+  if (!confirm('Close job posting: "' + title + '"?\n\nThis will mark the position as closed.')) return;
+  try {
+    const r = await fetch('/api/jobs/' + jobId + '/close', { method:'POST' });
+    const j = await r.json();
+    if (j.success) {
+      toast('✅ ' + (j.message || 'Job closed'), 'success');
+      setTimeout(function(){ location.reload(); }, 700);
+    } else {
+      toast('❌ ' + (j.message || 'Failed'), 'error');
+    }
+  } catch(err) {
+    toast('❌ Network error: ' + err.message, 'error');
+  }
+}
+
+async function viewJob(jobId){
+  openModal('viewJobModal');
+  const body = document.getElementById('viewJobBody');
+  body.innerHTML = '<div class="empty"><div class="empty-icon">⏳</div><div class="empty-msg">Loading…</div></div>';
+  try {
+    const r = await fetch('/api/jobs/' + jobId);
+    const j = await r.json();
+    if (j.success && j.job) {
+      const job = j.job;
+      document.getElementById('viewJobTitle').innerHTML = '👁️ ' + (job.title || 'Job');
+      const sal = (job.salary_min || job.salary_max) ? 
+        '<div class="form-group"><label>Salary Range</label><div>💰 ' + (job.salary_min||0) + ' - ' + (job.salary_max||0) + ' OMR</div></div>' : '';
+      body.innerHTML =
+        '<div class="form-group"><label>Department</label><div>' + (job.department || '—') + '</div></div>' +
+        '<div class="form-row-2">' +
+          '<div class="form-group"><label>Type</label><div>' + (job.job_type||'').replace('_',' ') + '</div></div>' +
+          '<div class="form-group"><label>Location</label><div>' + (job.location || '—') + '</div></div>' +
+        '</div>' +
+        '<div class="form-row-2">' +
+          '<div class="form-group"><label>Status</label><div><span class="pill pill-' + (job.status||'open') + '">' + (job.status||'open').toUpperCase() + '</span></div></div>' +
+          '<div class="form-group"><label>Applicants</label><div>👥 ' + (job.applicant_count || 0) + '</div></div>' +
+        '</div>' +
+        sal +
+        '<div class="form-group"><label>Description</label><div style="white-space:pre-wrap; color:var(--w-text-dim);">' + (job.description || 'No description.') + '</div></div>' +
+        '<div class="form-group"><label>Requirements</label><div style="white-space:pre-wrap; color:var(--w-text-dim);">' + (job.requirements || 'No requirements listed.') + '</div></div>' +
+        '<div class="form-group"><label>Posted</label><div style="color:var(--w-text-mute);">' + (job.posted_at || '') + '</div></div>';
+    } else {
+      body.innerHTML = '<div class="empty"><div class="empty-icon">❌</div><div class="empty-msg">' + (j.message || 'Job not found') + '</div></div>';
+    }
+  } catch(err) {
+    body.innerHTML = '<div class="empty"><div class="empty-icon">❌</div><div class="empty-msg">Error: ' + err.message + '</div></div>';
+  }
+}
+</script>
+{% endblock %}

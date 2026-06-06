@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Edit Review — ChurnSense{% endblock %}
+{% block content %}
+<style>
+  .ed-wrap{max-width:720px;margin:0 auto;padding:10px 4px 48px;color:#e2e8f0}
+  .ed-wrap h1{font-size:1.2rem;margin:0 0 4px}
+  .ed-sub{color:#94a3b8;font-size:.85rem;margin-bottom:18px}
+  .ed-card{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:20px}
+  .ed-card label{display:block;font-size:.82rem;color:#94a3b8;margin:14px 0 6px;font-weight:600}
+  .ed-card textarea,.ed-card input{width:100%;background:#1e293b;border:1px solid #334155;border-radius:9px;padding:10px 12px;color:#e2e8f0;font-size:.9rem;font-family:inherit;box-sizing:border-box}
+  .ed-card textarea{min-height:90px;resize:vertical}
+  .ed-actions{display:flex;gap:10px;margin-top:18px}
+  .ed-btn{padding:9px 18px;border-radius:9px;font-size:.88rem;font-weight:600;text-decoration:none;border:1px solid #334155;color:#e2e8f0;background:#1e293b;cursor:pointer}
+  .ed-btn.primary{background:#4f46e5;border-color:#4f46e5;color:#fff}
+</style>
+<div class="ed-wrap">
+  <h1>✏️ Edit Review</h1>
+  <div class="ed-sub">{{ r.officer_type|replace('_',' ')|title }} review for {{ r.staff_name }}</div>
+  <form method="POST">
+    <div class="ed-card">
+      <label>Detailed Notes</label>
+      <textarea name="notes">{{ r.notes or '' }}</textarea>
+      <label>Final Recommendation</label>
+      <textarea name="recommendation">{{ r.recommendation or '' }}</textarea>
+      <label>Urgency (1=low, 5=critical)</label>
+      <input type="number" name="urgency" min="1" max="5" value="{{ r.urgency }}">
+      <label>Confidence (1-100%)</label>
+      <input type="number" name="confidence" min="1" max="100" value="{{ r.confidence }}">
+      <div class="ed-actions">
+        <button type="submit" class="ed-btn primary">✓ Save Changes</button>
+        <a href="{{ url_for('hr_officer_submitted', assignment_id=r.assignment_id) }}" class="ed-btn">Cancel</a>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

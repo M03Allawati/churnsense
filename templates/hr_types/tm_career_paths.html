@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('🚀', 'Career Paths', 'Visualize growth opportunities', '#f59e0b') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem; margin-bottom:1rem;">
+  <h3 style="margin:0 0 1rem 0; color:#f59e0b;">📈 Career Levels Distribution</h3>
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:.7rem;">
+  {% for lvl in career_levels %}
+  {% set colors = {'Entry Level':'#94a3b8','Mid Level':'#3b82f6','Senior':'#8b5cf6','Lead/Expert':'#f59e0b'} %}
+  {% set color = colors.get(lvl.level, '#94a3b8') %}
+  <div style="background:var(--s); border:1px solid var(--bd); border-radius:10px; padding:1.2rem; text-align:center; border-top:4px solid {{ color }};">
+    <div style="font-size:2.5rem; font-weight:700; color:{{ color }};">{{ lvl.count }}</div>
+    <div style="font-weight:600; margin-top:.3rem;">{{ lvl.level }}</div>
+    <div style="font-size:.75rem; opacity:.6;">{{ lvl.years }} years</div>
+  </div>
+  {% endfor %}
+  </div>
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  <h3 style="margin:0 0 .8rem 0; color:#f59e0b;">🚀 Career Progression Map</h3>
+  {% if employees %}
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:.7rem;">
+  {% for e in employees %}
+  <div style="background:var(--s); border:1px solid var(--bd); border-radius:10px; padding:.9rem;">
+    <div style="display:flex; justify-content:space-between;">
+      <strong>{{ e.full_name }}</strong>
+      <span style="font-size:.75rem; opacity:.7;">{{ e.years or 0 }} yrs</span>
+    </div>
+    <div style="font-size:.78rem; opacity:.7; margin-top:.2rem;">{{ e.role.replace('_',' ').title() if e.role else '—' }} • {{ e.department or '—' }}</div>
+    <div style="background:rgba(51,65,85,0.4); height:6px; border-radius:99px; overflow:hidden; margin-top:.5rem;">
+      <div style="background:linear-gradient(to right, #3b82f6, #f59e0b); height:100%; width:{{ ((e.years or 0) / 15 * 100)|round }}%;"></div>
+    </div>
+  </div>
+  {% endfor %}
+  </div>
+  {% else %}{{ empty_state('🚀', 'No employees yet', 'Career progression data will appear here.') }}{% endif %}
+</div>
+{% endblock %}

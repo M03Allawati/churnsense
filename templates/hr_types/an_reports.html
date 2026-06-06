@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block head_extra %}
+<style>
+.analyst-header { background: linear-gradient(135deg, #8b5cf615, transparent); border: 1px solid #8b5cf640; border-radius: 14px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; }
+.analyst-header h2 { margin: 0 0 .3rem 0; font-size: 1.3rem; color: #8b5cf6; }
+.analyst-header p { margin: 0; opacity: .8; font-size: .85rem; }
+.an-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+.an-kpi { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1rem 1.2rem; }
+.an-kpi-label { font-size: .7rem; opacity: .6; letter-spacing: 1px; text-transform: uppercase; margin-bottom: .3rem; }
+.an-kpi-value { font-size: 1.8rem; font-weight: 700; color: #8b5cf6; }
+.an-kpi-sub { font-size: .75rem; opacity: .65; margin-top: .2rem; }
+.report-template { background: var(--s2); border: 1px solid var(--bd); border-radius: 12px; padding: 1.4rem; cursor: pointer; transition: all .2s; text-decoration: none; color: var(--text); display: block; }
+.report-template:hover { border-color: #8b5cf6; transform: translateY(-3px); box-shadow: 0 8px 20px rgba(139, 92, 246, 0.15); }
+.report-template h4 { margin: 0 0 .5rem 0; color: #c4b5fd; font-size: 1.05rem; }
+.report-template p { margin: 0 0 .8rem 0; font-size: .82rem; opacity: .8; line-height: 1.5; }
+.report-meta { display: flex; align-items: center; justify-content: space-between; font-size: .75rem; }
+.report-features { display: flex; gap: .3rem; flex-wrap: wrap; }
+.feature-chip { background: #8b5cf620; color: #c4b5fd; padding: .15rem .5rem; border-radius: 99px; font-size: .65rem; font-weight: 500; }
+.view-btn { color: #8b5cf6; font-weight: 600; }
+.view-btn::after { content: ' →'; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="page-title">📤 Reports Builder</h1></div>
+
+<div class="analyst-header">
+  <h2>📊 Pre-Built Interactive Reports</h2>
+  <p>Generate beautiful, shareable reports with charts and insights — print-ready for leadership</p>
+</div>
+
+<div class="an-kpi-grid">
+  <div class="an-kpi">
+    <div class="an-kpi-label">Predictions</div>
+    <div class="an-kpi-value">{{ counts.predictions }}</div>
+    <div class="an-kpi-sub">Total records</div>
+  </div>
+  <div class="an-kpi">
+    <div class="an-kpi-label">Employee</div>
+    <div class="an-kpi-value">{{ counts.employees }}</div>
+    <div class="an-kpi-sub">Employee data points</div>
+  </div>
+  <div class="an-kpi">
+    <div class="an-kpi-label">Departments</div>
+    <div class="an-kpi-value">{{ counts.departments }}</div>
+    <div class="an-kpi-sub">Org units</div>
+  </div>
+  <div class="an-kpi">
+    <div class="an-kpi-label">Assessments</div>
+    <div class="an-kpi-value">{{ counts.assessments }}</div>
+    <div class="an-kpi-sub">Self-evaluations</div>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1rem;">
+  
+  <a href="{{ url_for('an_report_quarterly_churn') }}" class="report-template">
+    <h4>📊 Quarterly Churn Report</h4>
+    <p>Complete churn analysis with risk distribution, top at-risk staff, monthly trends, and department breakdown.</p>
+    <div class="report-meta">
+      <div class="report-features">
+        <span class="feature-chip">Charts</span>
+        <span class="feature-chip">Tables</span>
+        <span class="feature-chip">Trends</span>
+      </div>
+      <span class="view-btn">View Report</span>
+    </div>
+  </a>
+
+  <a href="{{ url_for('an_report_workforce') }}" class="report-template">
+    <h4>👥 Workforce Demographics</h4>
+    <p>Comprehensive employee breakdown by age, gender, tenure, department, and other key demographic factors.</p>
+    <div class="report-meta">
+      <div class="report-features">
+        <span class="feature-chip">Distributions</span>
+        <span class="feature-chip">Pie Charts</span>
+      </div>
+      <span class="view-btn">View Report</span>
+    </div>
+  </a>
+
+  <a href="{{ url_for('an_report_engagement') }}" class="report-template">
+    <h4>💬 Employee Engagement Report</h4>
+    <p>Self-assessment results across 6 categories: job satisfaction, work-life balance, career growth, and more.</p>
+    <div class="report-meta">
+      <div class="report-features">
+        <span class="feature-chip">Scores</span>
+        <span class="feature-chip">Categories</span>
+      </div>
+      <span class="view-btn">View Report</span>
+    </div>
+  </a>
+
+  <a href="{{ url_for('an_report_retention') }}" class="report-template">
+    <h4>🎯 Retention Programs</h4>
+    <p>Active interventions, their impact on health scores, cost analysis, and program effectiveness metrics.</p>
+    <div class="report-meta">
+      <div class="report-features">
+        <span class="feature-chip">Impact</span>
+        <span class="feature-chip">ROI</span>
+      </div>
+      <span class="view-btn">View Report</span>
+    </div>
+  </a>
+
+  <a href="{{ url_for('an_report_department') }}" class="report-template">
+    <h4>🏛️ Department Snapshot</h4>
+    <p>All departments with employee counts, at-risk percentages, health scores, and managerial information.</p>
+    <div class="report-meta">
+      <div class="report-features">
+        <span class="feature-chip">Per Dept</span>
+        <span class="feature-chip">Health</span>
+      </div>
+      <span class="view-btn">View Report</span>
+    </div>
+  </a>
+
+  <a href="{{ url_for('an_report_executive') }}" class="report-template" style="border-color:#8b5cf680; background:linear-gradient(135deg, #8b5cf615, transparent);">
+    <h4>📈 Executive Dashboard ⭐</h4>
+    <p>All key metrics in one view — strategic KPIs, risk distribution, department health, and trends for leadership.</p>
+    <div class="report-meta">
+      <div class="report-features">
+        <span class="feature-chip">All-in-One</span>
+        <span class="feature-chip">C-Suite</span>
+        <span class="feature-chip">Print Ready</span>
+      </div>
+      <span class="view-btn">View Report</span>
+    </div>
+  </a>
+
+</div>
+
+<div style="margin-top:1.5rem;background:#8b5cf610;border:1px solid #8b5cf640;border-radius:12px;padding:1.2rem;">
+  <h3 style="margin:0 0 .5rem 0;color:#c4b5fd;font-size:1rem;">💡 Pro Tip</h3>
+  <p style="margin:0;font-size:.85rem;opacity:.85;">Each report opens in a new view with interactive charts. Use your browser's <strong>Print</strong> function (Cmd+P) to save as PDF or share with leadership. Need raw data instead? Check <a href="{{ url_for('an_exports') }}" style="color:#c4b5fd;">Data Exports</a>.</p>
+</div>
+{% endblock %}

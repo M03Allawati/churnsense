@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('📚', 'Training Catalog', 'Browse available courses', '#06b6d4') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="background:linear-gradient(135deg, #06b6d415, transparent); border-left:4px solid #06b6d4; border-radius:8px; padding:1rem 1.5rem; margin-bottom:1rem;">
+  <strong style="color:#67e8f9;">📚 Training Catalog:</strong>
+  <p style="margin:.4rem 0 0 0; font-size:.85rem; opacity:.85;">Browse available training programs across categories. Assign courses to staff from the Assignments page.</p>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:.7rem;">
+  {% for icon, name, category, duration in [
+    ('💻', 'Python Advanced', 'Technical', '40 hours'),
+    ('🗣️', 'Effective Communication', 'Soft Skills', '16 hours'),
+    ('👔', 'Leadership Foundations', 'Leadership', '24 hours'),
+    ('🛡️', 'Cybersecurity Awareness', 'Compliance', '8 hours'),
+    ('📊', 'Data Analysis with Excel', 'Technical', '20 hours'),
+    ('🎯', 'Time Management', 'Soft Skills', '12 hours'),
+    ('🤝', 'Conflict Resolution', 'Leadership', '16 hours'),
+    ('💼', 'Project Management (PMP Prep)', 'Certification', '60 hours'),
+    ('🌐', 'Customer Service Excellence', 'Soft Skills', '14 hours'),
+    ('🔐', 'GDPR & Data Privacy', 'Compliance', '6 hours')
+  ] %}
+  <div style="background:var(--s2); border:1px solid var(--bd); border-radius:10px; padding:1.1rem; border-left:4px solid #06b6d4;">
+    <div style="font-size:1.8rem; margin-bottom:.4rem;">{{ icon }}</div>
+    <strong style="color:#67e8f9;">{{ name }}</strong>
+    <div style="display:flex; justify-content:space-between; margin-top:.5rem; font-size:.75rem;">
+      <span style="color:#94a3b8;">{{ category }}</span>
+      <span style="color:#fbbf24;">⏱️ {{ duration }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('🎉', 'New Hires', 'Track recently hired employees', '#22c55e') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  {{ kpi_card('Last 30 Days', stats.last_30d, 'New hires', '#22c55e', '🆕') }}
+  {{ kpi_card('Last 90 Days', stats.last_90d, 'New hires', '#3b82f6', '📊') }}
+  {{ kpi_card('This Year', stats.this_year, 'Total hires', '#8b5cf6', '📅') }}
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  <h3 style="margin:0 0 .8rem 0; color:#22c55e;">🎉 Recent New Hires</h3>
+  {% if new_hires %}
+  <div style="overflow-x:auto;">
+  <table style="width:100%; border-collapse:collapse; font-size:.85rem;">
+    <thead><tr style="border-bottom:2px solid var(--bd);">
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">EMPLOYEE</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">DEPARTMENT</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">ROLE</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">HIRE DATE</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">DAYS</th>
+    </tr></thead>
+    <tbody>
+    {% for h in new_hires %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.55rem .6rem;"><strong>{{ h.full_name }}</strong><br><small style="opacity:.6;">{{ h.email }}</small></td>
+      <td style="padding:.55rem .6rem;">{{ h.department or '—' }}</td>
+      <td style="padding:.55rem .6rem;">{{ h.role.replace('_',' ').title() if h.role else '—' }}</td>
+      <td style="padding:.55rem .6rem; text-align:center; font-size:.8rem;">{{ h.hire_date.strftime('%b %d, %Y') if h.hire_date else '—' }}</td>
+      <td style="padding:.55rem .6rem; text-align:center;">
+        {% if h.days_since_hire <= 7 %}<span style="color:#22c55e; font-weight:700;">{{ h.days_since_hire }} days</span>
+        {% elif h.days_since_hire <= 30 %}<span style="color:#3b82f6; font-weight:700;">{{ h.days_since_hire }} days</span>
+        {% else %}<span style="color:#94a3b8;">{{ h.days_since_hire }} days</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}{{ empty_state('🆕', 'No recent hires', 'New employees will appear here within 90 days of hire date.') }}{% endif %}
+</div>
+{% endblock %}

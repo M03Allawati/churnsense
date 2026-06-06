@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Audit Log — ChurnSense{% endblock %}
+{% block nav_audit %}active{% endblock %}
+{% block page_title %}Audit Log{% endblock %}
+
+{% block extra_styles %}
+.filters{display:flex;gap:.7rem;align-items:flex-end;flex-wrap:wrap;margin-bottom:1rem;}
+.ac-badge{display:inline-flex;font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.18rem .55rem;border-radius:99px;}
+.ac-LOGIN{background:rgba(34,197,94,.1);color:#4ade80;}
+.ac-LOGOUT{background:rgba(100,116,139,.1);color:#94a3b8;}
+.ac-ADD_USER,.ac-ADD_INSTITUTION,.ac-ADD_PREDICTION{background:rgba(59,130,246,.1);color:#93c5fd;}
+.ac-DELETE_USER,.ac-DELETE_INSTITUTION,.ac-DELETE_PREDICTION{background:rgba(239,68,68,.1);color:#f87171;}
+.ac-EDIT_USER,.ac-EDIT_INSTITUTION,.ac-EDIT_PREDICTION{background:rgba(234,179,8,.1);color:#fde047;}
+.ac-TOGGLE_USER,.ac-TOGGLE_INSTITUTION{background:rgba(168,85,247,.1);color:#c084fc;}
+.ac-BULK_UPLOAD{background:rgba(20,184,166,.1);color:#2dd4bf;}
+.ac-EXPORT_PDF,.ac-EXPORT_BULK_PDF{background:rgba(168,85,247,.1);color:#c084fc;}
+.ac-CHANGE_PASSWORD,.ac-UPDATE_PROFILE,.ac-UPDATE_RECOVERY_EMAIL{background:rgba(249,115,22,.1);color:#fb923c;}
+.ac-UPDATE_SMTP{background:rgba(234,179,8,.1);color:#fde047;}
+.role-banner{display:flex;align-items:center;gap:.6rem;padding:.65rem 1rem;border-radius:9px;margin-bottom:1rem;font-size:.8rem;}
+.role-banner-manager{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);color:#93c5fd;}
+.role-banner-head{background:rgba(234,179,8,.08);border:1px solid rgba(234,179,8,.2);color:#fde047;}
+{% endblock %}
+
+{% block content %}
+
+{% if role == 'institution_manager' %}
+<div class="role-banner role-banner-manager">
+  🔵 You are viewing audit logs for your institution only.
+</div>
+{% elif role == 'hr_head' %}
+<div class="role-banner role-banner-head">
+  🟡 You are viewing limited audit logs — predictions and login activity only.
+</div>
+{% endif %}
+
+<form method="GET" class="filters">
+  <div class="fg">
+    <label>Search</label>
+    <input type="text" name="search" placeholder="User name or detail…"
+           value="{{ request.args.get('search','') }}" style="width:200px;"/>
+  </div>
+  <div class="fg">
+    <label>Action</label>
+    <select name="action" style="width:180px;">
+      <option value="">All actions</option>
+      {% for a in actions %}
+      <option value="{{ a.action }}"
+        {% if request.args.get('action')==a.action %}selected{% endif %}>
+        {{ a.action }}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-end;">Filter</button>
+  <a href="{{ url_for('audit_log') }}" class="btn btn-outline btn-sm" style="align-self:flex-end;">Clear</a>
+</form>
+
+<div class="card">
+  <div style="margin-bottom:.8rem;font-family:var(--fh);font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);">
+    {{ logs|length }} event{{ 's' if logs|length != 1 }}
+  </div>
+  <div class="tw">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>User</th>
+          {% if role != 'hr_head' %}<th>Role</th>{% endif %}
+          {% if role == 'super_admin' %}<th>Inst.</th>{% endif %}
+          <th>Action</th>
+          <th>Detail</th>
+          {% if role != 'hr_head' %}<th>IP</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in logs %}
+        <tr>
+          <td style="font-size:.7rem;color:var(--muted);white-space:nowrap;">
+            {{ l.created_at.strftime('%d %b %Y %H:%M') if l.created_at else '—' }}
+          </td>
+          <td style="color:var(--text);font-weight:500;font-size:.8rem;">
+            {{ l.user_name or '—' }}
+          </td>
+          {% if role != 'hr_head' %}
+          <td style="font-size:.72rem;">{{ (l.user_role or '—').replace('_',' ') }}</td>
+          {% endif %}
+          {% if role == 'super_admin' %}
+          <td style="font-size:.7rem;color:var(--muted);">{{ l.inst_short or '—' }}</td>
+          {% endif %}
+          <td><span class="ac-badge ac-{{ l.action }}">{{ l.action }}</span></td>
+          <td style="font-size:.78rem;max-width:300px;">{{ l.detail or '—' }}</td>
+          {% if role != 'hr_head' %}
+          <td style="font-size:.7rem;color:var(--muted);">{{ l.ip_address or '—' }}</td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align:center;padding:2.5rem;color:var(--muted);">
+            No audit events found.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

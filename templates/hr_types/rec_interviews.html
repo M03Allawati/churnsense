@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+{% block title %}Interviews — ChurnSense{% endblock %}
+{% block page_title %}Interviews{% endblock %}
+
+{% block extra_styles %}
+
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#22c55e; --w-accent-2:#86efac;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444; --w-info:#3b82f6;
+}
+.recs-wrap{ max-width:1380px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+.recs-hero{
+  background:linear-gradient(135deg, rgba(34,197,94,.14), rgba(59,130,246,.06));
+  border:1px solid rgba(34,197,94,.25); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;
+}
+.recs-hero > div:first-child{ min-width:0; flex:1 1 400px; }
+.recs-hero .btn-primary{ flex-shrink:0; }
+@media (max-width:600px){ .recs-hero{ padding:18px 20px; } }
+.recs-hero h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 6px !important; color:var(--w-text); display:flex; align-items:center; gap:10px; }
+.recs-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:20px 0 12px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+.kpi-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:18px; }
+@media (max-width:900px){ .kpi-grid{ grid-template-columns:repeat(2, 1fr); } }
+.kpi-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:18px 20px; position:relative; overflow:hidden;
+}
+.kpi-card::before{ content:""; position:absolute; left:0; top:0; width:3px; height:100%; background:var(--w-accent); }
+.kpi-card.info::before{ background:var(--w-info); }
+.kpi-card.warn::before{ background:var(--w-warn); }
+.kpi-card.danger::before{ background:var(--w-danger); }
+.kpi-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:8px; }
+.kpi-value{ font-size:28px; font-weight:700; color:var(--w-accent-2); line-height:1; }
+.kpi-card.info .kpi-value{ color:#93c5fd; }
+.kpi-card.warn .kpi-value{ color:#facc15; }
+.kpi-card.danger .kpi-value{ color:#fca5a5; }
+.kpi-sub{ font-size:11px; color:var(--w-text-mute); margin-top:6px; }
+.btn-primary{
+  padding:11px 22px; background:linear-gradient(135deg, var(--w-accent), #16a34a);
+  color:white; border:none; border-radius:10px; font-size:13px; font-weight:600;
+  cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; gap:8px;
+}
+.btn-primary:hover{ transform:translateY(-1px); box-shadow:0 4px 14px rgba(34,197,94,.4); }
+.btn-secondary{
+  padding:10px 16px; background:var(--w-panel-2); color:var(--w-text); border:1px solid var(--w-border);
+  border-radius:10px; font-size:12px; font-weight:600; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px;
+}
+.btn-secondary:hover{ border-color:var(--w-border-hi); }
+.btn-sm{ padding:6px 12px; border-radius:8px; font-size:11px; font-weight:600; cursor:pointer; border:1px solid transparent; transition:all .15s; }
+.btn-sm-info{ background:rgba(59,130,246,.1); color:#93c5fd; border-color:rgba(59,130,246,.3); }
+.btn-sm-info:hover{ background:rgba(59,130,246,.2); }
+.btn-sm-success{ background:rgba(34,197,94,.1); color:#86efac; border-color:rgba(34,197,94,.3); }
+.btn-sm-success:hover{ background:rgba(34,197,94,.2); }
+.btn-sm-warn{ background:rgba(234,179,8,.1); color:#fde047; border-color:rgba(234,179,8,.3); }
+.btn-sm-warn:hover{ background:rgba(234,179,8,.2); }
+.btn-sm-danger{ background:rgba(239,68,68,.1); color:#fca5a5; border-color:rgba(239,68,68,.3); }
+.btn-sm-danger:hover{ background:rgba(239,68,68,.2); }
+.pill{ display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+.pill-success{ background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.3); }
+.pill-info{ background:rgba(59,130,246,.15); color:#93c5fd; border:1px solid rgba(59,130,246,.3); }
+.pill-warn{ background:rgba(234,179,8,.15); color:#fde047; border:1px solid rgba(234,179,8,.3); }
+.pill-danger{ background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.3); }
+.pill-neutral{ background:rgba(148,163,184,.15); color:#cbd5e1; border:1px solid rgba(148,163,184,.3); }
+.empty{ text-align:center; padding:50px 20px; color:var(--w-text-dim); background:var(--w-panel); border:1px dashed var(--w-border); border-radius:12px; }
+.empty-icon{ font-size:48px; margin-bottom:12px; opacity:.5; }
+.empty-title{ font-size:16px; color:var(--w-text); margin-bottom:6px; }
+.empty-msg{ font-size:13px; color:var(--w-text-mute); }
+.modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.7); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; z-index:9999; }
+.modal-overlay.show{ display:flex; }
+.modal-box{ background:var(--w-panel); border:1px solid var(--w-border-hi); border-radius:16px; width:min(640px, 92vw); max-height:88vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+.modal-head{ padding:18px 24px; border-bottom:1px solid var(--w-border); display:flex; justify-content:space-between; align-items:center; }
+.modal-head h2{ margin:0; font-size:18px; color:var(--w-accent-2); display:flex; align-items:center; gap:10px; }
+.modal-close{ background:transparent; border:none; color:var(--w-text-dim); font-size:24px; cursor:pointer; line-height:1; }
+.modal-close:hover{ color:var(--w-text); }
+.modal-body{ padding:22px 24px; }
+.form-group{ margin-bottom:14px; }
+.form-group label{ display:block; font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:6px; }
+.form-control{ width:100%; padding:11px 13px; background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:8px; color:var(--w-text); font-size:13px; box-sizing:border-box; font-family:inherit; }
+.form-control:focus{ outline:none; border-color:var(--w-accent); box-shadow:0 0 0 3px rgba(34,197,94,.15); }
+textarea.form-control{ resize:vertical; min-height:80px; }
+.form-row-2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media (max-width:600px){ .form-row-2{ grid-template-columns:1fr; } }
+.modal-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:18px; padding-top:18px; border-top:1px solid var(--w-border); }
+.toast-wrap{ position:fixed; bottom:24px; right:24px; z-index:99999; display:flex; flex-direction:column; gap:8px; }
+.toast{ background:var(--w-panel); border:1px solid var(--w-border-hi); border-radius:10px; padding:12px 18px; color:var(--w-text); font-size:13px; box-shadow:0 8px 24px rgba(0,0,0,.3); animation:toastIn .3s ease-out; transition:all .3s; }
+.toast.success{ border-left:4px solid var(--w-success); }
+.toast.error{ border-left:4px solid var(--w-danger); }
+.toast.info{ border-left:4px solid var(--w-info); }
+@keyframes toastIn { from{ transform:translateX(100%); opacity:0; } to{ transform:translateX(0); opacity:1; } }
+
+.iv-list{ display:grid; grid-template-columns:repeat(auto-fill, minmax(340px,1fr)); gap:14px; }
+.iv-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-left:4px solid var(--w-accent);
+  border-radius:12px; padding:18px 20px; transition:all .15s;
+}
+.iv-card.completed{ border-left-color:#3b82f6; }
+.iv-card.cancelled{ border-left-color:#ef4444; opacity:.7; }
+.iv-card:hover{ border-color:var(--w-border-hi); transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,.2); }
+.iv-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; }
+.iv-cand{ font-size:15px; color:var(--w-accent-2); font-weight:600; margin:0; }
+.iv-when{ font-size:12px; color:#fde047; margin:6px 0; }
+.iv-meta{ font-size:11px; color:var(--w-text-dim); display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+.iv-actions{ display:flex; gap:6px; padding-top:10px; border-top:1px solid var(--w-border); margin-top:10px; }
+.rating-stars{ color:#fbbf24; font-size:14px; }
+{% endblock %}
+
+{% block content %}
+<div class="recs-wrap">
+  <div class="recs-hero">
+    <div>
+      <h1>📅 Interviews</h1>
+      <p>Schedule, track, and rate interviews with shortlisted candidates.</p>
+    </div>
+    <button class="btn-primary" onclick="openModal('scheduleModal')">
+      <span style="font-size:16px;">＋</span> Schedule Interview
+    </button>
+  </div>
+
+  <div class="section-title">📊 Interview Activity</div>
+  <div class="kpi-grid">
+    <div class="kpi-card warn">
+      <div class="kpi-label">📅 Upcoming</div>
+      <div class="kpi-value">{{ upcoming|length }}</div>
+      <div class="kpi-sub">Scheduled ahead</div>
+    </div>
+    <div class="kpi-card info">
+      <div class="kpi-label">✓ Completed</div>
+      <div class="kpi-value">{{ completed|length }}</div>
+      <div class="kpi-sub">Last 10 sessions</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">👥 Available Candidates</div>
+      <div class="kpi-value">{{ candidates|length }}</div>
+      <div class="kpi-sub">Ready to interview</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">⭐ Avg Rating</div>
+      <div class="kpi-value">
+        {% set rated = completed|selectattr('rating')|list %}
+        {% if rated %}{{ "%.1f"|format((rated|sum(attribute='rating')) / rated|length) }}{% else %}—{% endif %}
+      </div>
+      <div class="kpi-sub">Out of 5</div>
+    </div>
+  </div>
+
+  <div class="section-title">📅 Upcoming Interviews</div>
+  {% if upcoming %}
+  <div class="iv-list">
+    {% for i in upcoming %}
+    <div class="iv-card">
+      <div class="iv-head">
+        <h3 class="iv-cand">{{ i.candidate_name or 'Candidate' }}</h3>
+        <span class="pill pill-warn">SCHEDULED</span>
+      </div>
+      <div class="iv-when">📅 {{ i.interview_date.strftime('%a, %b %d %Y · %I:%M %p') if i.interview_date else '—' }}</div>
+      <div class="iv-meta">
+        <span>💼 {{ (i.interview_type or 'video').replace('_',' ').title() }}</span>
+        {% if i.interviewer_name %}<span>👤 {{ i.interviewer_name }}</span>{% endif %}
+      </div>
+      <div class="iv-actions">
+        <button class="btn-sm btn-sm-info" onclick="viewIv({{ i.id }})">View</button>
+        <button class="btn-sm btn-sm-success" onclick="openComplete({{ i.id }}, '{{ i.candidate_name|e }}')">Complete</button>
+        <button class="btn-sm btn-sm-danger" onclick="postAction('/api/interviews/{{ i.id }}/cancel', 'Cancel this interview?')">Cancel</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">📅</div>
+    <div class="empty-title">No interviews scheduled</div>
+    <div class="empty-msg">Schedule an interview with a shortlisted candidate to get started.</div>
+  </div>
+  {% endif %}
+
+  <div class="section-title">✓ Recent Completed</div>
+  {% if completed %}
+  <div class="iv-list">
+    {% for i in completed %}
+    <div class="iv-card completed">
+      <div class="iv-head">
+        <h3 class="iv-cand">{{ i.candidate_name or 'Candidate' }}</h3>
+        <span class="pill pill-info">COMPLETED</span>
+      </div>
+      <div class="iv-when">📅 {{ i.interview_date.strftime('%b %d, %Y') if i.interview_date else '—' }}</div>
+      <div class="iv-meta">
+        <span>💼 {{ (i.interview_type or 'video').replace('_',' ').title() }}</span>
+        {% if i.rating %}<span class="rating-stars">{{ '★' * i.rating }}{{ '☆' * (5 - i.rating) }}</span>{% endif %}
+      </div>
+      <div class="iv-actions">
+        <button class="btn-sm btn-sm-info" onclick="viewIv({{ i.id }})">View Details</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">📋</div>
+    <div class="empty-msg">No completed interviews yet.</div>
+  </div>
+  {% endif %}
+</div>
+
+<div id="scheduleModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>📅 Schedule Interview</h2>
+      <button class="modal-close" onclick="closeModal('scheduleModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="scheduleForm" onsubmit="event.preventDefault(); postForm('/api/interviews/schedule', 'scheduleForm', 'Interview scheduled');">
+        <div class="form-group">
+          <label>Candidate *</label>
+          <select name="candidate_id" class="form-control" required>
+            <option value="">— Select candidate —</option>
+            {% for c in candidates %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Date & Time *</label>
+            <input type="datetime-local" name="interview_date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Type</label>
+            <select name="interview_type" class="form-control">
+              <option value="video">Video Call</option>
+              <option value="phone">Phone</option>
+              <option value="in_person">In Person</option>
+              <option value="technical">Technical</option>
+              <option value="final">Final Round</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Interviewer Name</label>
+          <input type="text" name="interviewer_name" class="form-control" placeholder="e.g. Sarah Al-Habsi">
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea name="notes" class="form-control" placeholder="Topics to cover, focus areas..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeModal('scheduleModal')">Cancel</button>
+          <button type="submit" class="btn-primary">📅 Schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="completeModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="completeTitle">✓ Complete Interview</h2>
+      <button class="modal-close" onclick="closeModal('completeModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="completeForm" onsubmit="submitComplete(event)">
+        <input type="hidden" name="iv_id" id="completeIvId">
+        <div class="form-group">
+          <label>Rating (1-5) *</label>
+          <select name="rating" class="form-control" required>
+            <option value="">— Select —</option>
+            <option value="5">⭐⭐⭐⭐⭐ Excellent (5)</option>
+            <option value="4">⭐⭐⭐⭐ Good (4)</option>
+            <option value="3">⭐⭐⭐ Average (3)</option>
+            <option value="2">⭐⭐ Below Average (2)</option>
+            <option value="1">⭐ Poor (1)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Feedback / Notes</label>
+          <textarea name="notes" class="form-control" placeholder="Strengths, weaknesses, recommendation..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeModal('completeModal')">Cancel</button>
+          <button type="submit" class="btn-primary">✓ Mark Complete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="viewIvModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="viewIvTitle">👁️ Interview Details</h2>
+      <button class="modal-close" onclick="closeModal('viewIvModal')">×</button>
+    </div>
+    <div class="modal-body" id="viewIvBody">
+      <div class="empty"><div class="empty-icon">⏳</div><div class="empty-msg">Loading…</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="toastWrap" class="toast-wrap"></div>
+
+<script>
+
+function toast(msg, type){
+  type = type || 'info';
+  const w = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  w.appendChild(t);
+  setTimeout(function(){ t.style.opacity='0'; t.style.transform='translateX(50%)'; setTimeout(function(){ t.remove(); }, 300); }, 3200);
+}
+function openModal(id){ document.getElementById(id).classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.modal-overlay').forEach(function(m){
+  m.addEventListener('click', function(e){ if(e.target===m) m.classList.remove('show'); });
+});
+async function postForm(url, formId, successMsg){
+  const form = document.getElementById(formId);
+  const fd = new FormData(form);
+  try {
+    const r = await fetch(url, { method:'POST', body: fd });
+    const j = await r.json();
+    if (j.success) { toast('✅ ' + (successMsg || j.message), 'success'); setTimeout(function(){ location.reload(); }, 700); return true; }
+    else { toast('❌ ' + (j.message || 'Failed'), 'error'); return false; }
+  } catch(err) { toast('❌ ' + err.message, 'error'); return false; }
+}
+async function postAction(url, confirmMsg){
+  if (confirmMsg && !confirm(confirmMsg)) return;
+  try {
+    const r = await fetch(url, { method:'POST' });
+    const j = await r.json();
+    if (j.success) { toast('✅ ' + j.message, 'success'); setTimeout(function(){ location.reload(); }, 700); }
+    else { toast('❌ ' + (j.message || 'Failed'), 'error'); }
+  } catch(err) { toast('❌ ' + err.message, 'error'); }
+}
+
+function openComplete(ivId, candName){
+  document.getElementById('completeIvId').value = ivId;
+  document.getElementById('completeTitle').innerHTML = '✓ Complete: ' + candName;
+  document.getElementById('completeForm').reset();
+  document.getElementById('completeIvId').value = ivId;
+  openModal('completeModal');
+}
+async function submitComplete(e){
+  e.preventDefault();
+  const ivId = document.getElementById('completeIvId').value;
+  const form = document.getElementById('completeForm');
+  const fd = new FormData(form);
+  try {
+    const r = await fetch('/api/interviews/' + ivId + '/complete', { method:'POST', body: fd });
+    const j = await r.json();
+    if (j.success) { toast('✅ ' + j.message, 'success'); closeModal('completeModal'); setTimeout(function(){ location.reload(); }, 700); }
+    else { toast('❌ ' + (j.message || 'Failed'), 'error'); }
+  } catch(err) { toast('❌ ' + err.message, 'error'); }
+}
+async function viewIv(ivId){
+  openModal('viewIvModal');
+  const body = document.getElementById('viewIvBody');
+  body.innerHTML = '<div class="empty"><div class="empty-icon">⏳</div><div class="empty-msg">Loading…</div></div>';
+  try {
+    const r = await fetch('/api/interviews/' + ivId);
+    const j = await r.json();
+    if (j.success && j.interview) {
+      const i = j.interview;
+      document.getElementById('viewIvTitle').innerHTML = '👁️ ' + (i.candidate_name || 'Interview');
+      const stars = i.rating ? '★'.repeat(i.rating) + '☆'.repeat(5-i.rating) : '—';
+      body.innerHTML =
+        '<div class="form-row-2">' +
+          '<div class="form-group"><label>Candidate</label><div>' + (i.candidate_name || '—') + '</div></div>' +
+          '<div class="form-group"><label>Email</label><div>' + (i.candidate_email || '—') + '</div></div>' +
+        '</div>' +
+        '<div class="form-row-2">' +
+          '<div class="form-group"><label>Date</label><div>📅 ' + (i.interview_date || '—') + '</div></div>' +
+          '<div class="form-group"><label>Type</label><div>' + (i.interview_type||'').replace('_',' ') + '</div></div>' +
+        '</div>' +
+        '<div class="form-row-2">' +
+          '<div class="form-group"><label>Status</label><div><span class="pill pill-' + (i.status==='completed' ? 'info' : i.status==='cancelled' ? 'danger' : 'warn') + '">' + (i.status||'').toUpperCase() + '</span></div></div>' +
+          '<div class="form-group"><label>Rating</label><div class="rating-stars">' + stars + '</div></div>' +
+        '</div>' +
+        '<div class="form-group"><label>Interviewer</label><div>' + (i.interviewer_name || '—') + '</div></div>' +
+        '<div class="form-group"><label>Notes</label><div style="white-space:pre-wrap; color:var(--w-text-dim);">' + (i.notes || 'No notes.') + '</div></div>';
+    } else {
+      body.innerHTML = '<div class="empty"><div class="empty-icon">❌</div><div class="empty-msg">Not found</div></div>';
+    }
+  } catch(err) {
+    body.innerHTML = '<div class="empty"><div class="empty-icon">❌</div><div class="empty-msg">' + err.message + '</div></div>';
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">👔 Manager 360° Input</h1>
+</div>
+
+<div style="background:linear-gradient(135deg, #8b5cf615, transparent); border:1px solid #8b5cf640; border-radius:14px; padding:1.5rem; margin-bottom:1.2rem;">
+  <h3 style="margin:0 0 .4rem 0; color:#8b5cf6;">Manager Performance Input</h3>
+  <p style="margin:0; opacity:.85; font-size:.9rem;">
+    Submit comprehensive performance & behavioral data per team member. This enriches ML predictions with manager-observed signals that self-assessments miss.
+  </p>
+  <p style="margin:.5rem 0 0 0; font-size:.78rem; opacity:.7;">
+    💡 Best practice: Update quarterly, after 1:1 meetings, or when significant changes occur.
+  </p>
+</div>
+
+
+<div style="background:linear-gradient(135deg, #06b6d415, transparent); border:1px solid #06b6d440; border-radius:10px; padding:.9rem 1.1rem; margin-bottom:1rem; font-size:.82rem;">
+  💡 <strong>Quarterly Cadence:</strong> Best practice — submit one Deep 360° per quarter per team member.
+  Records 90+ days old should be refreshed. Anomaly detection runs automatically on each submission.
+</div>
+
+<!-- Stats -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:1rem; margin-bottom:1.2rem;">
+  <div class="card" style="border-left:4px solid #3b82f6;">
+    <div style="font-size:.7rem; opacity:.6; text-transform:uppercase;">TEAM MEMBERS</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem;">{{ stats.total }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #22c55e;">
+    <div style="font-size:.7rem; opacity:.6; text-transform:uppercase;">UP-TO-DATE</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem; color:#22c55e;">{{ stats.recent }}</div>
+    <div style="font-size:.72rem; opacity:.55;">last 90 days</div>
+  </div>
+  <div class="card" style="border-left:4px solid #f59e0b;">
+    <div style="font-size:.7rem; opacity:.6; text-transform:uppercase;">NEEDS UPDATE</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem; color:#f59e0b;">{{ stats.stale }}</div>
+  </div>
+  <div class="card" style="border-left:4px solid #ef4444;">
+    <div style="font-size:.7rem; opacity:.6; text-transform:uppercase;">NEVER ASSESSED</div>
+    <div style="font-size:1.8rem; font-weight:700; margin-top:.3rem; color:#ef4444;">{{ stats.never }}</div>
+  </div>
+</div>
+
+<!-- Team table -->
+<div class="card">
+  <h3 style="margin:0 0 .8rem 0; font-size:.95rem;">👥 Team Roster</h3>
+  {% if team %}
+  <table style="width:100%; border-collapse:collapse;">
+    <thead><tr style="border-bottom:1px solid var(--bd);">
+      <th style="text-align:left; padding:.55rem; font-size:.72rem; opacity:.7;">STAFF</th>
+      <th style="text-align:left; padding:.55rem; font-size:.72rem; opacity:.7;">DEPT</th>
+      <th style="text-align:center; padding:.55rem; font-size:.72rem; opacity:.7;">LAST 360</th>
+      <th style="text-align:center; padding:.55rem; font-size:.72rem; opacity:.7;">RECOMMENDATION</th>
+      <th style="text-align:center; padding:.55rem; font-size:.72rem; opacity:.7;">SELF-RISK</th>
+      <th style="text-align:right; padding:.55rem; font-size:.72rem; opacity:.7;">ACTION</th>
+    </tr></thead>
+    <tbody>
+    {% for m in team %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.55rem;">
+        <strong style="font-size:.85rem;">{{ m.full_name }}</strong>
+        <div style="font-size:.7rem; opacity:.55;">{{ m.employee_code or m.email[:30] }}</div>
+      </td>
+      <td style="padding:.55rem; font-size:.8rem;">{{ m.department or '—' }}</td>
+      <td style="padding:.55rem; text-align:center;">
+        {% if m.last_360 %}
+          <span style="font-size:.78rem;">{{ m.last_360.strftime('%b %d') }}</span>
+          {% if m.days_since_360 and m.days_since_360 > 90 %}
+            <div style="font-size:.65rem; color:#f59e0b;">⚠ {{ m.days_since_360 }}d ago</div>
+          {% else %}
+            <div style="font-size:.65rem; color:#22c55e;">✓ Recent</div>
+          {% endif %}
+        {% else %}
+          <span style="color:#ef4444; font-size:.78rem;">Never</span>
+        {% endif %}
+      </td>
+      <td style="padding:.55rem; text-align:center;">
+        {% if m.last_recommendation %}
+          {% set rec_colors = {
+            'retain_priority': '#22c55e',
+            'retain_standard': '#3b82f6',
+            'monitor': '#f59e0b',
+            'high_risk': '#ef4444',
+            'let_go': '#94a3b8'
+          } %}
+          <span style="padding:.2rem .55rem; border-radius:99px; font-size:.7rem; font-weight:600;
+                background:{{ rec_colors.get(m.last_recommendation, '#94a3b8') }}20;
+                color:{{ rec_colors.get(m.last_recommendation, '#94a3b8') }};">
+            {{ m.last_recommendation|replace('_',' ')|title }}
+          </span>
+        {% else %}
+          <span style="opacity:.4; font-size:.72rem;">—</span>
+        {% endif %}
+      </td>
+      <td style="padding:.55rem; text-align:center;">
+        {% if m.self_risk %}
+        <span style="padding:.15rem .4rem; border-radius:99px; font-size:.7rem; font-weight:600;
+              background:{% if m.self_risk=='critical' %}#dc262620; color:#dc2626
+              {% elif m.self_risk=='high' %}#ef444420; color:#ef4444
+              {% elif m.self_risk=='medium' %}#f59e0b20; color:#f59e0b
+              {% else %}#22c55e20; color:#22c55e{% endif %};">
+          {{ m.self_risk|upper }}
+        </span>
+        {% else %}
+          <span style="opacity:.4; font-size:.72rem;">No data</span>
+        {% endif %}
+      </td>
+      <td style="padding:.55rem; text-align:right;">
+        <a href="{{ url_for('mgr360_form', employee_id=m.id) }}" style="padding:.35rem .8rem; background:#8b5cf6; color:white; text-decoration:none; border-radius:5px; font-size:.78rem; font-weight:600;">
+          {% if m.last_360 %}🔄 Update{% else %}➕ Assess{% endif %}
+        </a>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="text-align:center; opacity:.6; padding:2rem;">No team members found.</p>
+  {% endif %}
+</div>
+{% endblock %}

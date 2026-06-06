@@ -1,0 +1,534 @@
+{% extends "base.html" %}
+{% block title %}Review — ChurnSense{% endblock %}
+{% block page_title %}HR Officer Review{% endblock %}
+
+{% block extra_styles %}
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444;
+}
+.rev-wrap{ max-width:1340px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+
+/* Hero */
+.rev-hero{
+  background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,197,94,.06));
+  border:1px solid rgba(99,102,241,.25); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+  display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;
+}
+.rev-hero h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 4px !important; }
+.rev-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+.rev-hero-badge{
+  padding:8px 14px; background:rgba(99,102,241,.15); border:1px solid rgba(99,102,241,.35);
+  border-radius:20px; font-size:11px; color:var(--w-accent-2); font-weight:600;
+  text-transform:uppercase; letter-spacing:.05em;
+}
+
+/* Layout: 2 columns */
+.rev-layout{
+  display:grid; grid-template-columns:1fr 380px; gap:18px;
+}
+@media (max-width:1100px){ .rev-layout{ grid-template-columns:1fr; } }
+
+/* Cards */
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:18px 0 10px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+.section-title:first-child{ margin-top:0; }
+
+.card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:20px 22px; margin-bottom:14px;
+}
+.card h2{ font-size:14px; font-weight:600; color:var(--w-text); margin:0 0 14px; display:flex; align-items:center; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--w-border); }
+
+/* Context items */
+.ctx-grid{ display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; }
+.ctx-item{ background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:8px; padding:10px 14px; }
+.ctx-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; font-weight:600; margin-bottom:4px; }
+.ctx-value{ font-size:13px; color:var(--w-text); font-weight:600; }
+
+/* Risk highlight */
+.risk-banner{
+  padding:14px 18px; border-radius:10px; margin-bottom:14px;
+  display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;
+}
+.risk-banner.LOW{ background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.3); }
+.risk-banner.MEDIUM{ background:rgba(234,179,8,.08); border:1px solid rgba(234,179,8,.3); }
+.risk-banner.HIGH{ background:rgba(249,115,22,.08); border:1px solid rgba(249,115,22,.3); }
+.risk-banner.CRITICAL{ background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.4); }
+.risk-label{ font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; }
+.risk-value{ font-size:20px; font-weight:700; }
+.risk-LOW .risk-value{ color:#4ade80; }
+.risk-MEDIUM .risk-value{ color:#facc15; }
+.risk-HIGH .risk-value{ color:#fb923c; }
+.risk-CRITICAL .risk-value{ color:#fca5a5; }
+
+/* Form */
+.form-group{ margin-bottom:16px; }
+.form-group label{ display:block; font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; font-weight:600; margin-bottom:7px; }
+.form-group label .req{ color:#fca5a5; }
+.form-group input[type="text"], .form-group input[type="number"], .form-group select, .form-group textarea{
+  width:100%; padding:11px 13px; background:var(--w-panel-2); border:1px solid var(--w-border);
+  border-radius:8px; color:var(--w-text); font-size:13px; font-family:inherit; box-sizing:border-box;
+}
+.form-group textarea{ resize:vertical; min-height:80px; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus{
+  outline:none; border-color:rgba(99,102,241,.5);
+}
+.form-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.form-hint{ font-size:11px; color:var(--w-text-mute); margin-top:5px; }
+
+/* Range slider */
+.range-wrap{ display:flex; align-items:center; gap:12px; }
+.range-wrap input[type="range"]{ flex:1; accent-color:var(--w-accent); }
+.range-wrap .range-value{ min-width:36px; text-align:center; font-weight:700; color:var(--w-accent-2); font-size:15px; }
+
+/* Checkbox */
+.check-row{ display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:8px; cursor:pointer; }
+.check-row:hover{ border-color:var(--w-border-hi); }
+.check-row input[type="checkbox"]{ -webkit-appearance:none; appearance:none; width:18px; height:18px; border:1.5px solid var(--w-border-hi); border-radius:4px; background:var(--w-panel); cursor:pointer; position:relative; }
+.check-row input[type="checkbox"]:checked{ background:linear-gradient(135deg,#6366f1,#4f46e5); border-color:#6366f1; }
+.check-row input[type="checkbox"]:checked::after{ content:"✓"; position:absolute; top:-1px; left:3px; color:white; font-size:13px; font-weight:900; }
+.check-row label{ flex:1; cursor:pointer; font-size:13px; color:var(--w-text); margin:0; text-transform:none; letter-spacing:0; }
+
+/* Submit */
+.submit-row{ display:flex; gap:10px; justify-content:flex-end; padding-top:18px; border-top:1px solid var(--w-border); margin-top:18px; }
+.btn-primary{
+  padding:12px 24px; background:linear-gradient(135deg, #6366f1, #4f46e5);
+  color:white; border:none; border-radius:8px; font-size:14px; font-weight:600;
+  cursor:pointer; transition:all .15s; box-shadow:0 4px 14px rgba(99,102,241,.35);
+}
+.btn-primary:hover{ transform:translateY(-1px); box-shadow:0 6px 18px rgba(99,102,241,.5); }
+.btn-cancel{
+  padding:12px 20px; background:var(--w-panel-2); border:1px solid var(--w-border);
+  color:var(--w-text-dim); border-radius:8px; font-size:14px; font-weight:600;
+  cursor:pointer; text-decoration:none; display:inline-flex; align-items:center;
+}
+
+/* Sidebar */
+.sidebar-card{ position:sticky; top:80px; }
+.staff-card-big{ display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+.staff-card-avatar{
+  width:60px; height:60px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, #6366f1, #4f46e5); color:white;
+  font-size:22px; font-weight:700;
+}
+.staff-card-name{ font-size:16px; font-weight:700; color:var(--w-text); margin-bottom:3px; }
+.staff-card-meta{ font-size:11px; color:var(--w-text-dim); }
+
+.officer-type-info{
+  background:linear-gradient(135deg, rgba(99,102,241,.12), rgba(34,197,94,.05));
+  border:1px solid rgba(99,102,241,.3); border-radius:10px;
+  padding:12px 14px; margin-bottom:14px;
+}
+.officer-type-info-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:4px; }
+.officer-type-info-value{ font-size:14px; color:var(--w-accent-2); font-weight:700; }
+
+.reviews-so-far{ background:var(--w-panel-2); border:1px solid var(--w-border); border-radius:10px; padding:12px; margin-top:14px; }
+.review-mini{ padding:8px 10px; border-left:2px solid var(--w-accent); margin-bottom:8px; }
+.review-mini:last-child{ margin-bottom:0; }
+.review-mini-officer{ font-size:11px; font-weight:600; color:var(--w-accent-2); }
+.review-mini-rec{ font-size:11px; color:var(--w-text-dim); margin-top:3px; }
+
+.sla-card{ padding:12px 14px; border-radius:10px; }
+.sla-card.ok{ background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.3); }
+.sla-card.warn{ background:rgba(234,179,8,.08); border:1px solid rgba(234,179,8,.3); }
+.sla-card.danger{ background:rgba(239,68,68,.10); border:1px solid rgba(239,68,68,.35); }
+.sla-time{ font-size:18px; font-weight:700; }
+.sla-card.ok .sla-time{ color:#4ade80; }
+.sla-card.warn .sla-time{ color:#facc15; }
+.sla-card.danger .sla-time{ color:#fca5a5; }
+.sla-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; }
+
+.dim{ color:var(--w-text-dim); }
+{% endblock %}
+
+{% block content %}
+<div class="rev-wrap">
+
+  <!-- Hero -->
+  <div class="rev-hero">
+    <div>
+      <h1>📋 Review Assignment</h1>
+      <p>{{ assignment.officer_type|replace('_',' ')|title }} review for {{ ctx.assessment.staff_name }}</p>
+    </div>
+    <div class="rev-hero-badge">{{ assignment.officer_type|replace('_',' ')|title }}</div>
+  </div>
+
+  <div class="rev-layout">
+    <!-- LEFT: Main review content -->
+    <div>
+      <!-- Risk Banner -->
+      {% if ctx.prediction %}
+      <div class="risk-banner {{ ctx.prediction.risk_level }} risk-{{ ctx.prediction.risk_level }}">
+        <div>
+          <div class="risk-label">ML Prediction</div>
+          <div class="risk-value">
+            {% if ctx.prediction.churn_result == 'Yes' %}⚠️ Likely to Churn{% else %}✓ Likely to Stay{% endif %}
+            <span style="font-size:13px; opacity:.7;">({{ "%.1f"|format((ctx.prediction.probability or 0) * 100) }}% probability)</span>
+          </div>
+        </div>
+        <div>
+          <div class="risk-label">Risk Level</div>
+          <div class="risk-value">{{ ctx.prediction.risk_level }}</div>
+        </div>
+        <div>
+          <div class="risk-label">Health Score</div>
+          <div class="risk-value">{{ ctx.prediction.health_score or 0 }}/100</div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Employee Context -->
+      <div class="section-title">Employee Context</div>
+      <div class="card">
+        <h2>👤 About {{ ctx.assessment.staff_name }}</h2>
+        <div class="ctx-grid">
+          <div class="ctx-item">
+            <div class="ctx-label">Employee ID</div>
+            <div class="ctx-value">{{ ctx.assessment.staff_code or '—' }}</div>
+          </div>
+          <div class="ctx-item">
+            <div class="ctx-label">Department</div>
+            <div class="ctx-value">{{ ctx.assessment.staff_dept or '—' }}</div>
+          </div>
+          {% if ctx.profile %}
+          <div class="ctx-item">
+            <div class="ctx-label">Job Category</div>
+            <div class="ctx-value">{{ (ctx.profile.job_category or '—')|title }}</div>
+          </div>
+          <div class="ctx-item">
+            <div class="ctx-label">Years at Company</div>
+            <div class="ctx-value">{{ ctx.profile.years_at_company or '—' }}</div>
+          </div>
+          <div class="ctx-item">
+            <div class="ctx-label">Salary (OMR)</div>
+            <div class="ctx-value">{{ "%.0f"|format(ctx.profile.salary or 0) }}</div>
+          </div>
+          <div class="ctx-item">
+            <div class="ctx-label">Age</div>
+            <div class="ctx-value">{{ ctx.profile.age or '—' }}</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- HoD Analysis -->
+      {% if ctx.assessment.hod_narrative %}
+      <div class="section-title">HoD's Analysis</div>
+      <div class="card">
+        <h2>🎓 Department Head Notes</h2>
+        <div style="font-size:13px; color:var(--w-text); line-height:1.7; white-space:pre-wrap;">{{ ctx.assessment.hod_narrative }}</div>
+        {% if ctx.assessment.alignment_notes %}
+        <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--w-border);">
+          <div class="ctx-label" style="margin-bottom:6px;">Alignment Notes</div>
+          <div style="font-size:12px; color:var(--w-text-dim); line-height:1.6;">{{ ctx.assessment.alignment_notes }}</div>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- FULL CASE CONTEXT (read before deciding) -->
+      <div class="section-title">Full Case Context</div>
+
+      <div class="card">
+        <h2>📋 Self-Assessment vs HoD Review</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 22px;">
+          {% for d in octx_dims %}
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--w-border);">
+            <span style="color:var(--w-text);font-size:13px;">{{ d.icon }} {{ d.label }}</span>
+            <span style="display:flex;gap:7px;">
+              <span style="font-size:12px;padding:2px 9px;border-radius:20px;background:#1e3a8a33;color:#93c5fd;font-weight:600;">Staff: {{ d.staff if d.staff is not none else '—' }}</span>
+              <span style="font-size:12px;padding:2px 9px;border-radius:20px;background:#78350f33;color:#fbbf24;font-weight:600;">HoD: {{ d.mgr if d.mgr is not none else '—' }}</span>
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+        {% if octx_mgr and octx_mgr.manager_recommendation %}
+        <div style="margin-top:13px;padding:9px 13px;background:#064e3b33;border:1px solid #065f4644;border-radius:9px;color:#6ee7b7;font-size:13px;">
+          📝 HoD recommendation: <strong>{{ octx_mgr.manager_recommendation|replace('_',' ')|title }}</strong>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h2>👔 HR Observations (HoD 360)</h2>
+        <div class="ctx-grid">
+          {% if octx_mgr.quality_of_work is not none %}<div class="ctx-item"><div class="ctx-label">Quality of work</div><div class="ctx-value">{{ octx_mgr.quality_of_work }}/5</div></div>{% endif %}
+          {% if octx_mgr.goal_achievement_pct is not none %}<div class="ctx-item"><div class="ctx-label">Goal achievement</div><div class="ctx-value">{{ octx_mgr.goal_achievement_pct }}%</div></div>{% endif %}
+          {% if octx_mgr.reliability_score is not none %}<div class="ctx-item"><div class="ctx-label">Reliability</div><div class="ctx-value">{{ octx_mgr.reliability_score }}/5</div></div>{% endif %}
+          {% if octx_mgr.initiative_shown is not none %}<div class="ctx-item"><div class="ctx-label">Initiative</div><div class="ctx-value">{{ octx_mgr.initiative_shown }}/5</div></div>{% endif %}
+          {% if octx_mgr.absences_last_30d is not none %}<div class="ctx-item"><div class="ctx-label">Absences (30d)</div><div class="ctx-value">{{ octx_mgr.absences_last_30d }}</div></div>{% endif %}
+          {% if octx_mgr.late_arrivals_last_30d is not none %}<div class="ctx-item"><div class="ctx-label">Late arrivals (30d)</div><div class="ctx-value">{{ octx_mgr.late_arrivals_last_30d }}</div></div>{% endif %}
+          {% if octx_mgr.visible_disengagement is not none %}<div class="ctx-item"><div class="ctx-label">Disengagement</div><div class="ctx-value">{{ 'Yes' if octx_mgr.visible_disengagement else 'No' }}</div></div>{% endif %}
+          {% if octx_mgr.conflict_incidents is not none %}<div class="ctx-item"><div class="ctx-label">Conflicts</div><div class="ctx-value">{{ octx_mgr.conflict_incidents }}</div></div>{% endif %}
+          {% if octx_mgr.salary_vs_market %}<div class="ctx-item"><div class="ctx-label">Salary vs market</div><div class="ctx-value">{{ octx_mgr.salary_vs_market|replace('_',' ')|title }}</div></div>{% endif %}
+          {% if octx_mgr.skills_gap_identified is not none %}<div class="ctx-item"><div class="ctx-label">Skills gap</div><div class="ctx-value">{{ 'Yes' if octx_mgr.skills_gap_identified else 'No' }}</div></div>{% endif %}
+        </div>
+      </div>
+
+      {% if octx_features %}
+      <div class="card">
+        <h2>🧮 ML Features Used</h2>
+        <div class="ctx-grid">
+          {% if octx_features.monthly_salary is defined %}<div class="ctx-item"><div class="ctx-label">Monthly salary</div><div class="ctx-value">{{ octx_features.monthly_salary }}</div></div>{% endif %}
+          {% if octx_features.job_satisfaction is defined %}<div class="ctx-item"><div class="ctx-label">Job satisfaction</div><div class="ctx-value">{{ octx_features.job_satisfaction }}/5</div></div>{% endif %}
+          {% if octx_features.work_life_balance is defined %}<div class="ctx-item"><div class="ctx-label">Work-life balance</div><div class="ctx-value">{{ octx_features.work_life_balance }}/5</div></div>{% endif %}
+          {% if octx_features.performance_rating is defined %}<div class="ctx-item"><div class="ctx-label">Performance</div><div class="ctx-value">{{ octx_features.performance_rating }}/5</div></div>{% endif %}
+          {% if octx_features.overtime_hours_monthly is defined %}<div class="ctx-item"><div class="ctx-label">Overtime (hrs/mo)</div><div class="ctx-value">{{ octx_features.overtime_hours_monthly }}</div></div>{% endif %}
+          {% if octx_features.years_since_last_promotion is defined %}<div class="ctx-item"><div class="ctx-label">Years since promotion</div><div class="ctx-value">{{ octx_features.years_since_last_promotion }}</div></div>{% endif %}
+          {% if octx_features.distance_from_home_km is defined %}<div class="ctx-item"><div class="ctx-label">Distance</div><div class="ctx-value">{{ octx_features.distance_from_home_km }} km</div></div>{% endif %}
+          {% if octx_features.training_hours_last_year is defined %}<div class="ctx-item"><div class="ctx-label">Training/yr</div><div class="ctx-value">{{ octx_features.training_hours_last_year }}</div></div>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- YOUR REVIEW FORM -->
+      <div class="section-title">Your Specialized Review</div>
+      <div class="card">
+        <h2>🎯 {{ assignment.officer_type|replace('_',' ')|title }} Assessment</h2>
+        
+        <form method="POST">
+          
+          <!-- ============================================ -->
+          <!-- TYPE-SPECIFIC FIELDS                          -->
+          <!-- ============================================ -->
+          
+          {% if assignment.officer_type == 'compensation_benefits' %}
+          <div class="form-row">
+            <div class="form-group">
+              <label>Market Difference (%)</label>
+              <input type="text" name="market_diff_pct" placeholder="e.g., -15 (below market)">
+              <div class="form-hint">Negative = below market, Positive = above</div>
+            </div>
+            <div class="form-group">
+              <label>Adjustment Type</label>
+              <select name="adjustment_type">
+                <option value="none">No change</option>
+                <option value="raise">Salary raise</option>
+                <option value="bonus">Retention bonus</option>
+                <option value="promotion">Promotion</option>
+                <option value="benefits">Benefits package upgrade</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Recommended Adjustment Amount (OMR/year)</label>
+            <input type="number" name="adjustment_omr" placeholder="0" min="0" step="50">
+          </div>
+          <div class="check-row" style="margin-bottom:16px;">
+            <input type="checkbox" id="needs_cfo_approval" name="needs_cfo_approval">
+            <label for="needs_cfo_approval">⚠️ Requires CFO/Finance approval (high amount)</label>
+          </div>
+
+          {% elif assignment.officer_type == 'talent_management' %}
+          <div class="form-row">
+            <div class="form-group">
+              <label>Replaceability Score (1=easy, 5=irreplaceable)</label>
+              <div class="range-wrap">
+                <input type="range" name="replaceability" min="1" max="5" value="3" oninput="this.nextElementSibling.textContent=this.value">
+                <span class="range-value">3</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Time to Replace (if needed)</label>
+              <select name="time_to_replace">
+                <option value="<3mo">Less than 3 months</option>
+                <option value="3-6mo" selected>3-6 months</option>
+                <option value="6-12mo">6-12 months</option>
+                <option value=">12mo">More than 12 months</option>
+              </select>
+            </div>
+          </div>
+          <div class="check-row" style="margin-bottom:10px;">
+            <input type="checkbox" id="is_critical_role" name="is_critical_role">
+            <label for="is_critical_role">⭐ This is a critical/strategic role</label>
+          </div>
+          <div class="check-row" style="margin-bottom:16px;">
+            <input type="checkbox" id="successor_identified" name="successor_identified">
+            <label for="successor_identified">✓ Internal successor identified</label>
+          </div>
+
+          {% elif assignment.officer_type == 'learning_development' %}
+          <div class="form-group">
+            <label>Recommended Training/Development Plan</label>
+            <textarea name="training_recommendation" placeholder="e.g., Advanced Python course + cloud certifications + 1:1 mentorship..."></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Training Budget (OMR)</label>
+              <input type="number" name="training_budget" placeholder="0" min="0" step="100">
+            </div>
+            <div class="form-group">
+              <label>Timeline (days)</label>
+              <select name="timeline_days">
+                <option value="30">30 days (quick win)</option>
+                <option value="60" selected>60 days (standard)</option>
+                <option value="90">90 days (deep)</option>
+                <option value="180">6 months (transformational)</option>
+              </select>
+            </div>
+          </div>
+          <div class="check-row" style="margin-bottom:16px;">
+            <input type="checkbox" id="mentor_needed" name="mentor_needed">
+            <label for="mentor_needed">🤝 Recommend mentor assignment</label>
+          </div>
+
+          {% elif assignment.officer_type == 'employee_relations' %}
+          <div class="form-group">
+            <label>Recommended Intervention</label>
+            <select name="intervention_type">
+              <option value="none">No formal intervention</option>
+              <option value="coaching">Manager coaching session</option>
+              <option value="1on1">Structured 1-on-1s (monthly)</option>
+              <option value="mediation">Mediation with team</option>
+              <option value="reassignment">Team/project reassignment</option>
+              <option value="formal_review">Formal performance review</option>
+            </select>
+          </div>
+          <div class="check-row" style="margin-bottom:10px;">
+            <input type="checkbox" id="manager_change_needed" name="manager_change_needed">
+            <label for="manager_change_needed">⚠️ Manager change should be considered</label>
+          </div>
+          <div class="check-row" style="margin-bottom:16px;">
+            <input type="checkbox" id="mediation_needed" name="mediation_needed">
+            <label for="mediation_needed">🤝 Mediation between staff & manager needed</label>
+          </div>
+
+          {% elif assignment.officer_type == 'analyst' %}
+          <div class="form-group">
+            <label>ML Prediction Validation</label>
+            <select name="ml_validation">
+              <option value="confirm">✓ Confirm ML prediction (high confidence)</option>
+              <option value="question">⚠️ Question — needs more data</option>
+              <option value="override">❌ Override — disagree with ML</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Alternative Interpretation (if questioning/overriding)</label>
+            <textarea name="alternative_interpretation" placeholder="Explain your alternative analysis..."></textarea>
+          </div>
+
+          {% elif assignment.officer_type == 'business_partner' %}
+          <div class="form-group">
+            <label>Strategic Impact</label>
+            <select name="strategic_impact">
+              <option value="low">Low — routine case</option>
+              <option value="medium" selected>Medium — standard attention</option>
+              <option value="high">High — strategic priority</option>
+              <option value="critical">Critical — executive attention needed</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Cross-Functional Dependencies / Stakeholders to Involve</label>
+            <textarea name="cross_functional_deps" placeholder="e.g., Project X depends on this person; involve Marketing Lead..."></textarea>
+          </div>
+
+          {% elif assignment.officer_type == 'operations' %}
+          <div class="check-row" style="margin-bottom:10px;">
+            <input type="checkbox" id="transition_plan_needed" name="transition_plan_needed">
+            <label for="transition_plan_needed">📋 Transition plan should be initiated</label>
+          </div>
+          <div class="form-group">
+            <label>Knowledge Transfer Period (days)</label>
+            <input type="number" name="knowledge_transfer_days" value="30" min="0" max="180">
+            <div class="form-hint">If staff might leave, how long for KT?</div>
+          </div>
+
+          {% endif %}
+
+          <!-- ============================================ -->
+          <!-- COMMON FIELDS (all officer types)            -->
+          <!-- ============================================ -->
+          
+          <div class="form-group">
+            <label>Detailed Notes <span class="req">*</span></label>
+            <textarea name="notes" required placeholder="Your analysis, observations, evidence..." style="min-height:120px;"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Final Recommendation <span class="req">*</span></label>
+            <textarea name="recommendation" required placeholder="What action do you recommend HR Head take?" style="min-height:80px;"></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Urgency (1=low, 5=critical)</label>
+              <div class="range-wrap">
+                <input type="range" name="urgency" min="1" max="5" value="3" oninput="this.nextElementSibling.textContent=this.value">
+                <span class="range-value">3</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Your Confidence (1-100%)</label>
+              <div class="range-wrap">
+                <input type="range" name="confidence" min="1" max="100" value="75" oninput="this.nextElementSibling.textContent=this.value+'%'">
+                <span class="range-value">75%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="submit-row">
+            <a href="{{ url_for('hr_officer_dashboard') }}" class="btn-cancel">Cancel</a>
+            <button type="submit" class="btn-primary">✓ Submit Review</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- RIGHT: Sidebar -->
+    <div>
+      <div class="card sidebar-card">
+        <div class="staff-card-big">
+          <div class="staff-card-avatar">{{ (ctx.assessment.staff_name or '?')[:1]|upper }}</div>
+          <div>
+            <div class="staff-card-name">{{ ctx.assessment.staff_name }}</div>
+            <div class="staff-card-meta">{{ ctx.assessment.staff_code }} · {{ ctx.assessment.staff_dept }}</div>
+          </div>
+        </div>
+
+        <div class="officer-type-info">
+          <div class="officer-type-info-label">Your Review Type</div>
+          <div class="officer-type-info-value">{{ assignment.officer_type|replace('_',' ')|title }}</div>
+        </div>
+
+        <!-- SLA -->
+        {% set hours_left = assignment.sla_hours %}
+        <div class="sla-card {% if hours_left > 24 %}ok{% elif hours_left > 8 %}warn{% else %}danger{% endif %}">
+          <div class="sla-label">⏰ SLA Time</div>
+          <div class="sla-time">{{ assignment.sla_hours }}h allowed</div>
+        </div>
+
+        <!-- Routing Reason -->
+        <div style="margin-top:14px;">
+          <div class="ctx-label" style="margin-bottom:6px;">Why You Were Assigned</div>
+          <div style="font-size:12px; color:var(--w-text-dim); line-height:1.6; padding:10px; background:var(--w-panel-2); border-radius:8px; border-left:3px solid var(--w-accent);">
+            {{ assignment.assignment_reason }}
+          </div>
+        </div>
+
+        <!-- Other reviews so far -->
+        {% if ctx.reviews and ctx.reviews|length > 0 %}
+        <div class="reviews-so-far">
+          <div class="ctx-label" style="margin-bottom:8px;">Other Officer Reviews ({{ ctx.reviews|length }})</div>
+          {% for r in ctx.reviews %}
+          <div class="review-mini">
+            <div class="review-mini-officer">{{ r.officer_name }} ({{ r.officer_type|replace('_',' ')|title }})</div>
+            <div class="review-mini-rec">{{ (r.recommendation or '')[:80] }}...</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

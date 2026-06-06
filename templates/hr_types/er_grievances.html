@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "hr_types/_macros.html" import hr_page_header, kpi_card, badge, empty_state %}
+{% block content %}
+{{ hr_page_header('📝', 'Grievances', 'Formal complaints tracking', '#ec4899') }}
+
+{% include 'hr_types/_ultra_helpers.html' %}
+
+<div style="background:linear-gradient(135deg, #ec489915, transparent); border-left:4px solid #ec4899; border-radius:8px; padding:1rem 1.5rem; margin-bottom:1rem;">
+  <strong style="color:#f9a8d4;">📝 Grievance Handling:</strong>
+  <p style="margin:.4rem 0 0 0; font-size:.85rem; opacity:.85;">Address employee complaints fairly and confidentially. Track patterns to identify systemic issues.</p>
+</div>
+
+<div style="background:var(--s2); border:1px solid var(--bd); border-radius:12px; padding:1.2rem;">
+  <h3 style="margin:0 0 .8rem 0; color:#ec4899;">📋 Grievance Cases</h3>
+  {% if grievances %}
+  <div style="overflow-x:auto;">
+  <table style="width:100%; border-collapse:collapse; font-size:.85rem;">
+    <thead><tr style="border-bottom:2px solid var(--bd);">
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">CASE #</th>
+      <th style="text-align:left; padding:.6rem; color:#94a3b8; font-size:.7rem;">SUBJECT</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">PRIORITY</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">STATUS</th>
+      <th style="text-align:center; padding:.6rem; color:#94a3b8; font-size:.7rem;">OPENED</th>
+    </tr></thead>
+    <tbody>
+    {% for g in grievances %}
+    <tr style="border-bottom:1px solid var(--bd);">
+      <td style="padding:.55rem .6rem;"><strong>#{{ g.id }}</strong></td>
+      <td style="padding:.55rem .6rem;">{{ g.subject[:50] }}{% if g.subject|length > 50 %}...{% endif %}</td>
+      <td style="padding:.55rem .6rem; text-align:center;">{{ badge(g.priority|upper, 'high' if g.priority in ['high','urgent'] else 'medium') }}</td>
+      <td style="padding:.55rem .6rem; text-align:center;">{{ g.status|title }}</td>
+      <td style="padding:.55rem .6rem; text-align:center; font-size:.78rem; opacity:.7;">{{ g.opened_at.strftime('%b %d') if g.opened_at else '' }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}{{ empty_state('📝', 'No grievances filed', 'Empty grievance log = healthy workplace 🎉') }}{% endif %}
+</div>
+{% endblock %}

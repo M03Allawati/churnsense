@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Institutions — ChurnSense{% endblock %}
+{% block nav_institutions %}active{% endblock %}
+{% block page_title %}Institutions{% endblock %}
+
+{% block extra_styles %}
+.content-grid{display:grid;grid-template-columns:1fr 280px;gap:1.2rem;align-items:start;}
+.btn-success{background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.2);}
+.btn-success:hover{background:rgba(34,197,94,.22);}
+input{width:100%;}
+{% endblock %}
+
+{% block content %}
+<div class="content-grid">
+
+  <div class="card">
+    <div class="card-title">All Institutions ({{ institutions|length }})</div>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Code</th><th>Users</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for i in institutions %}
+          <tr>
+            <td style="color:var(--text);font-weight:500;">{{ i.name }}</td>
+            <td><span style="font-family:monospace;font-size:.8rem;background:var(--s2);padding:.15rem .5rem;border-radius:5px;">{{ i.short_name }}</span></td>
+            <td>{{ i.user_count }}</td>
+            <td>
+              <span style="font-size:.68rem;padding:.15rem .5rem;border-radius:99px;background:{% if i.is_active %}rgba(34,197,94,.1){% else %}rgba(239,68,68,.1){% endif %};color:{% if i.is_active %}#4ade80{% else %}#f87171{% endif %};">
+                {{ 'Active' if i.is_active else 'Inactive' }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;gap:.4rem;">
+                <a href="{{ url_for('edit_institution', iid=i.id) }}" class="btn btn-sm btn-edit">✏️ Edit</a>
+                <form method="POST" action="{{ url_for('admin_toggle_institution', iid=i.id) }}" style="display:inline;">
+                  <button type="submit" class="btn btn-sm {% if i.is_active %}btn-delete{% else %}btn-success{% endif %}">
+                    {{ 'Disable' if i.is_active else 'Enable' }}
+                  </button>
+                </form>
+                <button onclick="confirmDelete('{{ url_for('delete_institution', iid=i.id) }}','{{ i.name }}')" class="btn btn-sm btn-delete">🗑️ Delete</button>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--muted);">No institutions yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="position:sticky;top:70px;">
+    <div class="card-title">Add Institution</div>
+    <form method="POST" action="{{ url_for('admin_add_institution') }}">
+      <div class="fg">
+        <label>Institution Name</label>
+        <input type="text" name="name" placeholder="e.g. Muscat University" required/>
+      </div>
+      <div class="fg">
+        <label>Short Code</label>
+        <input type="text" name="short_name" placeholder="e.g. MU" maxlength="10" required/>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">+ Add Institution</button>
+    </form>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <h3>🗑️ Delete Institution</h3>
+    <p id="deleteMsg">Are you sure?</p>
+    <div class="modal-btns">
+      <form id="deleteForm" method="POST">
+        <button type="submit" class="btn btn-delete">Yes, Delete</button>
+      </form>
+      <button onclick="closeModal()" class="btn btn-outline">Cancel</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+function confirmDelete(url, name) {
+  document.getElementById('deleteForm').action = url;
+  document.getElementById('deleteMsg').textContent = `Delete "${name}"? This will remove all associated data!`;
+  document.getElementById('deleteModal').classList.add('show');
+}
+{% endblock %}

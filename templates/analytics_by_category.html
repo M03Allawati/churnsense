@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Analytics by Category - ChurnSense{% endblock %}
+
+{% block extra_styles %}
+.ana-head{margin-bottom:1.4rem;}
+.ana-head h1{font-family:var(--fh);font-size:1.4rem;font-weight:700;margin-bottom:.3rem;}
+.ana-head .sub{color:var(--muted);font-size:.83rem;}
+
+.overall-card{background:linear-gradient(135deg,rgba(59,130,246,.18),rgba(59,130,246,.05));border:1px solid rgba(59,130,246,.3);border-radius:var(--r);padding:1.4rem;text-align:center;margin-bottom:1.4rem;}
+.overall-num{font-family:var(--fh);font-size:2.4rem;font-weight:800;color:var(--ac);line-height:1;}
+.overall-lbl{font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:var(--label);margin-top:.4rem;}
+
+.section-title{font-family:var(--fh);font-size:.95rem;font-weight:700;color:var(--text);margin:1.6rem 0 .9rem;}
+
+.cats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-bottom:1.4rem;}
+.cat-card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:1.2rem;border-top:3px solid var(--ac);}
+.cat-card.cat-academic       {border-top-color:#22c55e;}
+.cat-card.cat-administrative {border-top-color:#3b82f6;}
+.cat-card.cat-support        {border-top-color:#f59e0b;}
+.cat-card.cat-unspecified    {border-top-color:#64748b;}
+.cat-head{display:flex;align-items:center;gap:.7rem;margin-bottom:1rem;}
+.cat-icon{font-size:1.8rem;}
+.cat-name{font-family:var(--fh);font-size:1rem;font-weight:700;color:var(--text);}
+.cat-total{font-size:.7rem;color:var(--muted);}
+.cat-bars{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--s2);margin-bottom:.55rem;}
+.cb-low{background:#22c55e;}.cb-medium{background:#eab308;}.cb-high{background:#f97316;}.cb-critical{background:#ef4444;}
+.cat-counts{display:flex;flex-wrap:wrap;gap:.6rem;font-size:.7rem;font-weight:600;margin-bottom:.85rem;}
+.cc-low{color:#4ade80;}.cc-medium{color:#fde047;}.cc-high{color:#fb923c;}.cc-critical{color:#f87171;}
+.cat-stats{display:flex;gap:.7rem;padding-top:.85rem;border-top:1px solid var(--bd);}
+.cat-stat-item{flex:1;text-align:center;padding:.5rem;background:var(--s2);border-radius:8px;}
+.cat-stat-item.high{background:rgba(245,158,11,.12);}
+.cat-stat-lbl{font-size:.6rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);}
+.cat-stat-num{font-family:var(--fh);font-size:1.1rem;font-weight:700;color:var(--text);margin-top:.2rem;}
+
+.badge-academic       {background:rgba(34,197,94,.12);color:#4ade80;}
+.badge-administrative {background:rgba(59,130,246,.12);color:#93c5fd;}
+.badge-support        {background:rgba(245,158,11,.12);color:#fbbf24;}
+
+.heatmap{width:100%;border-collapse:separate;border-spacing:3px;}
+.heatmap th{background:var(--s2);padding:.55rem;text-align:center;color:var(--text);font-weight:600;font-size:.72rem;border:none;border-radius:6px;}
+.heatmap td{padding:.85rem;text-align:center;font-size:1rem;font-weight:700;border-radius:6px;color:var(--muted);background:var(--s2);}
+.heatmap td:first-child{text-align:left;color:var(--text);background:var(--s2);font-size:.81rem;font-family:var(--fb);font-weight:500;}
+.hm-low      {background:rgba(34,197,94,.18) !important;color:#4ade80 !important;}
+.hm-medium   {background:rgba(234,179,8,.18) !important;color:#fde047 !important;}
+.hm-high     {background:rgba(249,115,22,.18) !important;color:#fb923c !important;}
+.hm-critical {background:rgba(239,68,68,.18) !important;color:#f87171 !important;}
+.heatmap td[data-count="0"]{background:var(--s2) !important;color:var(--muted) !important;opacity:.5;}
+
+.risk-active{background:rgba(239,68,68,.12);color:#f87171;}
+{% endblock %}
+
+{% block content %}
+<div class="ana-head">
+    <h1>📊 Analytics by Job Category</h1>
+    <div class="sub">Churn risk analysis broken down by job category and role</div>
+</div>
+
+<div class="overall-card">
+    <div class="overall-num">{{ total_predictions }}</div>
+    <div class="overall-lbl">Total Predictions Analyzed</div>
+</div>
+
+{% if category_stats %}
+<div class="section-title">📂 Predictions by Category</div>
+<div class="cats-grid">
+    {% for cat in category_stats %}
+    {% set total_high = (cat.high_count or 0) + (cat.critical_count or 0) %}
+    {% set risk_pct = (total_high * 100 / cat.total) if cat.total else 0 %}
+    <div class="cat-card cat-{{ cat.category }}">
+        <div class="cat-head">
+            <span class="cat-icon">{% if cat.category == 'academic' %}🎓{% elif cat.category == 'administrative' %}💼{% elif cat.category == 'support' %}🛠️{% else %}❓{% endif %}</span>
+            <div>
+                <div class="cat-name">{% if cat.category == 'academic' %}Academic{% elif cat.category == 'administrative' %}Administrative{% elif cat.category == 'support' %}Support Employee{% else %}Unspecified{% endif %}</div>
+                <div class="cat-total">{{ cat.total }} predictions</div>
+            </div>
+        </div>
+        <div class="cat-bars">
+            <div class="cb-low" style="flex:{{ cat.low_count or 0 }}"></div>
+            <div class="cb-medium" style="flex:{{ cat.medium_count or 0 }}"></div>
+            <div class="cb-high" style="flex:{{ cat.high_count or 0 }}"></div>
+            <div class="cb-critical" style="flex:{{ cat.critical_count or 0 }}"></div>
+        </div>
+        <div class="cat-counts">
+            <span class="cc-low">Low: {{ cat.low_count or 0 }}</span>
+            <span class="cc-medium">Medium: {{ cat.medium_count or 0 }}</span>
+            <span class="cc-high">High: {{ cat.high_count or 0 }}</span>
+            <span class="cc-critical">Critical: {{ cat.critical_count or 0 }}</span>
+        </div>
+        <div class="cat-stats">
+            <div class="cat-stat-item">
+                <div class="cat-stat-lbl">Avg Probability</div>
+                <div class="cat-stat-num">{{ '%.1f'|format(cat.avg_prob or 0) }}%</div>
+            </div>
+            <div class="cat-stat-item high">
+                <div class="cat-stat-lbl">High Risk Rate</div>
+                <div class="cat-stat-num">{{ '%.0f'|format(risk_pct) }}%</div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if subtype_stats %}
+<div class="section-title">🔍 Top Roles by High-Risk Count</div>
+<div class="card">
+    <div class="tw">
+        <table>
+            <thead>
+                <tr>
+                    <th>Role / Position</th>
+                    <th>Category</th>
+                    <th>Total</th>
+                    <th>Avg Probability</th>
+                    <th>High Risk</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for st in subtype_stats %}
+                <tr>
+                    <td><strong>{{ st.subtype }}</strong></td>
+                    <td><span class="rp badge-{{ st.job_category }}">{{ st.job_category|title }}</span></td>
+                    <td>{{ st.total }}</td>
+                    <td>{{ '%.1f'|format(st.avg_prob or 0) }}%</td>
+                    <td><span class="rp {% if st.high_risk_count > 0 %}risk-active{% else %}rp-LOW{% endif %}">{{ st.high_risk_count }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% if heatmap_data %}
+<div class="section-title">🔥 Risk Heatmap (Department × Risk Level)</div>
+<div class="card">
+    <table class="heatmap">
+        <thead>
+            <tr>
+                <th>Department</th>
+                <th>🟢 Low</th>
+                <th>🟡 Medium</th>
+                <th>🟠 High</th>
+                <th>🔴 Critical</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for dept, counts in heatmap_data.items() %}
+            <tr>
+                <td><strong>{{ dept }}</strong></td>
+                {% for level in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] %}
+                {% set count = counts[level] %}
+                <td class="hm-{{ level|lower }}" data-count="{{ count }}">{% if count > 0 %}{{ count }}{% else %}—{% endif %}</td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

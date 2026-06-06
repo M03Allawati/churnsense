@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Employee Records — ChurnSense{% endblock %}
+{% block page_title %}Employee Records{% endblock %}
+
+{% block extra_styles %}
+:root{
+  --w-panel:#0f172a; --w-panel-2:#111c33;
+  --w-border:rgba(148,163,184,.15); --w-border-hi:rgba(148,163,184,.30);
+  --w-text:#e2e8f0; --w-text-dim:#94a3b8; --w-text-mute:#64748b;
+  --w-accent:#6366f1; --w-accent-2:#a5b4fc;
+  --w-success:#22c55e; --w-warn:#eab308; --w-danger:#ef4444;
+}
+
+.recs-wrap{ max-width:1380px; margin:0 auto; padding:24px 28px 70px; color:var(--w-text); }
+
+/* Hero */
+.recs-hero{
+  background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,197,94,.06));
+  border:1px solid rgba(99,102,241,.25); border-radius:16px;
+  padding:22px 28px; margin-bottom:18px;
+}
+.recs-hero h1{ font-size:22px !important; font-weight:600 !important; margin:0 0 6px !important; color:var(--w-text); display:flex; align-items:center; gap:10px; }
+.recs-hero p{ font-size:13px; color:var(--w-text-dim); margin:0; }
+
+/* Section titles */
+.section-title{
+  font-size:11px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.08em;
+  margin:20px 0 12px; font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.section-title::before{ content:""; width:3px; height:14px; background:var(--w-accent); border-radius:2px; }
+
+/* KPI Grid */
+.kpi-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:18px; }
+@media (max-width:900px){ .kpi-grid{ grid-template-columns:repeat(2, 1fr); } }
+.kpi-card{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:18px 20px; position:relative; overflow:hidden;
+}
+.kpi-card::before{ content:""; position:absolute; left:0; top:0; width:3px; height:100%; background:var(--w-accent); }
+.kpi-card.success::before{ background:var(--w-success); }
+.kpi-card.warn::before{ background:var(--w-warn); }
+.kpi-card.danger::before{ background:var(--w-danger); }
+.kpi-label{ font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:8px; }
+.kpi-value{ font-size:28px; font-weight:700; color:var(--w-accent-2); line-height:1; }
+.kpi-card.success .kpi-value{ color:#4ade80; }
+.kpi-card.warn .kpi-value{ color:#facc15; }
+.kpi-card.danger .kpi-value{ color:#fca5a5; }
+.kpi-sub{ font-size:11px; color:var(--w-text-mute); margin-top:6px; }
+
+/* Filter panel */
+.filter-panel{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:16px 20px; margin-bottom:14px;
+}
+.filter-form{ display:grid; grid-template-columns:1.5fr 1fr auto auto; gap:10px; align-items:end; }
+@media (max-width:780px){ .filter-form{ grid-template-columns:1fr; } }
+.filter-form label{ display:block; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:6px; }
+.filter-form input, .filter-form select{
+  width:100%; padding:10px 12px; background:var(--w-panel-2); border:1px solid var(--w-border);
+  border-radius:8px; color:var(--w-text); font-size:13px; font-family:inherit; box-sizing:border-box;
+}
+.filter-form input:focus, .filter-form select:focus{ outline:none; border-color:var(--w-accent); box-shadow:0 0 0 3px rgba(99,102,241,.15); }
+.btn-apply{
+  padding:10px 18px; background:linear-gradient(135deg, var(--w-accent), #4f46e5);
+  color:white; border:none; border-radius:8px; font-size:12px; font-weight:600;
+  cursor:pointer; text-transform:uppercase; letter-spacing:.04em; transition:all .15s;
+}
+.btn-apply:hover{ transform:translateY(-1px); box-shadow:0 4px 12px rgba(99,102,241,.4); }
+.btn-reset{
+  padding:10px 16px; background:var(--w-panel-2); color:var(--w-text-dim); border:1px solid var(--w-border);
+  border-radius:8px; font-size:12px; font-weight:600; text-decoration:none; text-transform:uppercase; letter-spacing:.04em;
+}
+.btn-reset:hover{ color:var(--w-text); border-color:var(--w-border-hi); }
+
+/* Table panel */
+.table-panel{
+  background:var(--w-panel); border:1px solid var(--w-border); border-radius:14px;
+  padding:18px 22px; overflow:hidden;
+}
+.table-header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:12px; }
+.table-header h3{ font-size:13px; font-weight:600; color:var(--w-text); margin:0; }
+.count-pill{ font-size:11px; color:var(--w-accent-2); background:rgba(99,102,241,.12); padding:5px 12px; border-radius:12px; font-weight:600; text-transform:uppercase; border:1px solid rgba(99,102,241,.25); }
+
+.tbl{ width:100%; border-collapse:collapse; }
+.tbl thead th{ text-align:left; padding:11px 14px; font-size:10px; color:var(--w-text-dim); text-transform:uppercase; letter-spacing:.05em; font-weight:600; background:var(--w-panel-2); border-bottom:1px solid var(--w-border); }
+.tbl tbody td{ padding:12px 14px; font-size:13px; color:var(--w-text); border-bottom:1px solid rgba(148,163,184,.08); vertical-align:middle; }
+.tbl tbody tr:hover td{ background:rgba(99,102,241,.04); }
+.tbl tbody tr:last-child td{ border-bottom:none; }
+
+.staff-cell{ display:flex; align-items:center; gap:10px; }
+.staff-avatar{ width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#6366f1,#4f46e5); color:white; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; flex-shrink:0; }
+.staff-name{ font-weight:600; color:var(--w-text); }
+.staff-email{ font-size:11px; color:var(--w-text-mute); }
+.dim{ color:var(--w-text-dim); }
+.mute{ color:var(--w-text-mute); font-size:11px; }
+
+.status-pill{ display:inline-block; font-size:10px; padding:3px 9px; border-radius:10px; text-transform:uppercase; letter-spacing:.05em; font-weight:700; }
+.status-active{ background:rgba(34,197,94,.15); color:#4ade80; border:1px solid rgba(34,197,94,.3); }
+.status-inactive{ background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.3); }
+.status-pending{ background:rgba(234,179,8,.15); color:#facc15; border:1px solid rgba(234,179,8,.3); }
+
+.role-tag{ font-size:10px; padding:3px 8px; background:var(--w-panel-2); color:var(--w-text-dim); border-radius:6px; border:1px solid var(--w-border); text-transform:capitalize; }
+
+.empty-state{ text-align:center; padding:50px 20px; color:var(--w-text-dim); }
+.empty-icon{ font-size:42px; margin-bottom:12px; opacity:.5; }
+{% endblock %}
+
+{% block content %}
+<div class="recs-wrap">
+
+  <!-- Hero -->
+  <div class="recs-hero">
+    <h1>📁 Employee Records</h1>
+    <p>Maintain accurate employee data across the organization</p>
+  </div>
+
+  <!-- KPIs -->
+  <div class="section-title">Overview</div>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">📋 Total Records</div>
+      <div class="kpi-value">{{ stats.total }}</div>
+      <div class="kpi-sub">In database</div>
+    </div>
+    <div class="kpi-card success">
+      <div class="kpi-label">✓ Active</div>
+      <div class="kpi-value">{{ stats.active }}</div>
+      <div class="kpi-sub">Currently working</div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-label">✕ Inactive</div>
+      <div class="kpi-value">{{ stats.inactive }}</div>
+      <div class="kpi-sub">Departed</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">🆕 New Hires (30d)</div>
+      <div class="kpi-value">{{ stats.new_hires_30d }}</div>
+      <div class="kpi-sub">Recently joined</div>
+    </div>
+  </div>
+
+  <!-- Filter -->
+  <div class="section-title">Filters</div>
+  <div class="filter-panel">
+    <form method="GET" action="{{ url_for('ops_records') }}" class="filter-form">
+      <div>
+        <label>Search</label>
+        <input type="text" name="q" value="{{ search }}" placeholder="Search by name, email, or code…">
+      </div>
+      <div>
+        <label>Department</label>
+        <select name="dept">
+          <option value="">All Departments</option>
+          {% for d in departments %}
+          <option value="{{ d.department }}" {% if d.department == dept_filter %}selected{% endif %}>{{ d.department }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn-apply">Apply</button>
+      <a href="{{ url_for('ops_records') }}" class="btn-reset">Reset</a>
+    </form>
+  </div>
+
+  <!-- Table -->
+  <div class="section-title">Employee Database</div>
+  <div class="table-panel">
+    <div class="table-header">
+      <h3>{{ employees|length }} Employee{{ 's' if employees|length != 1 else '' }}</h3>
+      {% if search or dept_filter %}<span class="count-pill">Filtered</span>{% endif %}
+    </div>
+    
+    {% if employees and employees|length > 0 %}
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Role</th>
+            <th>Tenure</th>
+            <th>Salary</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in employees %}
+          <tr>
+            <td><span class="dim" style="font-family:monospace; font-size:12px;">{{ e.employee_code or '—' }}</span></td>
+            <td>
+              <div class="staff-cell">
+                <div class="staff-avatar">{{ (e.full_name or '?')[:1]|upper }}</div>
+                <div>
+                  <div class="staff-name">{{ e.full_name }}</div>
+                  <div class="staff-email">{{ e.email }}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="dim">{{ e.department or '—' }}</span></td>
+            <td><span class="role-tag">{{ (e.role or '')|replace('_', ' ')|title }}</span></td>
+            <td><span class="dim">{{ e.years or 0 }} yr{{ 's' if (e.years or 0) != 1 else '' }}</span></td>
+            <td><strong>{{ "%.0f"|format(e.salary or 0) }}</strong> <span class="mute">OMR</span></td>
+            <td>
+              {% if e.is_active %}
+                <span class="status-pill status-active">Active</span>
+              {% elif e.status == 'pending' %}
+                <span class="status-pill status-pending">Pending</span>
+              {% else %}
+                <span class="status-pill status-inactive">Inactive</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <div style="font-size:14px; color:var(--w-text); font-weight:600;">No staff found</div>
+        <div style="font-size:13px; margin-top:6px;">
+          {% if search or dept_filter %}Try adjusting your filters.{% else %}Add staff to get started.{% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

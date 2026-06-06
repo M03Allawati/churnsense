@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}Performance Reviews · ChurnSense{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">📋 Performance Reviews</h1>
+  {% if can_create_review %}
+  <a href="{{ url_for('review_new') }}" class="btn btn-primary">➕ New Review</a>
+  {% endif %}
+</div>
+
+{# Flash messages (in case base.html doesn't render them) #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+    <div style="padding:.8rem 1.1rem; margin-bottom:1rem; border-radius:10px; font-size:.86rem;
+                background:{{ '#ef444415' if category=='error' else '#22c55e15' if category=='success' else '#3b82f615' }};
+                border:1px solid {{ '#ef444440' if category=='error' else '#22c55e40' if category=='success' else '#3b82f640' }};
+                color:{{ '#fca5a5' if category=='error' else '#86efac' if category=='success' else '#93c5fd' }};">
+      {{ message }}
+    </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+{# Role-aware info banner #}
+{% if not can_create_review %}
+<div style="padding:.85rem 1.1rem; margin-bottom:1rem; border-radius:10px; background:var(--s2); border:1px solid var(--bd); border-left:4px solid #3b82f6; font-size:.84rem; opacity:.9;">
+  👁️ <strong>View-only access.</strong> Performance reviews are created by HR Heads and Managers. As a strategic partner, you can view and analyze all reviews here.
+</div>
+{% endif %}
+
+<div class="card">
+  {% if reviews %}
+  <div class="tw">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Employee</th>
+          <th>Cycle</th>
+          <th>Supervisor</th>
+          <th>Status</th>
+          <th>Final</th>
+          <th>Created</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reviews %}
+        <tr>
+          <td><code>#{{ r.id }}</code></td>
+          <td><strong>{{ r.emp_name }}</strong> <small style="color:var(--mut);">({{ r.employee_code }})</small></td>
+          <td>{{ r.cycle_label }}</td>
+          <td>{{ r.sup_name or '—' }}</td>
+          <td>
+            <span class="status-pill status-{{ r.status }}">
+              {% if r.status == 'pending_self' %}⏳ Pending Self
+              {% elif r.status == 'pending_supervisor' %}⏳ Pending Supervisor
+              {% elif r.status == 'finalized' %}✅ Finalized
+              {% else %}{{ r.status }}{% endif %}
+            </span>
+          </td>
+          <td>
+            {% if r.final_composite %}
+              <strong>{{ r.final_composite }}%</strong>
+              {% if r.has_discrepancy %}<span title="Discrepancy detected" style="color:#f59e0b;">⚠️</span>{% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td><small>{{ r.created_at }}</small></td>
+          <td><a href="{{ url_for('review_view', review_id=r.id) }}" class="btn btn-sm">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📋</div>
+    <div class="empty-title">No reviews yet</div>
+    <div class="empty-sub">{% if can_create_review %}Create your first review to start the dual-rating workflow.{% else %}No performance reviews have been created yet. HR Heads and Managers create reviews.{% endif %}</div>
+    {% if can_create_review %}<a href="{{ url_for('review_new') }}" class="btn btn-primary" style="margin-top:1rem;">➕ New Review</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<style>
+.status-pill {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.status-pending_self       { background: rgba(245,158,11,0.15); color: #fcd34d; }
+.status-pending_supervisor { background: rgba(59,130,246,0.15); color: #93c5fd; }
+.status-finalized          { background: rgba(34,197,94,0.15); color: #86efac; }
+.status-cancelled          { background: rgba(239,68,68,0.15); color: #fca5a5; }
+.empty-state { text-align:center; padding:3rem 1rem; }
+.empty-icon { font-size:3rem; opacity:0.3; margin-bottom:1rem; }
+.empty-title { font-size:1.05rem; font-weight:600; margin-bottom:0.4rem; }
+.empty-sub { font-size:0.85rem; color:var(--mut); }
+.page-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:1rem; }
+</style>
+{% endblock %}

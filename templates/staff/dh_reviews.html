@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% block title %}Reviews — ChurnSense{% endblock %}
+{% block content %}
+
+<style>
+  .rv-wrap * { box-sizing: border-box; }
+  .rv-wrap {
+    --w-panel: #0f172a;
+    --w-panel-2: #111c33;
+    --w-border: rgba(148,163,184,.15);
+    --w-border-hi: rgba(148,163,184,.30);
+    --w-text: #e2e8f0;
+    --w-text-dim: #94a3b8;
+    --w-text-mute: #64748b;
+    --w-accent: #6366f1;
+    --w-success: #22c55e;
+    --w-warn: #eab308;
+    --w-danger: #ef4444;
+    color: var(--w-text);
+    max-width: 1100px; margin: 0 auto;
+    padding: 24px 28px 80px;
+    font-family: inherit;
+  }
+  .rv-hero {
+    background: linear-gradient(135deg, rgba(234,179,8,.10), rgba(99,102,241,.04));
+    border: 1px solid rgba(234,179,8,.25);
+    border-radius: 14px;
+    padding: 22px 26px;
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .rv-hero-icon {
+    width: 50px; height: 50px; border-radius: 12px;
+    background: linear-gradient(135deg, #eab308, #ca8a04);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 6px 18px rgba(234,179,8,.25);
+  }
+  .rv-hero-text { flex: 1; }
+  .rv-hero h1 { margin: 0 0 4px; font-size: 19px; font-weight: 500; }
+  .rv-hero-sub { font-size: 12px; color: var(--w-text-dim); }
+  .rv-hero-pill {
+    background: var(--w-panel); border: 1px solid var(--w-border);
+    padding: 4px 10px; border-radius: 10px; font-size: 11px;
+    color: var(--w-text);
+  }
+
+  .rv-list {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .rv-card {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex; align-items: center; gap: 16px;
+    text-decoration: none; color: var(--w-text);
+    transition: all .15s;
+    position: relative; overflow: hidden;
+  }
+  .rv-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--w-warn);
+  }
+  .rv-card:hover {
+    border-color: rgba(99,102,241,.4);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(0,0,0,.18);
+  }
+  .rv-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #22c55e);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 500; color: white;
+    flex-shrink: 0;
+  }
+  .rv-body { flex: 1; min-width: 0; }
+  .rv-name { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+  .rv-meta { font-size: 11px; color: var(--w-text-dim); display: flex; gap: 10px; flex-wrap: wrap; }
+  .rv-meta-pill {
+    background: var(--w-panel-2); padding: 2px 8px; border-radius: 8px;
+    border: 1px solid var(--w-border); font-size: 10px;
+  }
+  .rv-stats { display: flex; gap: 14px; align-items: center; }
+  .rv-stat-num { font-size: 18px; font-weight: 500; line-height: 1; }
+  .rv-stat-num.good { color: #4ade80; }
+  .rv-stat-num.warn { color: #facc15; }
+  .rv-stat-num.bad  { color: #fca5a5; }
+  .rv-stat-lbl {
+    font-size: 9px; color: var(--w-text-mute);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-top: 2px; text-align: center;
+  }
+
+  .rv-pill {
+    font-size: 10px; padding: 3px 9px; border-radius: 10px;
+    text-transform: uppercase; letter-spacing: .04em;
+    border: 1px solid transparent;
+  }
+  .rv-pill.low      { background: rgba(34,197,94,.12);  color: #4ade80; border-color: rgba(34,197,94,.3); }
+  .rv-pill.medium   { background: rgba(234,179,8,.12);  color: #facc15; border-color: rgba(234,179,8,.3); }
+  .rv-pill.high     { background: rgba(239,68,68,.12);  color: #fca5a5; border-color: rgba(239,68,68,.3); }
+  .rv-pill.critical { background: rgba(220,38,38,.18);  color: #fca5a5; border-color: rgba(220,38,38,.4); }
+
+  .rv-btn {
+    padding: 8px 16px; font-size: 12px;
+    background: var(--w-accent); color: white;
+    border: none; border-radius: 7px;
+    font-weight: 500;
+    transition: background .15s;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .rv-btn:hover { background: #4f46e5; }
+
+  .rv-empty {
+    background: var(--w-panel);
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--w-text-dim);
+  }
+  .rv-empty-icon { font-size: 48px; margin-bottom: 12px; opacity: .4; }
+  .rv-empty-title { font-size: 15px; color: var(--w-text); margin-bottom: 6px; }
+</style>
+
+<div class="rv-wrap">
+
+  <div class="rv-hero">
+    <div class="rv-hero-icon">📥</div>
+    <div class="rv-hero-text">
+      <h1>Review inbox</h1>
+      <div class="rv-hero-sub">
+        <span class="rv-hero-pill">📍 {{ dept or 'Department' }}</span>
+        <span style="margin-left:8px;">{{ pending|length }} pending review{{ '' if pending|length == 1 else 's' }}</span>
+      </div>
+    </div>
+  </div>
+
+  {% if pending and pending|length > 0 %}
+  <div class="rv-list">
+    {% for p in pending %}
+    {% set sc = (p.overall_score or 0)|float %}
+    {% set name = p.employee_name or p.full_name or 'Staff' %}
+    {% set initial = name[0]|upper if name and name|length > 0 else '?' %}
+    <a href="/dept-review/{{ p.id }}" class="rv-card">
+      <div class="rv-avatar">{{ initial }}</div>
+      <div class="rv-body">
+        <div class="rv-name">{{ name }}</div>
+        <div class="rv-meta">
+          {% if p.employee_code %}<span class="rv-meta-pill">{{ p.employee_code }}</span>{% endif %}
+          {% if p.email %}<span>{{ p.email }}</span>{% endif %}
+          {% if p.created_at %}<span>· Submitted {{ p.created_at.strftime('%b %d') if p.created_at.strftime else p.created_at }}</span>{% endif %}
+        </div>
+      </div>
+      {% if sc > 0 %}
+      <div class="rv-stats">
+        <div style="text-align:center;">
+          <div class="rv-stat-num {% if sc >= 4 %}good{% elif sc >= 3 %}warn{% else %}bad{% endif %}">{{ '%.1f'|format(sc) }}</div>
+          <div class="rv-stat-lbl">Score</div>
+        </div>
+        <span class="rv-pill {{ (p.risk_level or 'low')|lower }}">{{ (p.risk_level or 'low')|upper }}</span>
+      </div>
+      {% endif %}
+      <button type="button" class="rv-btn">Review →</button>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="rv-empty">
+    <div class="rv-empty-icon">✨</div>
+    <div class="rv-empty-title">Inbox zero</div>
+    No pending reviews right now. When your staff submit assessments, they'll appear here.
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
